@@ -980,7 +980,7 @@ class Fighter{
     }else{this.guard=0;if((Q.k||Q.p)&&!this.airUsed&&this.state==='jump'){this.airUsed=1;this.startAtk(Q.p?'air':H.d?'dive':'airk')}}
     this.phys();
   }
-  startThrow(o,k){this.state='throw';this.tk=k;this.at=0;this.vx=0;this.bq=0;o.state='thrown';o.atk=null;o.vx=0;o.vy=0;o.stun=0;o.guard=0;SFX.block()}
+  startThrow(o,k){this.state='throw';this.tk=k;this.at=0;this.inv=0;this.vx=0;this.bq=0;o.state='thrown';o.atk=null;o.vx=0;o.vy=0;o.stun=0;o.guard=0;SFX.block()}
   throwTick(o){ // the attacker drives the opponent along a path (see THROWS); impact on frame 34
     const t=++this.at,F=this.face;this.vx=0;
     if(t<=10){const q=throwAt(this.tk,10);o.x+=(this.x+F*q[0]-o.x)*.3;o.y=0}
@@ -1632,7 +1632,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261206153727';
+const BUILD='20261206154015';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
