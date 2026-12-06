@@ -70,7 +70,7 @@ h1{margin:0;font:400 clamp(32px,4.4vw,52px)/1.05 Bungee,"Noto Sans TC",sans-seri
 #go{font:400 clamp(24px,3vw,32px) Bungee,"Noto Sans TC",sans-serif;padding:12px 44px;border-radius:14px;border:0;background:var(--gold);color:#140f12;box-shadow:0 5px 0 #a4741a;min-height:56px}
 #go:active{transform:translateY(3px);box-shadow:0 2px 0 #a4741a}
 .keys{margin:0;font-size:13px;color:var(--ink);text-align:center;text-shadow:0 1px 3px #000;max-width:62ch}
-.linkbtn{background:none;border:0;padding:0;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer;min-height:24px}
+.linkbtn{white-space:nowrap;background:none;border:0;padding:0;color:var(--gold);text-decoration:underline;font:inherit;cursor:pointer;min-height:24px}
 #help{z-index:20;background:rgba(10,6,8,.75);overflow-y:auto;padding:16px}
 .helpbox{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;padding:18px 22px;max-width:560px;width:100%;max-height:100%;overflow-y:auto;font-size:14px}
 .helpbox h2{margin:0 0 10px;font:400 24px Bungee,sans-serif;color:var(--gold)}.helpbox h3{margin:14px 0 2px;font-size:16px}.hsub{margin:0 0 6px;color:var(--mute)}
@@ -105,7 +105,7 @@ h1{margin:0;font:400 clamp(32px,4.4vw,52px)/1.05 Bungee,"Noto Sans TC",sans-seri
 .combo{font:400 18px Bungee,sans-serif;color:var(--c);text-shadow:0 2px 0 #000;height:22px}
 #fsBtn{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:15;min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.5);font-size:13px;padding:0 10px}
 #hud:not(.hide)~#fsBtn{top:78px;bottom:auto;right:auto;left:calc(50% + 52px);min-height:36px;min-width:36px}
-@media (max-width:600px){#hud:not(.hide)~#fsBtn{top:62px}}
+@media (max-width:600px){html:not(.rot) #hud:not(.hide)~#fsBtn{top:62px}}
 #fsTip{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:16;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:13px;max-width:90vw;text-align:center}
 html,body,#touch,#touch *,canvas{-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #touch,#touch button,#gl{touch-action:none}
@@ -136,51 +136,98 @@ html,body,#touch,#touch *,canvas{-webkit-touch-callout:none;-webkit-tap-highligh
 .card.remote .roster,.card.remote .re,.card.remote .name{pointer-events:none;opacity:.55}
 #netStat{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:8px;font-size:12px;color:var(--ink);background:rgba(0,0,0,.5);padding:2px 8px;border-radius:6px;pointer-events:none}
 #go:disabled{opacity:.5;cursor:default}
-@media (max-width:860px){
- #select{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 34svh auto auto;align-content:start}
- .card[data-i="0"]{grid-column:1;grid-row:3}
- .card[data-i="1"]{grid-column:2;grid-row:3}
- .foot{grid-column:1/-1;grid-row:4;position:sticky;bottom:0;padding:8px 0;background:linear-gradient(transparent,var(--bg) 40%)}
- #load{grid-column:1/-1}
-}
-@media (max-width:600px){
- #select{grid-template-columns:minmax(0,1fr)}
- .card[data-i="1"]{grid-column:1;grid-row:4}
- .foot{grid-row:5}
- .keys{display:none}
- .por{width:40px;height:40px}
- .nm{font-size:14px}
- .bar{height:14px}
- #pauseBtn{top:62px}
- .pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px)}
- .acts{grid-template-columns:repeat(3,56px)}
- .acts button{width:56px;height:56px}
-}
-@media (orientation:landscape) and (max-height:520px){
- #select{grid-template-columns:minmax(0,min(230px,35vw)) minmax(0,1fr) minmax(0,min(230px,35vw));grid-template-rows:auto minmax(0,1fr) auto;gap:6px 10px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));align-content:stretch;overflow:hidden}
- .head{grid-column:2;grid-row:1;justify-content:center}
- .card[data-i="0"]{grid-column:1;grid-row:1/-1}.card[data-i="1"]{grid-column:3;grid-row:1/-1}
- .card{padding:8px;gap:5px;align-self:stretch;max-height:100%;font-size:13px}
- .foot{grid-column:2;grid-row:3;position:static;background:none;padding:0;gap:4px}
- #load{grid-column:2;grid-row:2}
- h1{font-size:clamp(16px,3.4vw,22px);text-align:center;white-space:nowrap}.head p{display:none}
- .linkbtn{white-space:nowrap}
- #hud.hide~#fsBtn{right:auto;bottom:auto;left:50%;top:46%;transform:translate(-50%,-50%);font-size:0;padding:0}
- #hud.hide~#fsBtn::before{content:'⛶';font-size:20px}
- .tagrow{flex-wrap:wrap}
- .roster{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none}.pick{min-height:0;padding:2px}.pick span{font-size:10px}
- .name{font-size:16px;padding:2px 0}.style{font-size:12px;margin-top:-3px}.stats{font-size:12px;gap:1px 8px}.stats i{height:6px}.status:empty,.note:empty{display:none}
- .swrow .sw{width:18px;height:18px}.ghost{min-height:32px;font-size:12px;padding:0 8px}.seg button{min-height:30px;font-size:12px;padding:0 7px}
- #go{font-size:18px;padding:4px 24px;min-height:40px}
- .keys{display:block}
- #net{padding:6px 8px;gap:4px}#net p{font-size:12px}#net input{font-size:16px;min-height:34px}#net button{min-height:34px;padding:0 10px}
-}
-@media (orientation:landscape) and (max-height:300px){.style,.swrow,.diff{display:none}.stats{display:none}}
+@media (max-width:860px){html:not(.rot) #select{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 34svh auto auto;align-content:start}
+html:not(.rot) .card[data-i="0"]{grid-column:1;grid-row:3}
+html:not(.rot) .card[data-i="1"]{grid-column:2;grid-row:3}
+html:not(.rot) .foot{grid-column:1/-1;grid-row:4;position:sticky;bottom:0;padding:8px 0;background:linear-gradient(transparent,var(--bg) 40%)}
+html:not(.rot) #load{grid-column:1/-1}
+html:not(.rot) .card{max-height:none;overflow:visible;align-self:start}}
+@media (max-width:600px){html:not(.rot) #select{grid-template-columns:minmax(0,1fr)}
+html:not(.rot) .card[data-i="1"]{grid-column:1;grid-row:4}
+html:not(.rot) .foot{grid-row:5}
+html:not(.rot) .keys{display:none}
+html:not(.rot) .por{width:40px;height:40px}
+html:not(.rot) .nm{font-size:14px}
+html:not(.rot) .bar{height:14px}
+html:not(.rot) #pauseBtn{top:62px}
+html:not(.rot) .pad{grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px)}
+html:not(.rot) .acts{grid-template-columns:repeat(3,56px)}
+html:not(.rot) .acts button{width:56px;height:56px}}
+@media (orientation:landscape) and (max-height:520px){html:not(.rot) #select{grid-template-columns:minmax(0,min(230px,35vw)) minmax(0,1fr) minmax(0,min(230px,35vw));grid-template-rows:auto minmax(0,1fr) auto;gap:6px 10px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));align-content:stretch;overflow:hidden}
+html:not(.rot) .head{grid-column:2;grid-row:1;justify-content:center}
+html:not(.rot) .card[data-i="0"]{grid-column:1;grid-row:1/-1}
+html:not(.rot) .card[data-i="1"]{grid-column:3;grid-row:1/-1}
+html:not(.rot) .card{padding:8px;gap:5px;align-self:stretch;max-height:100%;font-size:13px}
+html:not(.rot) .foot{grid-column:2;grid-row:3;position:static;background:none;padding:0;gap:4px}
+html:not(.rot) #load{grid-column:2;grid-row:2}
+html:not(.rot) h1{font-size:clamp(16px,3.4vw,22px);text-align:center;white-space:nowrap}
+html:not(.rot) .head p{display:none}
+html:not(.rot) .linkbtn{white-space:nowrap}
+html:not(.rot) #hud.hide~#fsBtn{right:auto;bottom:auto;left:50%;top:46%;transform:translate(-50%,-50%);font-size:0;padding:0}
+html:not(.rot) #hud.hide~#fsBtn::before{content:'⛶';font-size:20px}
+html:not(.rot) .tagrow{flex-wrap:wrap}
+html:not(.rot) .roster{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none}
+html:not(.rot) .pick{min-height:0;padding:2px}
+html:not(.rot) .pick span{font-size:10px}
+html:not(.rot) .name{font-size:16px;padding:2px 0}
+html:not(.rot) .style{font-size:12px;margin-top:-3px}
+html:not(.rot) .stats{font-size:12px;gap:1px 8px}
+html:not(.rot) .stats i{height:6px}
+html:not(.rot) .status:empty,html:not(.rot) .note:empty{display:none}
+html:not(.rot) .swrow .sw{width:18px;height:18px}
+html:not(.rot) .ghost{min-height:32px;font-size:12px;padding:0 8px}
+html:not(.rot) .seg button{min-height:30px;font-size:12px;padding:0 7px}
+html:not(.rot) #go{font-size:18px;padding:4px 24px;min-height:40px}
+html:not(.rot) .keys{display:block}
+html:not(.rot) #net{padding:6px 8px;gap:4px}
+html:not(.rot) #net p{font-size:12px}
+html:not(.rot) #net input{font-size:16px;min-height:34px}
+html:not(.rot) #net button{min-height:34px;padding:0 10px}}
+@media (orientation:landscape) and (max-height:300px){html:not(.rot) .style,html:not(.rot) .swrow,html:not(.rot) .diff{display:none}
+html:not(.rot) .stats{display:none}}
+@media (orientation:portrait) and (max-width:860px){html:not(.rot) #hud.hide~#fsBtn{top:max(10px,env(safe-area-inset-top));bottom:auto;right:max(10px,env(safe-area-inset-right))}}
+/* phone held upright: turn the whole game sideways so it is always the landscape layout */
+html.rot body{width:100vw;height:100vh}
+html.rot #app{position:fixed;top:0;left:0;width:var(--lh);height:var(--lw);transform-origin:0 0;transform:rotate(90deg) translateY(-100%);overflow:hidden}
+html.rot #app #select,html.rot #app #gl,html.rot #app .menu{position:absolute}
+html.rot #select{grid-template-columns:minmax(0,min(230px,calc(var(--lh)*.35))) minmax(0,1fr) minmax(0,min(230px,calc(var(--lh)*.35)));grid-template-rows:auto minmax(0,1fr) auto;gap:6px 10px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));align-content:stretch;overflow:hidden}
+html.rot .head{grid-column:2;grid-row:1;justify-content:center}
+html.rot .card[data-i="0"]{grid-column:1;grid-row:1/-1}
+html.rot .card[data-i="1"]{grid-column:3;grid-row:1/-1}
+html.rot .card{padding:8px;gap:5px;align-self:stretch;max-height:100%;font-size:13px}
+html.rot .foot{grid-column:2;grid-row:3;position:static;background:none;padding:0;gap:4px}
+html.rot #load{grid-column:2;grid-row:2}
+html.rot h1{font-size:clamp(16px,3.4vw,22px);text-align:center;white-space:nowrap}
+html.rot .head p{display:none}
+html.rot .linkbtn{white-space:nowrap}
+html.rot #hud.hide~#fsBtn{right:auto;bottom:auto;left:50%;top:46%;transform:translate(-50%,-50%);font-size:0;padding:0}
+html.rot #hud.hide~#fsBtn::before{content:'⛶';font-size:20px}
+html.rot .tagrow{flex-wrap:wrap}
+html.rot .roster{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none}
+html.rot .pick{min-height:0;padding:2px}
+html.rot .pick span{font-size:10px}
+html.rot .name{font-size:16px;padding:2px 0}
+html.rot .style{font-size:12px;margin-top:-3px}
+html.rot .stats{font-size:12px;gap:1px 8px}
+html.rot .stats i{height:6px}
+html.rot .status:empty,html.rot .note:empty{display:none}
+html.rot .swrow .sw{width:18px;height:18px}
+html.rot .ghost{min-height:32px;font-size:12px;padding:0 8px}
+html.rot .seg button{min-height:30px;font-size:12px;padding:0 7px}
+html.rot #go{font-size:18px;padding:4px 24px;min-height:40px}
+html.rot .keys{display:block}
+html.rot #net{padding:6px 8px;gap:4px}
+html.rot #net p{font-size:12px}
+html.rot #net input{font-size:16px;min-height:34px}
+html.rot #net button{min-height:34px;padding:0 10px}
+@media (max-width:300px){html.rot .style,html.rot .swrow,html.rot .diff{display:none}
+html.rot .stats{display:none}}
 @media (pointer:coarse){.keys{font-size:0!important;display:block!important}.keys kbd{display:none}.keys .linkbtn{font-size:13px}}
 @media (prefers-reduced-motion:reduce){#banner.pop{animation:none}}
 </style>
 </head>
 <body>
+<div id="app">
 <canvas id="gl"></canvas>
 
 <section id="select" aria-label="Choose fighters">
@@ -236,6 +283,7 @@ html,body,#touch,#touch *,canvas{-webkit-touch-callout:none;-webkit-tap-highligh
   <div class="acts"><button data-k="p" type="button">P</button><button data-k="k" type="button">K</button><button data-k="s" type="button">C</button></div>
 </div>
 
+</div>
 <script src="three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/peerjs.min.js"></script>
@@ -1318,7 +1366,12 @@ async function netBoot(){
 
 /* ---------- camera + loop ---------- */
 const camPos=new THREE.Vector3(0,2,9),camLook=new THREE.Vector3(0,1.1,0);
-function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ROT={on:false};
+function layoutRot(){const on=matchMedia('(pointer:coarse)').matches&&innerHeight>innerWidth;ROT.on=on;document.documentElement.classList.toggle('rot',on);
+  const st=document.documentElement.style;st.setProperty('--lw',innerWidth+'px');st.setProperty('--lh',innerHeight+'px')}
+const VW=()=>ROT.on?innerHeight:innerWidth,VH=()=>ROT.on?innerWidth:innerHeight;
+layoutRot();addEventListener('orientationchange',()=>setTimeout(()=>{layoutRot();resize()},250));
+function resize(){layoutRot();const w=VW(),h=VH();R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 let last=performance.now(),acc=0;
 function frame(now){
@@ -1327,7 +1380,7 @@ function frame(now){
     while(acc>=1/60){acc-=1/60;if(NET.live){netStep();continue}if(G.slow>0)G.slow--;if(G.freeze>0){G.freeze--;continue}tick()}}
   netSend();netStats(dt);
   const[a,b]=G.F;a.sync(G.paused?0:dt);b.sync(G.paused?0:dt);
-  const narrow=innerWidth<=860,sel=G.mode==='select';
+  const narrow=VW()<=860,sel=G.mode==='select';
   const mid=(a.x+b.x)/2,span=Math.abs(a.x-b.x)+(sel?(narrow?3.4:9):4.2),tf=Math.tan(cam.fov*Math.PI/360);
   let D=Math.max(sel?6.2:7.5,span/2/(tf*cam.aspect));D=Math.min(D,26);
   const ty=sel?1.05:1.15;
@@ -1335,7 +1388,7 @@ function frame(now){
   const k=1-Math.exp(-dt*4);camPos.lerp(want,k);camLook.lerp(wl,k);
   cam.position.copy(camPos);
   if(G.shake>0){cam.position.x+=(Math.random()-.5)*G.shake;cam.position.y+=(Math.random()-.5)*G.shake;G.shake*=.85;if(G.shake<.01)G.shake=0}
-  if(sel&&narrow){cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.16,innerWidth,innerHeight)}else cam.clearViewOffset();
+  if(sel&&narrow){cam.setViewOffset(VW(),VH(),0,VH()*.16,VW(),VH())}else cam.clearViewOffset();
   cam.lookAt(camLook);
   if(G.mode!=='select'){
     $('#timer').textContent=Math.ceil(Math.max(0,G.timer)/60);
@@ -1356,7 +1409,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261206142333';
+const BUILD='20261206143049';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
