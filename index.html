@@ -377,10 +377,11 @@ function musStep(S,i,t){
 function musTick(){if(!AC||!MUS.cur)return;const S=SONGS[MUS.cur],sx=60/S.bpm/4,now=AC.currentTime;
   if(MUS.next<now-.1)MUS.next=now+.05;
   while(MUS.next<now+.25){try{musStep(S,MUS.step,MUS.next)}catch(e){}MUS.step++;MUS.next+=sx}}
-function music(name){MUS.want=name;if(!AC||AC.state!=='running')return;musBus();
-  const n=MUS.on?name:null;if(n===MUS.cur)return;MUS.cur=n;MUS.step=0;MUS.next=AC.currentTime+.1;
+// both arrangements are used everywhere: a new screen or a new match picks one at random
+function music(ctx){if(ctx!==MUS.ctx){MUS.ctx=ctx;MUS.pick=Math.random()<.5?'select':'fight'}MUS.want=ctx;if(!AC||AC.state!=='running')return;musBus();
+  const n=MUS.on?MUS.pick:null;if(n===MUS.cur&&MUS.playing===ctx)return;MUS.playing=ctx;MUS.cur=n;MUS.step=0;MUS.next=AC.currentTime+.1;
   if(n&&!MUS.timer)MUS.timer=setInterval(musTick,50);if(!n&&MUS.timer){clearInterval(MUS.timer);MUS.timer=null}}
-function musToggle(){MUS.on=!MUS.on;localStorage.setItem('pfMusic',MUS.on?'1':'0');MUS.cur=null;music(MUS.want);document.querySelectorAll('.musT').forEach(b=>b.textContent='Music: '+(MUS.on?'on':'off'))}
+function musToggle(){MUS.on=!MUS.on;localStorage.setItem('pfMusic',MUS.on?'1':'0');MUS.cur=null;MUS.playing=null;music(MUS.want);document.querySelectorAll('.musT').forEach(b=>b.textContent='Music: '+(MUS.on?'on':'off'))}
 
 /* ---------- photo analysis (colours and stats from the cut-out subject) ---------- */
 const PREFIX=['Blaze','Tiger','Thunder','Bamboo','Gale','Tide','Wave','Falcon','Moon','Volt','Shade','Blade'];
@@ -1306,7 +1307,7 @@ function startMatch(){if(coarse)goFull();
   show('#touch',matchMedia('(pointer:coarse)').matches);
   startRound();
 }
-function startRound(){music('fight');
+function startRound(){music(G.round<=1||!/^fight/.test(MUS.ctx||'')?'fight'+(MUS.mn=(MUS.mn||0)+1):MUS.ctx);
   G.projs.forEach(p=>scene.remove(p.g));G.projs=[];
   G.F[0].reset(-2.2);G.F[1].reset(2.2);G.timer=60*60;G.mode='intro';G.endT=0;G.slow=0;
   say('ROUND '+G.round);SFX.bell();
@@ -1631,7 +1632,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261206153557';
+const BUILD='20261206153727';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
