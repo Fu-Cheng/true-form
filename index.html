@@ -1056,7 +1056,7 @@ class Fighter{
     if(t>=56)this.state='idle';
     this.phys()}
   target(){
-    const s=this.state,t=this.t,T={...BASE};
+    const s=this.state,T={...BASE};let t=this.t;
     if(s==='idle'){T.sy=1+Math.sin(t*.1)*.012;T.guard=.35;T.lean=.06}
     else if(s==='walk'){this.ph+=.2;T.walk=1;T.hop=Math.abs(Math.sin(this.ph))*.04;T.lean=.1;T.guard=.25}
     else if(s==='crouch')Object.assign(T,CROUCH);
@@ -1068,7 +1068,7 @@ class Fighter{
     else if(s==='down'||s==='ko'){const rising=s==='down'&&this.y<=0&&this.stun<14;Object.assign(T,rising?CROUCH:{lean:-.3,nod:-.4})}
     else if(s==='throw'){T.punch=1;T.spread=.5;T.lean=this.at<30?-.2:.3}
     else if(s==='thrown')Object.assign(T,{lean:-.45,nod:-.5,tail:.4});
-    else if(s==='win'){const j=t>=30&&t<52?Math.sin(Math.PI*(t-30)/22):0;T.hop=j*.42;T.crouch=t>=18&&t<30?.6:t>=52&&t<62?.5:0;T.spread=t<18?0:.5;T.lean=-.15;T.tail=Math.sin(t*.3)*.5;T.sy=t>=52&&t<60?.94:1}
+    else if(s==='win'){const t2=t>=150&&t<196?t-132:t,j=t2>=30&&t2<52?Math.sin(Math.PI*(t2-30)/22):0;T.hop=j*.42;T.crouch=t2>=18&&t2<30?.6:t2>=52&&t2<62?.5:0;T.spread=.5;T.lean=-.15;T.tail=Math.sin(t*.3)*.5}
     if(this.H){const hs=s==='block'&&this.crouch?HS.cblock:s==='attack'?null:s==='ko'?HS.down:s==='down'?(this.y<=0&&this.stun<14?HS.crouch:HS.down):HS[s];
       if(hs)Object.assign(T,hs);
       if(s==='hit'&&this.hitZ)Object.assign(T,HS['hit'+(this.hitZ==='low'?'low':this.hitZ==='mid'?'mid':'up')]);
@@ -1087,7 +1087,7 @@ class Fighter{
       if(s==='attack'){const a=this.atk;if(a.crouch)Object.assign(T,HS.crouch);if(a.air)Object.assign(T,HS.jump);
         const ph=this.at<a.su?a.hw:this.at<a.su+a.act?a.ha:this.at<a.su+a.act+a.rec*.55?(a.hf||a.ha):null;if(ph)Object.assign(T,ph);
         if(a.spin)T.spin=clamp((this.at-a.su*.4)/(a.su*.6+a.act),0,1)}
-      if(s==='win'){const sm=u=>u<=0?0:u>=1?1:u*u*(3-2*u);
+      if(s==='win'){const sm=u=>u<=0?0:u>=1?1:u*u*(3-2*u);t=t>=150&&t<196?t-132:t; // a second jump midway
         if(t<18)Object.assign(T,HS.winA);
         else if(t<30){Object.assign(T,HS.winB);T.hop=0}
         else if(t<52){Object.assign(T,HS.winC);const u=(t-30)/22;T.hop=Math.sin(Math.PI*u)*.42;T.sq=u<.25?.06:0}
@@ -1434,7 +1434,7 @@ function tick(){
     if(G.mode==='intro'&&++G.it>=78){say('FIGHT!');G.mode='fight';setTimeout(()=>{if(banner.textContent==='FIGHT!')banner.textContent=''},700)}
     if(G.mode==='end'){G.endT++;a.tick(n,b);b.tick(n,a);
       if(G.endT===70)G.F.forEach(f=>{if(f.state!=='ko'&&f.hp>0&&G.F[1-f.i].state==='ko'){f.state='win';f.t=0}});
-      if(G.endT===170)afterRound()}
+      if(G.endT===330)afterRound()}
     else if(G.mode!=='over'||true){for(const f of G.F)if(f.state!=='win'&&f.state!=='ko')f.phys();if(G.mode==='select'){a.face=1;b.face=-1}}
   }
   // push apart
@@ -1706,7 +1706,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261206162728';
+const BUILD='20261206163030';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
