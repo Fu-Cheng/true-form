@@ -112,10 +112,12 @@ html,body,#touch,#touch *,canvas{-webkit-touch-callout:none;-webkit-tap-highligh
 #pauseBtn{position:fixed;top:78px;left:50%;transform:translateX(-50%);pointer-events:auto;min-height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:rgba(0,0,0,.45);font-size:14px}
 #banner{position:fixed;left:0;right:0;top:34%;text-align:center;font:400 clamp(44px,10vw,110px)/1 Bungee,"Noto Sans TC",sans-serif;color:var(--gold);text-shadow:0 6px 0 #000,0 0 30px rgba(255,120,40,.6);pointer-events:none;padding:0 16px}
 #banner.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+#banner.top{top:max(17%,120px);font-size:clamp(30px,5.5vw,64px)}#banner.top.short{top:74px;font-size:28px}#banner.top.short small{display:none}#banner.top small{font-size:clamp(14px,2vw,20px);margin-top:6px}
 #banner small{display:block;font:900 clamp(18px,3vw,28px) "Noto Sans TC";color:var(--ink);margin-top:10px}
 @keyframes pop{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
 .menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,6,8,.55)}
 .menu.low{justify-content:flex-end;padding-bottom:12vh;background:transparent}
+#endUI.menu.low{flex-direction:row;align-items:flex-end;padding-bottom:max(18px,4vh);pointer-events:none}#endUI.menu.low button{pointer-events:auto;min-width:170px;min-height:46px;font-size:16px}
 .menu button{min-width:220px;min-height:50px;border-radius:12px;border:0;font:900 18px "Noto Sans TC";background:var(--gold);color:#140f12}
 .menu button+button{background:rgba(20,14,18,.9);color:var(--ink);border:1px solid var(--line)}
 /* touch */
@@ -1397,14 +1399,14 @@ async function deleteChar(c){const e=c.entry;if(!e||e.sample!==undefined)return;
 /* ---------- HUD ---------- */
 const HUD=[...document.querySelectorAll('#hud .side')].map(s=>({nm:s.querySelector('.nm'),hp:s.querySelector('.hp'),dmg:s.querySelector('.dmg'),m:s.querySelector('.mbar'),mi:s.querySelector('.mbar i'),pips:s.querySelectorAll('.pips b'),por:s.querySelector('.por'),combo:s.querySelector('.combo')}));
 const banner=$('#banner');
-function say(t,sub){banner.innerHTML='';banner.append(t);if(sub){const s=document.createElement('small');s.textContent=sub;banner.append(s)}banner.classList.remove('pop');void banner.offsetWidth;banner.classList.add('pop')}
+function say(t,sub){banner.innerHTML='';banner.classList.remove('top');banner.append(t);if(sub){const s=document.createElement('small');s.textContent=sub;banner.append(s)}banner.classList.remove('pop');void banner.offsetWidth;banner.classList.add('pop')}
 const show=(sel,on)=>$(sel).classList.toggle('hide',!on);
 
 /* ---------- match flow ---------- */
 function startMatch(){if(coarse)goFull();
   audio();G.wins=[0,0];G.round=1;
   G.F.forEach((f,i)=>{f.cfg.name=cards[i].nameEl.value.trim()||cards[i].an.prefix;f.meter=0;f.ai=null;HUD[i].nm.textContent=f.cfg.name;portrait(f.cfg.por,HUD[i].por)});
-  show('#select',0);show('#hud',1);show('#pauseBtn',!NET.role);show('#endUI',0);
+  show('#select',0);show('#hud',1);show('#pauseBtn',!NET.role);show('#endUI',0);fsUI();
   show('#touch',matchMedia('(pointer:coarse)').matches);
   startRound();
 }
@@ -1423,10 +1425,10 @@ function endRound(){
 }
 function afterRound(){
   const W=G.wins;
-  if(W[0]>=2||W[1]>=2){const w=W[0]===W[1]?-1:W[0]>W[1]?0:1;G.mode='over';if(w>=0)G.F[w].champ=1;say(w<0?'DRAW':G.F[w].cfg.name,w<0?'Both fighters won two rounds':'wins the match!');show('#endUI',1);show('#touch',0);$('#again').focus()}
+  if(W[0]>=2||W[1]>=2){const w=W[0]===W[1]?-1:W[0]>W[1]?0:1;G.mode='over';if(w>=0)G.F[w].champ=1;say(w<0?'DRAW':G.F[w].cfg.name,w<0?'Both fighters won two rounds':'wins the match!');banner.classList.add('top');banner.classList.toggle('short',VH()<520);show('#pauseBtn',0);$('#fsBtn').classList.add('hide');show('#endUI',1);show('#touch',0);$('#again').focus()}
   else{G.round++;startRound()}
 }
-function toSelect(){G.mode='select';music('select');NET.live=false;G.paused=false;show('#pauseUI',0);show('#endUI',0);show('#hud',0);show('#pauseBtn',0);show('#touch',0);show('#select',1);banner.textContent='';
+function toSelect(){G.mode='select';music('select');NET.live=false;G.paused=false;show('#pauseUI',0);show('#endUI',0);show('#hud',0);show('#pauseBtn',0);show('#touch',0);show('#select',1);banner.textContent='';fsUI();
   G.projs.forEach(p=>scene.remove(p.g));G.projs=[];G.F[0].reset(-1.3);G.F[1].reset(1.3)}
 function togglePause(){if(G.mode==='over'||NET.role)return;G.paused=!G.paused;show('#pauseUI',G.paused);if(G.paused)$('#resume').focus()}
 $('#go').addEventListener('click',()=>{if(NET.role==='guest')return;if(G.net&&!NET.role){$('#netMsg').textContent='Create a room first, or enter the code your friend gave you.';return}if(NET.role==='host'){if(!NET.peer){$('#netMsg').textContent="Your opponent hasn't joined yet.";return}netGo();return}startMatch()});
@@ -1709,10 +1711,11 @@ function frame(now){
   netSend();netStats(dt);
   const[a,b]=G.F;a.sync(G.paused?0:dt);b.sync(G.paused?0:dt);if(stageTick)stageTick(G.paused?0:dt,camPos.x);
   const narrow=VW()<=860,sel=G.mode==='select';
-  const mid=(a.x+b.x)/2,span=Math.abs(a.x-b.x)+(sel?(narrow?3.4:9):4.2),tf=Math.tan(cam.fov*Math.PI/360);
-  let D=Math.max(sel?6.2:7.5,span/2/(tf*cam.aspect));D=Math.min(D,26);
+  const ch=G.mode==='over'&&(a.champ?a:b.champ?b:null);
+  const mid=ch?ch.x:(a.x+b.x)/2,span=Math.abs(a.x-b.x)+(sel?(narrow?3.4:9):4.2),tf=Math.tan(cam.fov*Math.PI/360);
+  let D=ch?Math.max(5,1.9/tf):Math.max(sel?6.2:7.5,span/2/(tf*cam.aspect));D=Math.min(D,26);
   const ty=sel?1.05:1.15;
-  const want=new THREE.Vector3(clamp(mid,-ARENA+1.5,ARENA-1.5)+(sel?0:.4),sel?1.15+D*.03:1.25+D*.03,D),wl=new THREE.Vector3(clamp(mid,-ARENA+1.5,ARENA-1.5),sel?1.75:1.95,0);
+  const want=new THREE.Vector3(ch?mid:clamp(mid,-ARENA+1.5,ARENA-1.5)+(sel?0:.4),sel?1.15+D*.03:ch?1.1:1.25+D*.03,D),wl=new THREE.Vector3(ch?mid:clamp(mid,-ARENA+1.5,ARENA-1.5),sel?1.75:ch?1.3:1.95,0);
   const k=1-Math.exp(-dt*4);camPos.lerp(want,k);camLook.lerp(wl,k);
   cam.position.copy(camPos);
   if(G.shake>0){cam.position.x+=(Math.random()-.5)*G.shake;cam.position.y+=(Math.random()-.5)*G.shake;G.shake*=.85;if(G.shake<.01)G.shake=0}
@@ -1737,7 +1740,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261206163605';
+const BUILD='20261206164347';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
