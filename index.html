@@ -157,19 +157,26 @@ html,body,#touch,#touch *,canvas{-webkit-touch-callout:none;-webkit-tap-highligh
  .acts button{width:56px;height:56px}
 }
 @media (orientation:landscape) and (max-height:520px){
- #select{grid-template-columns:minmax(0,240px) minmax(0,1fr) minmax(0,240px);grid-template-rows:auto minmax(0,1fr) auto;gap:8px;padding:8px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));align-content:stretch}
- .card[data-i="0"]{grid-column:1;grid-row:2}.card[data-i="1"]{grid-column:3;grid-row:2}
- .card{padding:8px;gap:6px;align-self:stretch;font-size:13px}
- .foot{grid-column:2;grid-row:3;position:static;background:none;padding:0}
- #load{grid-column:2}
- h1{font-size:24px}.head p{display:none}
- .roster{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none}.pick{min-height:0}.pick span{font-size:10px}
- .name{font-size:16px}.style{font-size:12px;margin-top:-4px}.stats{font-size:12px;gap:2px 8px}.status:empty,.note:empty{display:none}
- .swrow .sw{width:20px;height:20px}.ghost{min-height:34px;font-size:12px;padding:0 10px}.seg button{min-height:32px;font-size:12px;padding:0 8px}
- #go{font-size:20px;padding:6px 28px;min-height:44px}
- .keys{display:block;font-size:0}.keys .linkbtn{font-size:13px}
- #net{padding:6px 10px}
+ #select{grid-template-columns:minmax(0,min(230px,35vw)) minmax(0,1fr) minmax(0,min(230px,35vw));grid-template-rows:auto minmax(0,1fr) auto;gap:6px 10px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));align-content:stretch;overflow:hidden}
+ .head{grid-column:2;grid-row:1;justify-content:center}
+ .card[data-i="0"]{grid-column:1;grid-row:1/-1}.card[data-i="1"]{grid-column:3;grid-row:1/-1}
+ .card{padding:8px;gap:5px;align-self:stretch;max-height:100%;font-size:13px}
+ .foot{grid-column:2;grid-row:3;position:static;background:none;padding:0;gap:4px}
+ #load{grid-column:2;grid-row:2}
+ h1{font-size:clamp(16px,3.4vw,22px);text-align:center;white-space:nowrap}.head p{display:none}
+ .linkbtn{white-space:nowrap}
+ #hud.hide~#fsBtn{right:auto;bottom:auto;left:50%;top:46%;transform:translate(-50%,-50%);font-size:0;padding:0}
+ #hud.hide~#fsBtn::before{content:'⛶';font-size:20px}
+ .tagrow{flex-wrap:wrap}
+ .roster{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none}.pick{min-height:0;padding:2px}.pick span{font-size:10px}
+ .name{font-size:16px;padding:2px 0}.style{font-size:12px;margin-top:-3px}.stats{font-size:12px;gap:1px 8px}.stats i{height:6px}.status:empty,.note:empty{display:none}
+ .swrow .sw{width:18px;height:18px}.ghost{min-height:32px;font-size:12px;padding:0 8px}.seg button{min-height:30px;font-size:12px;padding:0 7px}
+ #go{font-size:18px;padding:4px 24px;min-height:40px}
+ .keys{display:block}
+ #net{padding:6px 8px;gap:4px}#net p{font-size:12px}#net input{font-size:16px;min-height:34px}#net button{min-height:34px;padding:0 10px}
 }
+@media (orientation:landscape) and (max-height:300px){.style,.swrow,.diff{display:none}.stats{display:none}}
+@media (pointer:coarse){.keys{font-size:0!important;display:block!important}.keys kbd{display:none}.keys .linkbtn{font-size:13px}}
 @media (prefers-reduced-motion:reduce){#banner.pop{animation:none}}
 </style>
 </head>
@@ -220,7 +227,7 @@ html,body,#touch,#touch *,canvas{-webkit-touch-callout:none;-webkit-tap-highligh
 <tr><td>Down</td><td>Low jab</td><td>Sweep</td></tr>
 <tr><td>Down + forward</td><td>Crouching cross</td><td>Sweep</td></tr>
 <tr><td>In the air</td><td>Air punch</td><td>Flying kick · down + kick: dive kick</td></tr></table>
-<ul><li>Hold back to block. Crouch to block sweeps and low jabs.</li><li>Double-tap forward to dash, double-tap back to hop away.</li><li>Land a jab, then follow with a cross, uppercut or kick.</li><li>With half a chi bar, press chi for a chi blast.</li><li>Online, either key set works. <kbd>Esc</kbd> pauses (not online).</li></ul>
+<ul><li>Hold back to block. Crouch to block sweeps and low jabs.</li><li>Double-tap forward to dash, double-tap back to hop away.</li><li>Land a jab, then follow with a cross, uppercut or kick.</li><li>With half a chi bar, press chi for a chi blast.</li><li>On a touch screen: the arrow pad moves, jumps and crouches; P punches, K kicks, C fires chi.</li><li>Online, either key set works. <kbd>Esc</kbd> pauses (not online).</li></ul>
 <button type="button" id="helpClose">Got it</button></div></div>
 <div id="pauseUI" class="menu hide"><button id="resume" type="button">Resume</button><button class="toSel" type="button">Back to select</button></div>
 <div id="endUI" class="menu low hide"><button id="again" type="button">Rematch</button><button class="toSel" type="button">Change fighters</button></div>
@@ -242,6 +249,17 @@ $('#load').remove();
 /* ---------- sound (synthesised) ---------- */
 let AC=null;
 const audio=()=>{try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}};
+/* phones: play sound effects like media (not muted by the iPhone silent switch) and unlock audio on the first touch */
+let SIL=null;
+function unlockAudio(){
+  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+  if(!SIL){SIL=new Audio('data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA');SIL.loop=true;SIL.setAttribute('playsinline','');SIL.volume=.01}
+  if(SIL.paused){const r=SIL.play();if(r&&r.catch)r.catch(()=>{})}
+  audio();
+  if(AC&&AC.state==='running'&&!AC._kick){AC._kick=1;try{const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0)}catch(e){}}
+}
+for(const ev of['touchend','pointerup','click','keydown'])document.addEventListener(ev,unlockAudio,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&AC&&AC.state!=='running')AC.resume().catch(()=>{})});
 const tone=(f0,f1,d,type='square',v=.12)=>{if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.02)};
 const noise=(d,v=.2,hp=800)=>{if(!AC)return;const n=AC.sampleRate*d|0,b=AC.createBuffer(1,n,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<n;i++)c[i]=(Math.random()*2-1)*(1-i/n)**2;const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=hp;const g=AC.createGain();g.gain.value=v;s.connect(f).connect(g).connect(AC.destination);s.start()};
 const SFX={hit:()=>{noise(.1,.3,700);tone(170,55,.14,'sine',.35)},heavy:()=>{noise(.18,.4,300);tone(120,35,.25,'sine',.5)},block:()=>{noise(.05,.18,3000);tone(1100,700,.05,'square',.04)},whiff:()=>noise(.07,.05,2500),special:()=>tone(180,900,.35,'sawtooth',.07),ko:()=>{tone(110,28,.9,'sine',.5);noise(.6,.3,150)},bell:()=>{tone(880,860,.4,'triangle',.12)}};
