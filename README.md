@@ -25,3 +25,4 @@ This repository holds only the built game page:
 - `three.min.js`: three.js r128 (MIT)
 - `vendor/GLTFLoader.js`: three.js glTF loader (MIT)
 - `vendor/peerjs.min.js`: PeerJS 1.5.5 (MIT)
+- `sw.js`, `version.json`, `manifest.webmanifest`, `icon-*.png`: Home Screen app support; the page reloads itself when `version.json` changes

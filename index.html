@@ -1355,6 +1355,14 @@ async function start(d){
   loadRoster();netBoot();
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
+/* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
+const BUILD='20261206142333';
+if(BUILD!=='dev'&&!ART){
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
+    if(v&&v.build&&v.build!==BUILD&&sessionStorage.getItem('pfReload')!==v.build&&G.mode==='select'){sessionStorage.setItem('pfReload',v.build);location.reload()}}).catch(()=>{});
+  check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+}
 async function gateOk(t){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('shoying:'+t.trim()));return[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===GATE}
 function runGate(go){if(!GATE||localStorage.getItem('pfGate')===GATE){go();return}
   show('#gate',1);show('#select',0);$('#gateP').focus();
