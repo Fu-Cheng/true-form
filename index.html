@@ -1289,6 +1289,7 @@ class Fighter{
         o.state='hit';o.stun=999;o.vx=0;o.vy=0;o.atk=null;o.guard=0;o.hitZ='mid'}
       else{this.sk=2;this.vx=F*.28}}
     if(this.sk===1)this.superSeg(o);
+    if(this.sk===3){const d=(o.x-this.x)*this.face,want=Math.max(.95,(this.hw+o.hw)*1.5);if(Math.abs(o.x-this.x)<want)this.x-=Math.sign(o.x-this.x||this.face)*Math.min(.06,want-Math.abs(o.x-this.x))}
     if(this.sk===3&&++this.sl>=18){this.state='idle';if(o.state==='down'&&o.stun>900)o.stun=RISE+6}
     if(this.sk===2){this.vx*=.92;if(t>SU_WIND+34)this.state='idle'}
     if(this.state!=='super'&&o.stun>900){o.stun=o.state==='down'?RISE+6:12}
@@ -1763,8 +1764,8 @@ function tick(){
   // push apart
   // body boxes: fighters can't overlap (jumping over is still allowed when one is clearly above the other's head)
   const dx=b.x-a.x,minD=Math.max(.95,(a.hw+b.hw)*1.5),side=Math.abs(dx)>.01?Math.sign(dx):(a.face>0?1:-1);
-  if(Math.abs(dx)<minD&&Math.abs(a.y-b.y)<Math.min(a.hh,b.hh)*.75&&a.state!=='super'&&b.state!=='super'&&a.state!=='ko'&&b.state!=='ko'&&a.state!=='throw'&&b.state!=='throw'){
-    const need=minD-Math.abs(dx);let pa=need/2,pb=need/2;
+  if(Math.abs(dx)<minD&&Math.abs(a.y-b.y)<Math.min(a.hh,b.hh)*.75&&a.state!=='super'&&b.state!=='super'&&a.state!=='ko'&&b.state!=='ko'&&a.state!=='throw'&&b.state!=='throw'&&a.state!=='down'&&b.state!=='down'){
+    const need=Math.min(minD-Math.abs(dx),.1);let pa=need/2,pb=need/2; // ease apart over a few frames instead of snapping
     const ax=a.x-side*pa,bx=b.x+side*pb;
     if(ax<-ARENA||ax>ARENA){pb=need;pa=0}else if(bx<-ARENA||bx>ARENA){pa=need;pb=0}
     a.x=clamp(a.x-side*pa,-ARENA,ARENA);b.x=clamp(b.x+side*pb,-ARENA,ARENA)}
@@ -2031,7 +2032,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207144759';
+const BUILD='20261207145112';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
