@@ -983,7 +983,7 @@ function poseHum(B,p){
   if(B.t1){const t=performance.now()/1000;B.t1.quaternion.setFromAxisAngle(AY,Math.sin(t*2.4)*.35+p.tail);}
 }
 // getting up like a person or animal: sit up (or push up when face down), roll onto one knee, push off it and stand
-function riseHS(u,front){return u<.32?(front?HS.riseP:HS.riseA):u<.68?HS.riseK:HS.riseS}
+function riseHS(u,front){return u<.36?(front?HS.riseP:HS.riseA):u<.72?HS.riseK:HS.riseS}
 /* joint targets per state (fighting stance faces +z; the left arm/leg lead, the right side is the rear) */
 const HS={
  idle:{},
@@ -1013,9 +1013,9 @@ const HS={
  mountUp:{hd:.62,sp:.55,nd:.3,fLz:.32,fRz:-.42,fx:.06,Lx:-.9,Lz:.3,Le:1.2,Rx:-2.3,Rz:.2,Re:2.3,tw:-.3},
  mountDn:{hd:.68,sp:.9,nd:.5,fLz:.32,fRz:-.42,fx:.06,Lx:-.9,Lz:.3,Le:1.2,Rx:-.55,Rz:.05,Re:.1,tw:.45},
  dropA:{sp:.75,hd:.1,nd:.35,Lx:-1.1,Lz:.2,Le:2.4,Rx:-1.1,Rz:.2,Re:2.4,fLy:.28,fRy:.24,fLz:.1,fRz:-.1,tw:0},
- riseA:{sp:.7,nd:.3,hd:.5,Lx:.85,Lz:.35,Le:.15,Rx:.85,Rz:.35,Re:.15,fLz:.42,fRz:.3,fLy:0,fRy:0,tw:0},
+ riseA:{sp:.6,nd:.3,hd:.55,Lx:.55,Lz:.45,Le:.15,Rx:.55,Rz:.45,Re:.15,fLz:.42,fRz:.34,fLy:.22,fRy:.2,tw:0},
  riseP:{sp:-.15,nd:-.1,hd:0,Lx:-1.45,Lz:.35,Le:.35,Rx:-1.45,Rz:.35,Re:.35,fLz:.1,fRz:-.1,tw:0},
- riseK:{hd:.55,sp:.6,nd:.25,Lx:-.75,Lz:.15,Le:1.1,Rx:-.15,Rz:.35,Re:.5,fLz:.32,fRz:-.45,fx:.06,tw:.1},
+ riseK:{hd:.62,sp:.7,nd:-.1,Lx:-1.2,Lz:.25,Le:.2,Rx:-1.1,Rz:.3,Re:.2,fLz:.36,fRz:-.4,fx:.06,tw:.08},
  riseS:{hd:.24,sp:.3,nd:.1,Lx:-1.05,Le:1.8,Rx:-.8,Re:2.05,fLz:.18,fRz:-.22,tw:-.05},
  win:{Lx:-2.85,Lz:.2,Ly:0,Le:.25,Rx:-.35,Rz:.55,Ry:.3,Re:1.5,sp:-.18,hd:.05,nd:-.25,tw:.15,fLz:.12,fRz:-.14},
  winA:{Lx:-.35,Lz:.25,Le:.5,Rx:-.3,Rz:.3,Re:.5,sp:-.05,hd:.06,nd:-.05,tw:0,fLz:.12,fRz:-.14},
@@ -1172,7 +1172,7 @@ for(const k in ATK){const a=ATK[k];if(!a.hw)continue;
   a.hw={sq:-.08,hx:-.08,...a.hw};a.ha={sq:.06,hx:.1,...a.ha};a.hf={sq:0,hx:.06,...(a.hf||a.ha)};
   if(!a.air&&!a.crouch)a.hw.hd=Math.max(a.hw.hd||0,.16)}
 const ZY={up:.75,mid:.5,low:.14,high:.3};
-const GRAV=.012,ARENA=9.5,RISE=34; // get-up frames: the only time a fighter is untouchable after a knockdown
+const GRAV=.012,ARENA=9.5,RISE=40; // get-up frames: the only time a fighter is untouchable after a knockdown
 function portrait(src,cvs){const x=cvs.getContext('2d'),w=cvs.width;x.clearRect(0,0,w,w);x.save();x.beginPath();x.arc(w/2,w/2,w/2,0,7);x.clip();x.drawImage(src,0,0,w,w);x.restore()}
 const ringTex=canvasTex(128,128,x=>{const g=x.createRadialGradient(64,64,30,64,64,64);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.75,'rgba(255,255,255,.9)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128)});
 
@@ -1376,7 +1376,7 @@ class Fighter{
       else if(lying){this.rs=0;this.fv=(this.fv||0)+dt*(this.y>0?6:11);this.fr=(this.fr||0)+this.fv*dt;
         const ft=this.frT||1.5;if(this.fr>ft){this.fr=ft;this.fv=Math.abs(this.fv)>1.2?-this.fv*.28:0;if(this.fv<0&&!this.thud){this.thud=1;G.shake=Math.max(G.shake,.08)}}}
       else if(this.state==='down'&&this.y<=0){if(!this.rs){this.rs=1;if(this.fr>Math.PI)this.fr-=Math.PI*2;this.fr0=this.fr}
-        const u=1-this.stun/RISE,sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},k=u<.3?1-.63*sm(u/.3):u<.65?.37-.27*sm((u-.3)/.35):.1*(1-sm((u-.65)/.3)),w=this.fr0*k;this.fr+=(w-this.fr)*Math.min(1,dt*18);this.fv=0}
+        const u=1-this.stun/RISE,sm=x=>{x=clamp(x,0,1);return x*x*(3-2*x)},k=u<.36?1-.7*sm(u/.36):u<.72?.3-.44*sm((u-.36)/.36):-.14*(1-sm((u-.72)/.26)),w=this.fr0*k;this.fr+=(w-this.fr)*Math.min(1,dt*18);this.fv=0}
       else{this.rs=0;if(this.fr>Math.PI)this.fr-=Math.PI*2;this.frT=1.5;this.fr=(this.fr||0)*(1-Math.min(1,dt*9));this.fv=0;this.thud=0}
       const hipW=(this.H?this.H.hip0.y:this.hh*.5/this.s0)*this.s0,f=clamp(this.fr/1.5,0,1),ht=hipW+(.15-hipW)*f*f;
       this.fallY=ht-hipW*Math.cos(this.fr);this.fallX=hipW*Math.sin(this.fr);if(this.body)this.body.rotation.y=this.yaw0+(Math.PI/2-this.yaw0)*f}
@@ -1399,14 +1399,15 @@ Fighter.prototype.floorClamp=function(){
   for(const m of this._fm){if(!m.visible)continue;
     if(m.isSkinnedMesh){m.skeleton.update();
       if(!m.userData.core){const n=m.geometry.attributes.position.count,st=Math.max(1,n/1500|0),fm=m.geometry.attributes.furm,si=m.geometry.attributes.skinIndex,sw=m.geometry.attributes.skinWeight,
-          core=new Set(m.skeleton.bones.map((b,i)=>/^(hips|spine|chest|neck|head)$/.test(b.name)?i:-1).filter(i=>i>=0)),L=[];
+          core=new Set(m.skeleton.bones.map((b,i)=>/^(hips|spine|chest|neck|head)$/.test(b.name)?i:-1).filter(i=>i>=0)),L=[],A=[];m.userData.all=A;
         // only the trunk and head decide where the floor is: arms and legs may rest on it or brush through it
-        for(let i=0;i<n;i+=st){if(fm&&fm.getX(i)<.5)continue;let best=0,bw=-1;const G4=['getX','getY','getZ','getW'];for(let k=0;k<4;k++){const w=sw[G4[k]](i);if(w>bw){bw=w;best=si[G4[k]](i)}}if(core.has(best))L.push(i)}
+        for(let i=0;i<n;i+=st){if(fm&&fm.getX(i)<.5)continue;let best=0,bw=-1;const G4=['getX','getY','getZ','getW'];for(let k=0;k<4;k++){const w=sw[G4[k]](i);if(w>bw){bw=w;best=si[G4[k]](i)}}A.push(i);if(core.has(best))L.push(i)}
         m.userData.core=L}
-      for(const i of m.userData.core){m.boneTransform(i,_fc);_fc.applyMatrix4(m.matrixWorld);if(_fc.y<lo)lo=_fc.y}continue}
+      const rising=this.state==='down'&&this.y<=0&&this.stun<RISE; // getting up: whatever touches the street (seat, knees, hands, feet) carries the body
+      for(const i of rising?m.userData.all:m.userData.core){m.boneTransform(i,_fc);_fc.applyMatrix4(m.matrixWorld);if(_fc.y<lo)lo=_fc.y}continue}
     const bb=m.geometry.boundingBox;
     for(let c=0;c<8;c++){_fc.set(c&1?bb.max.x:bb.min.x,c&2?bb.max.y:bb.min.y,c&4?bb.max.z:bb.min.z).applyMatrix4(m.matrixWorld);if(_fc.y<lo)lo=_fc.y}}
-  const want=Math.max(0,.02-lo);this.lift=want;if(want>0){this.rig.position.y+=want;this.rig.updateMatrixWorld(true)}};
+  const grounded=(this.state==='down'||this.state==='ko')&&this.y<=.01,want=grounded?.01-lo:Math.max(0,.02-lo);this.lift=want;if(want>0){this.rig.position.y+=want;this.rig.updateMatrixWorld(true)}};
 /* ---------- effects ---------- */
 const fx=[];
 const swTex=canvasTex(256,128,x=>{const g=x.createLinearGradient(0,0,256,0);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(255,255,255,.95)');x.strokeStyle=g;x.lineCap='round';for(let k=0;k<3;k++){x.lineWidth=14-k*4;x.beginPath();x.ellipse(60,128,190-k*14,100-k*16,0,-1.25,-.05);x.stroke()}});
@@ -2030,7 +2031,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207143918';
+const BUILD='20261207144734';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
