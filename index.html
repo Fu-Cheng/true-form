@@ -1328,12 +1328,13 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 /* floating joystick: it appears where the thumb lands on the left half; 8 directions with a dead zone; up needs a clearer push so walking never jumps by accident */
-{const st=$('#stick'),base=st.querySelector('.base'),knob=st.querySelector('.knob'),MAX=46,DEAD=13;let id=null,cx=0,cy=0,peak=0,off=0;
+{const st=$('#stick'),base=st.querySelector('.base'),knob=st.querySelector('.knob'),MAX=46,DEAD=13;let id=null,cx=0,cy=0,peak=0,off=0,lo=0;
   const lp=e=>ROT.on?{x:e.clientY,y:(ROT.w||innerWidth)-e.clientX}:{x:e.clientX,y:e.clientY}; // logical (landscape) coordinates
   const set=(dx,dy)=>{const r=Math.hypot(dx,dy); // the stick stays where the thumb first landed; past the ring only the direction counts, so a thumb that drifts still steers
     const k=r>MAX?MAX/r:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;
     // pumping the stick (push out, ease back halfway, push out again) counts as two taps, so double-tap dashes work without returning to the centre
-    if(r>MAX*.8)peak=1;if(peak&&r<MAX*.45){off=1;peak=0}if(off&&r>MAX*.6)off=0;
+    // relative to the furthest point: pulling back ~16px and pushing out ~10px again is a second tap, wherever the thumb is
+    if(!off){peak=Math.max(peak,r);if(peak>MAX*.55&&r<peak-16){off=1;lo=r}}else{lo=Math.min(lo,r);if(r>lo+10){off=0;peak=r}}
     const on=r>DEAD&&!off;touchH.l=on&&dx<-.38*r?1:0;touchH.r=on&&dx>.38*r?1:0;touchH.d=on&&dy>.38*r?1:0;touchH.u=on&&dy<-.5*r?1:0};
   const end=e=>{if(e.pointerId!==id)return;id=null;st.classList.remove('act');touchH.l=touchH.r=touchH.u=touchH.d=0;knob.style.transform='';base.style.left='';base.style.top='';peak=off=0};
   st.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(id!==null)return;id=e.pointerId;try{st.setPointerCapture(id)}catch(_){}
@@ -1824,7 +1825,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207081633';
+const BUILD='20261207081826';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
