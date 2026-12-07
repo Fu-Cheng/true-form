@@ -1137,6 +1137,7 @@ class Fighter{
     if(P.p||P.k||P.s){this.bq=(P.p?1:0)|(P.k?2:0)|(P.s?4:0);this.bt=this.t}
     const bq=this.bq&&this.t-this.bt<=BUF?this.bq:0,Q={p:!!(bq&1),k:!!(bq&2),s:!!(bq&4)};
     if(this.state==='thrown'){if(o.state!=='throw'&&o.state!=='super'){this.state='down';this.stun=30;this.vy=.05;this.y=Math.max(this.y,.001)}return}
+    if((this.state==='throw'||this.state==='super')&&this.inv>0)this.inv=0; // attacking ends the after-getting-up blink (it would otherwise freeze, sometimes on the hidden frame)
     if(this.state==='throw'){this.throwTick(o);return}
     if(this.state==='ko'||this.state==='win'){this.vx*=.92;this.phys();return}
     if(this.state==='super'){this.superTick(o);return}
@@ -1901,7 +1902,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207113436';
+const BUILD='20261207115138';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
