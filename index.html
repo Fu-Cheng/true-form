@@ -1330,7 +1330,7 @@ addEventListener('blur',()=>keys.clear());
 /* floating joystick: it appears where the thumb lands on the left half; 8 directions with a dead zone; up needs a clearer push so walking never jumps by accident */
 {const st=$('#stick'),base=st.querySelector('.base'),knob=st.querySelector('.knob'),MAX=46,DEAD=13;let id=null,cx=0,cy=0,peak=0,off=0;
   const lp=e=>ROT.on?{x:e.clientY,y:(ROT.w||innerWidth)-e.clientX}:{x:e.clientX,y:e.clientY}; // logical (landscape) coordinates
-  const set=(dx,dy)=>{let r=Math.hypot(dx,dy);if(r>MAX*1.5){const f=(r-MAX*1.5)/r;cx+=dx*f;cy+=dy*f;dx-=dx*f;dy-=dy*f;r=MAX*1.5;base.style.left=cx+'px';base.style.top=cy+'px'} // drag far and the stick follows the thumb
+  const set=(dx,dy)=>{const r=Math.hypot(dx,dy); // the stick stays where the thumb first landed; past the ring only the direction counts, so a thumb that drifts still steers
     const k=r>MAX?MAX/r:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;
     // pumping the stick (push out, ease back halfway, push out again) counts as two taps, so double-tap dashes work without returning to the centre
     if(r>MAX*.8)peak=1;if(peak&&r<MAX*.45){off=1;peak=0}if(off&&r>MAX*.6)off=0;
@@ -1824,7 +1824,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207081342';
+const BUILD='20261207081633';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
