@@ -538,7 +538,7 @@ const SAMPLE_SPECS=[
   colors:{skin:'#efebe5',hair:'#8b8178',ear:'#9a9087',tail:'#8b8178',eye:'#8fa9b8',top:'#efebe5',bottom:'#efebe5',shoes:'#f4f0ea',belly:'#f7f4ef',accent:'#ff6b6b',neck:'#b3262e',neck2:'#1f5a35'},stats:{pow:5,spd:6,def:6,sp:7},style:'sp'},
  {name:'Blossom',species:'Calico cat',kind:'animal',build:'slim',height:'short',head:'round',ears:'pointy',snout:'short',hair:'short',tail:'thin',top:'none',bottom:'none',glasses:false,beard:false,neckwear:'scarf',
   colors:{skin:'#f3eee6',hair:'#d38a47',ear:'#cf8a4c',tail:'#6e5f52',eye:'#a8b45a',top:'#f3eee6',bottom:'#f3eee6',shoes:'#f6f2ec',belly:'#faf6f0',accent:'#ffb03a',neck:'#b3262e',neck2:'#1f5a35'},stats:{pow:6,spd:7,def:5,sp:6},style:'spd'},
- {name:'OwOw',species:'Tuxedo cat',kind:'animal',build:'slim',height:'normal',head:'round',ears:'pointy',snout:'short',hair:'none',tail:'thin',top:'none',bottom:'none',glasses:false,beard:false,
+ {name:'OwOw',glb:'models/owow.glb',species:'Tuxedo cat',kind:'animal',build:'slim',height:'normal',head:'round',ears:'pointy',snout:'short',hair:'none',tail:'thin',top:'none',bottom:'none',glasses:false,beard:false,
   colors:{skin:'#1d1c1f',hair:'#141316',eye:'#9aae5c',top:'#1d1c1f',bottom:'#1d1c1f',shoes:'#f1efea',belly:'#f1efea',accent:'#7cf0a8'},stats:{pow:4,spd:8,def:5,sp:7},style:'spd'}];
 const PAOPAO_THUMB='';
 const HUAHUA_THUMB='';
@@ -611,7 +611,30 @@ function animalHD(S){
       const dy=nx[3],dz=nx[4],len=Math.hypot(dy,dz);add(b[0],'cap',rk,len+rk,rk,0,dy/2,dz/2,tailC,[Math.atan2(dz,dy),0,0])})}
   const m=rigged({bones,parts:P,fur:.03,hd:1,shells:{n:8,len:.019,den:240,rim:dark?.38:.18}});m.userData.hum={hipY,hip,Lt:.42*Lk,Ls:Math.hypot(.42*Lk-.04,.04)};return m;
 }
+// characters modelled in Blender (tools/catsmith.py): a skinned GLB whose bones carry the game's names.
+// The game poses bones from an identity rest, so the skin is re-bound to fresh bones placed where the GLB's bind pose has them.
+const GLBS={};
+function preloadGLB(url){if(GLBS[url])return GLBS[url];return GLBS[url]=new Promise(ok=>{if(!gltf)return ok(GLBS[url]=null);gltf.load(url,g=>ok(GLBS[url]=g),undefined,()=>ok(GLBS[url]=null))})}
+function glbModel(S,g){
+  let ref=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!ref)ref=o});if(!ref)return null;
+  const sk=ref.skeleton,pos={},par={},names=sk.bones.map(b=>b.name),m4=new THREE.Matrix4();
+  sk.bones.forEach((b,i)=>{pos[b.name]=new THREE.Vector3().setFromMatrixPosition(m4.copy(sk.boneInverses[i]).invert());par[b.name]=b.parent&&b.parent.isBone?b.parent.name:null});
+  const nb={};names.forEach(n=>{const b=new THREE.Bone();b.name=n;nb[n]=b});
+  names.forEach(n=>{const b=nb[n],p=par[n];b.position.copy(pos[n]);if(p){b.position.sub(pos[p]);nb[p].add(b)}});
+  const root=nb[names.find(n=>!par[n])],group=new THREE.Group(),list=names.map(n=>nb[n]);
+  const meshes=[];g.scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)});
+  let first=null;const SH=S.shells||{n:8,len:.02,den:240,rim:.38};
+  for(const o of meshes){const mat=o.material.clone();mat.skinning=true;const coat=/coat/.test(o.material.name);
+    if(coat){const n=o.geometry.attributes.position.count;if(!o.geometry.attributes.furm)o.geometry.setAttribute('furm',new THREE.BufferAttribute(new Float32Array(n).fill(1),1));mat.roughness=.92;furMat(mat,-1,SH)}
+    const mm=new THREE.SkinnedMesh(o.geometry,mat);if(!first){first=mm;mm.add(root)}group.add(mm);mm.userData.coat=coat}
+  group.updateMatrixWorld(true);const skel=new THREE.Skeleton(list);
+  for(const mm of group.children){mm.bind(skel,new THREE.Matrix4());
+    if(mm.userData.coat)for(let i=0;i<SH.n;i++){const m=mm.material.clone();m.side=THREE.FrontSide;m.skinning=true;furMat(m,i,SH);const s=new THREE.SkinnedMesh(mm.geometry,m);s.bind(skel,new THREE.Matrix4());s.userData.shell=1;s.userData.noClamp=1;s.renderOrder=1+i;group.add(s)}}
+  const P=n=>pos[n]||new THREE.Vector3();
+  group.userData.hum={hipY:P('hips').y,hip:Math.abs(P('thL').x),Lt:P('thL').distanceTo(P('knL')),Ls:P('knL').distanceTo(P('ftL'))};
+  return group}
 function specModel(S){
+  if(S.glb&&GLBS[S.glb]&&!(GLBS[S.glb]instanceof Promise)){const m=glbModel(S,GLBS[S.glb]);if(m)return m}
   if(S.kind==='animal'&&!S.classic)return animalHD(S);
   const c=S.colors||{},an=S.kind==='animal',W=({slim:.86,normal:1,heavy:1.22}[S.build]||1)*(an?1.12:1),Lk=({short:.86,normal:1,tall:1.1}[S.height]||1)*(an?.78:1),Ak=an?.85:1;
   const hs=an?1.3:1,HD={round:[.32,.32,.32],oval:[.28,.35,.3],wide:[.36,.3,.32]}[S.head]||[.3,.33,.3],hx=HD[0]*hs,hy=HD[1]*hs,hz=HD[2]*hs;
@@ -1994,6 +2017,7 @@ const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
 async function start(d){
   d=d||{};if(typeof d.cpu==='boolean')G.cpu=d.cpu;if(d.diff>=0)G.diff=d.diff;syncSeg();
+  await Promise.all(ROSTER.map(e=>e.spec&&e.spec.glb?preloadGLB(e.spec.glb):0));
   ROSTER.forEach(e=>{if(e.sample!==undefined){e._thumb=e.photo?sampleThumb(e.sample):thumbOf(e);if(e.photo)loadImg(e.photo).then(im=>{e._thumb=squareThumb(im);drawRoster()}).catch(()=>{})}});
   drawRoster();await choose(cards[0],ROSTER[0]);await choose(cards[1],ROSTER[1]);
   G.F[0].reset(-1.3);G.F[1].reset(1.3);requestAnimationFrame(frame);
@@ -2001,7 +2025,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207141540';
+const BUILD='20261207142809';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
