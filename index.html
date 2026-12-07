@@ -1030,7 +1030,7 @@ const SUPER=[{name:'Thousand Fists',col:'#ffcf3f',A:'jab',B:'cross'},{name:'Nine
  {name:'Bubble Storm',col:'#5fe3ff',A:'hook',B:'sg2',bub:1},{name:'Earth Shaker',col:'#ff7aa8',A:'upper',B:'sg3',quake:1}];
 const SU_REACH=5,SU_WIND=16,SU_GAP=9;
 function superFx(f,k){const S=SUPER[k];G.freeze=Math.max(G.freeze,14);G.shake=.25;
-  if(fxOk('S'+f.i+f.t)){const el=document.getElementById('superFx');if(el){el.style.setProperty('--sc',S.col);el.classList.remove('go');void el.offsetWidth;el.classList.add('go')}say(S.name);banner.classList.add('top');setTimeout(()=>{if(banner.textContent===S.name){banner.textContent='';banner.classList.remove('top')}},1100);superSnd(k)}
+  if(fxOk('S'+f.i+f.t)){const el=document.getElementById('superFx');if(el){el.style.setProperty('--sc',S.col);el.classList.remove('go');void el.offsetWidth;el.classList.add('go')}superSnd(k)}
   for(let i=0;i<3;i++)spark(f.x,f.y+f.hh*(.3+i*.25),new THREE.Color(S.col),1)}
 function superSnd(k){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type=['sawtooth','square','sine','triangle'][k];
   const f0=[110,330,520,60][k],f1=[880,1320,1560,240][k];o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+.5);g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.22,t+.05);g.gain.exponentialRampToValueAtTime(.001,t+.8);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.85);
@@ -1870,7 +1870,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207110400';
+const BUILD='20261207111413';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
