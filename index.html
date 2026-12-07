@@ -538,7 +538,7 @@ const SAMPLE_SPECS=[
   colors:{skin:'#efebe5',hair:'#8b8178',ear:'#9a9087',tail:'#8b8178',eye:'#8fa9b8',top:'#efebe5',bottom:'#efebe5',shoes:'#f4f0ea',belly:'#f7f4ef',accent:'#ff6b6b',neck:'#b3262e',neck2:'#1f5a35'},stats:{pow:5,spd:6,def:6,sp:7},style:'sp'},
  {name:'Blossom',species:'Calico cat',kind:'animal',build:'slim',height:'short',head:'round',ears:'pointy',snout:'short',hair:'short',tail:'thin',top:'none',bottom:'none',glasses:false,beard:false,neckwear:'scarf',
   colors:{skin:'#f3eee6',hair:'#d38a47',ear:'#cf8a4c',tail:'#6e5f52',eye:'#a8b45a',top:'#f3eee6',bottom:'#f3eee6',shoes:'#f6f2ec',belly:'#faf6f0',accent:'#ffb03a',neck:'#b3262e',neck2:'#1f5a35'},stats:{pow:6,spd:7,def:5,sp:6},style:'spd'},
- {name:'OwOw',glb:'models/owow.glb',species:'Tuxedo cat',kind:'animal',build:'slim',height:'normal',head:'round',ears:'pointy',snout:'short',hair:'none',tail:'thin',top:'none',bottom:'none',glasses:false,beard:false,
+ {name:'OwOw',glb:'models/owow.json',species:'Tuxedo cat',kind:'animal',build:'slim',height:'normal',head:'round',ears:'pointy',snout:'short',hair:'none',tail:'thin',top:'none',bottom:'none',glasses:false,beard:false,
   colors:{skin:'#1d1c1f',hair:'#141316',eye:'#9aae5c',top:'#1d1c1f',bottom:'#1d1c1f',shoes:'#f1efea',belly:'#f1efea',accent:'#7cf0a8'},stats:{pow:4,spd:8,def:5,sp:7},style:'spd'}];
 const PAOPAO_THUMB='';
 const HUAHUA_THUMB='';
@@ -2025,7 +2025,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207142809';
+const BUILD='20261207143015';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
