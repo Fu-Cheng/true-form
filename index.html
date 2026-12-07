@@ -1184,9 +1184,9 @@ class Fighter{
     if(this.state!=='super'&&o.stun>900){o.stun=o.state==='down'?RISE+6:12}
     this.phys()}
   // one connected super: a list of MMA-style pieces (rush in, knee, throws, ground-and-pound, leaping drops), every hit in slow motion
-  superSeg(o){const F=this.face,k=kitOf(this),L=superSegs(k,this.sn),S=L[this.sq],sl=++this.sl,ty=S[0],c=new THREE.Color(SUPER[k].col);
+  superSeg(o){if(o.stun>0&&o.stun<999&&(o.state==='down'||o.state==='hit'))o.stun=999;const F=this.face,k=kitOf(this),L=superSegs(k,this.sn),S=L[this.sq],sl=++this.sl,ty=S[0],c=new THREE.Color(SUPER[k].col);
     const hit=(big,hz)=>{this.sc++;let last=this.sc>=this.sn,dmg=(last?7:3.5)*this.pw*o.df;if(o.hp-dmg<=0)last=true;o.hp=Math.max(0,o.hp-dmg);o.flash=4;o.hitZ=hz||'mid';
-      this.combo=this.sc;if(this.combo>1)showCombo(this);o.meter=Math.min(100,o.meter+2);superHitFx(this,o,k,last||big);G.slow=Math.max(G.slow,last?40:9);if(last)this.sq=L.length-1;return last};
+      this.combo=this.sc;if(this.combo>1)showCombo(this);superHitFx(this,o,k,last||big);G.slow=Math.max(G.slow,last?40:9);if(last)this.sq=L.length-1;return last};
     if(ty==='rush'){this.vx=0;this.x+=((o.x-F*(this.hw+o.hw+.15))-this.x)*.35;this.y=0}
     else if(ty==='knee'){if(sl===6){hit(0,'up');o.vx=F*.02}}
     else if(ty==='throw'){const kk=S[1],tt=Math.min(sl,34);this.tk=kk;if(sl<34)o.state='thrown';
@@ -1901,7 +1901,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207112756';
+const BUILD='20261207113436';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
