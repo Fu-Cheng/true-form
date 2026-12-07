@@ -522,8 +522,8 @@ function furMat(m,i,SH){
     sd.uniforms.uOff={value:base?0:SH.len*lay};sd.uniforms.uLay={value:lay};sd.uniforms.uDen={value:SH.den};sd.uniforms.uRim={value:SH.rim||.25};
     sd.vertexShader='attribute float furm;varying float vFurm;varying vec3 vFP;uniform float uOff;\n'+sd.vertexShader.replace('#include <skinning_vertex>','#include <skinning_vertex>\n  transformed+=normalize(objectNormal)*uOff*furm;vFurm=furm;vec3 an=abs(normal);vFP=an.x>an.y&&an.x>an.z?vec3(position.yz,1.):an.y>an.z?vec3(position.xz,2.):vec3(position.xy,3.);');
     sd.fragmentShader='varying float vFurm;varying vec3 vFP;uniform float uLay;uniform float uDen;uniform float uRim;\nfloat h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}\n'+
-      sd.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(base?'  diffuseColor.rgb*=mix(1.,.72,vFurm);\n':
-        '  if(vFurm<.05)discard;\n  {vec2 q=vFP.xy*uDen,c=floor(q);vec3 c3=vec3(c,vFP.z*17.);float r=h31(c3);vec2 o=fract(q)-.5-(vec2(h31(c3+1.7),h31(c3+3.1))-.5)*.5;\n   if(r<.06||length(o)>.46*pow(1.-uLay/max(vFurm,.05),.9)+.02)discard;}\n  diffuseColor.rgb*=mix(.72,1.12,uLay);\n'))
+      sd.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(base?'  diffuseColor.rgb*=mix(1.,.8,vFurm);\n':
+        '  if(vFurm<.05)discard;\n  {vec2 q=vFP.xy*uDen,c=floor(q);vec3 c3=vec3(c,vFP.z*17.);float r=h31(c3);vec2 o=fract(q)-.5-(vec2(h31(c3+1.7),h31(c3+3.1))-.5)*.5;\n   if(r<.06||length(o)>.46*pow(1.-uLay/max(vFurm,.05),.9)+.02)discard;}\n  diffuseColor.rgb*=mix(.8,1.08,uLay);\n'))
       .replace('#include <output_fragment>','  outgoingLight+=vec3(.62,.68,.85)*pow(1.-abs(dot(normalize(normal),normalize(vViewPosition))),2.5)*uRim*vFurm*max(0.,1.-1.6*dot(diffuseColor.rgb,vec3(.3,.59,.11)));\n#include <output_fragment>')};
   m.customProgramCacheKey=()=>'fur'+(base?'b':'s')}
 
@@ -569,28 +569,28 @@ function animalHD(S){
   if(S.neckwear==='collar'&&c.neck)add('neck','tube',.24*W,.05,.22*W,0,0,0,c.neck,0,NF);
   // head: cranium, cheek ruff, muzzle with whisker pads, chin, nose leather
   const H0=.19;
-  add('head','ball',hx,hy*.9,hz,0,H0,-.02,skin);
-  for(const sx of[1,-1])add('head','ball',.2,.2,.24,sx*.11,H0-.07,.02,skin,[0,0,sx*.3]);
+  add('head','ball',hx*1.04,hy*.92,hz,0,H0,-.02,skin);
+  for(const sx of[1,-1])add('head','ball',.23,.21,.25,sx*.115,H0-.065,.02,skin,[0,0,sx*.25]);
   add('head','ball',.16,.13,.15,0,H0+.0,.13,skin,0,SF);
   if(has('blaze'))add('head','ball',.018,.085,.02,.02,H0+.085,.163,belly,[-.5,0,-.15],SF);
-  for(const sx of[1,-1])add('head','ball',.1,.08,.085,sx*.04,H0-.085,.172,muz,0,SF);
+  for(const sx of[1,-1])add('head','ball',.09,.072,.08,sx*.036,H0-.088,.168,muz,0,SF);
   add('head','ball',.085,.06,.08,0,H0-.125,.148,muz,0,SF);
   add('head','ball',.05,.04,.05,0,H0-.1,.19,muz,0,SF);
   add('head','ball',.05,.032,.035,0,H0-.035,.222,nose,0,NF);
-  add('head','box',.006,.035,.006,0,H0-.065,.226,lid,0,NF);
-  // eyes: dark rim, coloured iris, vertical slit pupil, wet highlight
-  for(const sx of[1,-1]){const ex=sx*.082,ey=H0+.035,ez=.168,r=[0,sx*.42,sx*-.12];
-    add('head','ball',.094,.07,.05,ex,ey,ez-.004,lid,r,NF);
-    add('head','ball',.08,.062,.05,ex+sx*.002,ey,ez+.006,eye,r,NF);
-    add('head','ball',.016,.054,.02,ex+sx*.006,ey,ez+.026,'#0b0a0a',r,NF);
-    add('head','ball',.015,.015,.01,ex+sx*.018-.01,ey+.016,ez+.031,'#ffffff',0,NF)}
+  add('head','box',.005,.022,.006,0,H0-.06,.222,lid,0,NF);
+  // eyes: big and round with wide pupils (a relaxed, friendly cat), two wet highlights
+  for(const sx of[1,-1]){const ex=sx*.086,ey=H0+.025,ez=.166,r=[0,sx*.3,0];
+    add('head','ball',.108,.102,.05,ex,ey,ez-.004,lid,r,NF);
+    add('head','ball',.098,.094,.052,ex+sx*.002,ey,ez+.006,eye,r,NF);
+    add('head','ball',.052,.064,.03,ex+sx*.004,ey-.002,ez+.024,'#0b0a0a',r,NF);
+    add('head','ball',.024,.024,.012,ex+sx*.012-.012,ey+.02,ez+.034,'#ffffff',0,NF);add('head','ball',.011,.011,.008,ex+sx*.01+.012,ey-.016,ez+.034,'#ffffff',0,NF)}
   // coloured patches (tabby cap, calico back) where the photo has them
-  if(S.hair==='short'){add('head','ball',hx*1.02,hy*.5,hz*.94,0,H0+.11,-.05,hair);
+  if(S.hair==='short'){add('head','ball',hx*1.0,hy*.56,hz*.92,0,H0+.115,-.075,hair,[-.35,0,0]);
     add('chest','ball',.4*W,.3,.17,0,.08,-.085*W,tailC);add('spine','ball',.33*W,.32,.15,0,.06,-.08*W,tailC);add('hips','ball',.32*W,.22,.15,0,.04,-.08*W,tailC)}
   // ears: tall triangles, pink inner ear
-  for(const sx of[1,-1]){const r=[-.12,sx*.25,-sx*.32];
-    add('head','cone',.17,.21,.07,sx*.125,H0+.21,-.02,earC,r,SF);
-    add('head','cone',.11,.15,.03,sx*.122,H0+.2,.008,pinkEar,r,NF)}
+  for(const sx of[1,-1]){const r=[-.18,sx*.2,-sx*.38];
+    add('head','cone',.16,.17,.07,sx*.135,H0+.19,-.03,earC,r,SF);
+    add('head','cone',.1,.12,.03,sx*.132,H0+.18,-.002,pinkEar,r,NF)}
   // whiskers fan out from the pads, two over each eye
   const whisk=(x,y,z,ang,dz,len)=>{const dx=Math.cos(ang)*Math.sign(x),dy=Math.sin(ang);add('head','wh',.0045,len,.0045,x+dx*len/2,y+dy*len/2,z+dz*len/2,wh,[0,0,Math.atan2(-dx,dy)],NF)};
   for(const sx of[1,-1]){for(let k=0;k<4;k++)whisk(sx*.07,H0-.085-k*.012,.21,.22-k*.16,.15-k*.05,.27-k*.02);whisk(sx*.07,H0+.08,.17,.9,.25,.13);whisk(sx*.09,H0+.085,.16,.6,.2,.11)}
@@ -609,7 +609,7 @@ function animalHD(S){
     const r=f?.15:sh2?.15:.07,segs=bones.slice(-3);
     segs.forEach((b,k)=>{const nx=segs[k+1],rk=r*(1-k*.12);if(!nx){if(!sh2)add(b[0],'ball',rk,rk*1.3,rk,0,.02,-.01,f?hair:tailC);return}
       const dy=nx[3],dz=nx[4],len=Math.hypot(dy,dz);add(b[0],'cap',rk,len+rk,rk,0,dy/2,dz/2,tailC,[Math.atan2(dz,dy),0,0])})}
-  const m=rigged({bones,parts:P,fur:.03,hd:1,shells:{n:8,len:.022,den:240,rim:dark?.5:.22}});m.userData.hum={hipY,hip,Lt:.42*Lk,Ls:Math.hypot(.42*Lk-.04,.04)};return m;
+  const m=rigged({bones,parts:P,fur:.03,hd:1,shells:{n:8,len:.019,den:240,rim:dark?.38:.18}});m.userData.hum={hipY,hip,Lt:.42*Lk,Ls:Math.hypot(.42*Lk-.04,.04)};return m;
 }
 function specModel(S){
   if(S.kind==='animal'&&!S.classic)return animalHD(S);
@@ -2001,7 +2001,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207135335';
+const BUILD='20261207141540';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
