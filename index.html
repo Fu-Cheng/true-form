@@ -626,7 +626,7 @@ function glbModel(S,g){
   let first=null;const SH=S.shells||{n:8,len:.02,den:240,rim:.38};
   for(const o of meshes){const mat=o.material.clone();mat.skinning=true;const coat=/coat/.test(o.material.name);
     if(coat){const n=o.geometry.attributes.position.count;if(!o.geometry.attributes.furm)o.geometry.setAttribute('furm',new THREE.BufferAttribute(new Float32Array(n).fill(1),1));mat.roughness=.92;furMat(mat,-1,SH)}
-    const mm=new THREE.SkinnedMesh(o.geometry,mat);if(!first){first=mm;mm.add(root)}group.add(mm);mm.userData.coat=coat}
+    const mm=new THREE.SkinnedMesh(o.geometry,mat);if(!first){first=mm;mm.add(root)}group.add(mm);mm.userData.coat=coat;if(!coat)mm.userData.noClamp=1}
   group.updateMatrixWorld(true);const skel=new THREE.Skeleton(list);
   for(const mm of group.children){mm.bind(skel,new THREE.Matrix4());
     if(mm.userData.coat)for(let i=0;i<SH.n;i++){const m=mm.material.clone();m.side=THREE.FrontSide;m.skinning=true;furMat(m,i,SH);const s=new THREE.SkinnedMesh(mm.geometry,m);s.bind(skel,new THREE.Matrix4());s.userData.shell=1;s.userData.noClamp=1;s.renderOrder=1+i;group.add(s)}}
@@ -1397,8 +1397,13 @@ Fighter.prototype.floorClamp=function(){
   if(!this._fm){this._fm=[];this.rig.traverse(m=>{if(m.isMesh&&m.geometry&&!m.userData.noClamp){m.geometry.boundingBox||m.geometry.computeBoundingBox();this._fm.push(m)}})}
   this.rig.updateMatrixWorld(true);let lo=1e9;
   for(const m of this._fm){if(!m.visible)continue;
-    if(m.isSkinnedMesh){const n=m.geometry.attributes.position.count,st=Math.max(1,n/1200|0);m.skeleton.update();
-      for(let i=0;i<n;i+=st){m.boneTransform(i,_fc);_fc.applyMatrix4(m.matrixWorld);if(_fc.y<lo)lo=_fc.y}continue}
+    if(m.isSkinnedMesh){m.skeleton.update();
+      if(!m.userData.core){const n=m.geometry.attributes.position.count,st=Math.max(1,n/1500|0),fm=m.geometry.attributes.furm,si=m.geometry.attributes.skinIndex,sw=m.geometry.attributes.skinWeight,
+          core=new Set(m.skeleton.bones.map((b,i)=>/^(hips|spine|chest|neck|head)$/.test(b.name)?i:-1).filter(i=>i>=0)),L=[];
+        // only the trunk and head decide where the floor is: arms and legs may rest on it or brush through it
+        for(let i=0;i<n;i+=st){if(fm&&fm.getX(i)<.5)continue;let best=0,bw=-1;const G4=['getX','getY','getZ','getW'];for(let k=0;k<4;k++){const w=sw[G4[k]](i);if(w>bw){bw=w;best=si[G4[k]](i)}}if(core.has(best))L.push(i)}
+        m.userData.core=L}
+      for(const i of m.userData.core){m.boneTransform(i,_fc);_fc.applyMatrix4(m.matrixWorld);if(_fc.y<lo)lo=_fc.y}continue}
     const bb=m.geometry.boundingBox;
     for(let c=0;c<8;c++){_fc.set(c&1?bb.max.x:bb.min.x,c&2?bb.max.y:bb.min.y,c&4?bb.max.z:bb.min.z).applyMatrix4(m.matrixWorld);if(_fc.y<lo)lo=_fc.y}}
   const want=Math.max(0,.02-lo);this.lift=want;if(want>0){this.rig.position.y+=want;this.rig.updateMatrixWorld(true)}};
@@ -2025,7 +2030,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207143015';
+const BUILD='20261207143918';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
