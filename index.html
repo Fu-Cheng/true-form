@@ -1106,7 +1106,7 @@ class Fighter{
     if(this.state==='thrown'){if(o.state!=='throw'){this.state='down';this.stun=30;this.vy=.05;this.y=Math.max(this.y,.001)}return}
     if(this.state==='throw'){this.throwTick(o);return}
     if(this.state==='ko'||this.state==='win'){this.vx*=.92;this.phys();return}
-    if(this.state==='down'){if(gr){this.vx*=.9;if(--this.stun<=0){this.state='idle';this.inv=0}}this.phys();return}
+    if(this.state==='down'){if(gr){this.vx*=.9;if(--this.stun<=0){this.state='idle';this.inv=24}}this.phys();return}
     if(this.inv>0)this.inv--;
     if(this.stun>0){this.stun--;this.vx*=.9;this.crouch=!!H.d;this.guard=this.state==='block'&&!!(this.face>0?H.l:H.r);if(!this.stun)this.state=gr?'idle':'jump';this.phys();return}
     if(this.state==='attack'){
@@ -1823,7 +1823,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207080137';
+const BUILD='20261207081214';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
