@@ -122,7 +122,7 @@ html,body,#touch,#touch *,canvas{-webkit-touch-callout:none;-webkit-tap-highligh
 .menu button+button{background:rgba(20,14,18,.9);color:var(--ink);border:1px solid var(--line)}
 /* touch */
 #touch{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));pointer-events:none}
-.acts{display:grid;grid-template-columns:repeat(2,64px);gap:8px;pointer-events:auto}
+.acts{display:grid;grid-template-columns:repeat(2,72px);gap:12px;align-items:end;padding-top:50px;pointer-events:auto}
 #touch button{border-radius:50%;border:2px solid rgba(255,255,255,.45);background:rgba(20,14,18,.55);font:900 18px "Noto Sans TC";touch-action:none}
 #stick{position:fixed;left:0;bottom:0;width:46%;height:72%;pointer-events:auto;touch-action:none}
 #stick .base{position:fixed;left:calc(max(14px,env(safe-area-inset-left)) + 76px);top:calc(100% - max(14px,env(safe-area-inset-bottom)) - 76px);width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:radial-gradient(rgba(20,14,18,.3),rgba(20,14,18,.65));pointer-events:none;opacity:.55}
@@ -130,7 +130,8 @@ html.rot #stick .base{left:calc(max(14px,calc(env(safe-area-inset-top) + 10px)) 
 #stick.act .base{opacity:1}
 #stick .knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(255,255,255,.5);border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #stick.act .knob{background:rgba(255,210,63,.75)}
-.acts button{width:64px;height:64px}
+.acts button{width:72px;height:72px}
+.acts button+button{transform:translateY(-50px)} /* arcade-style slant: P lower left, K upper right */
 #touch button.on{background:rgba(255,210,63,.6)}
 #net{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:12px;padding:10px 14px;max-width:440px}
 #net .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
@@ -156,8 +157,8 @@ html:not(.rot) .por{width:40px;height:40px}
 html:not(.rot) .nm{font-size:14px}
 html:not(.rot) .bar{height:14px}
 html:not(.rot) #pauseBtn{top:62px}
-html:not(.rot) .acts{grid-template-columns:repeat(2,56px)}
-html:not(.rot) .acts button{width:56px;height:56px}}
+html:not(.rot) .acts{grid-template-columns:repeat(2,62px);padding-top:44px}
+html:not(.rot) .acts button{width:62px;height:62px}html:not(.rot) .acts button+button{transform:translateY(-44px)}}
 @media (orientation:landscape) and (max-height:520px){html:not(.rot) #select{grid-template-columns:minmax(0,min(230px,35vw)) minmax(0,1fr) minmax(0,min(230px,35vw));grid-template-rows:auto minmax(0,1fr) auto;gap:6px 10px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left));align-content:stretch;overflow:hidden}
 html:not(.rot) .head{grid-column:2;grid-row:1;justify-content:center}
 html:not(.rot) .card[data-i="0"]{grid-column:1;grid-row:1/-1}
@@ -1823,7 +1824,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207081214';
+const BUILD='20261207081342';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
