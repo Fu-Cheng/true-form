@@ -1161,12 +1161,13 @@ class Fighter{
   }
   startSuper(){this.state='super';this.at=0;this.sk=0;this.sn=0;this.meter=0;this.bq=0;this.vx=0;this.atk=null;superFx(this,kitOf(this))}
   superTick(o){const t=++this.at,F=this.face;
+    if(o.state==='ko'||G.mode!=='fight'&&o.hp<=0){this.state='idle';this.vx=0;this.phys();return} // the round is over: stop, so the K.O. plays out
     if(this.sk===0&&t===SU_WIND){const dx=(o.x-this.x)*F;
       if(dx>0&&dx<=SU_REACH+o.hw&&o.y<.4&&o.inv<=0&&!['down','ko','thrown','super'].includes(o.state)){
         this.sk=1;this.sn=3+((this.t*7+(o.hp|0))%4);this.sc=0;this.x=clamp(o.x-F*(this.hw+o.hw+.2),-ARENA,ARENA);spark(this.x,this.y+this.hh*.5,new THREE.Color(SUPER[kitOf(this)].col),1);
         o.state='hit';o.stun=999;o.vx=0;o.vy=0;o.atk=null;o.guard=0;o.hitZ='mid'}
       else{this.sk=2;this.vx=F*.28}}
-    if(this.sk===1&&t>SU_WIND&&(t-SU_WIND)%SU_GAP===0&&this.sc<this.sn){this.sc++;const last=this.sc===this.sn,dmg=(last?8:4.5)*this.pw*o.df;
+    if(this.sk===1&&t>SU_WIND&&(t-SU_WIND)%SU_GAP===0&&this.sc<this.sn){this.sc++;let last=this.sc===this.sn,dmg=(last?8:4.5)*this.pw*o.df;if(o.hp-dmg<=0){last=true;this.sn=this.sc} // a finishing blow ends the combo
       o.hp=Math.max(0,o.hp-dmg);o.flash=4;o.hitZ=this.sc%2?'mid':'up';this.combo=this.sc;if(this.combo>1)showCombo(this);o.meter=Math.min(100,o.meter+3);
       if(last){o.state='down';o.stun=44;o.vy=.15;o.y=Math.max(o.y,.001);o.vx=F*.1}else{o.state='hit';o.stun=999;o.vx=F*.01}
       superHitFx(this,o,kitOf(this),last)}
@@ -1870,7 +1871,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207111413';
+const BUILD='20261207112028';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
