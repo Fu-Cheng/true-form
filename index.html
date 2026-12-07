@@ -284,7 +284,7 @@ html.rot .stats{display:none}}
 <tr><td>Up close</td><td>Body slam · forward: judo toss · back: back suplex</td><td></td></tr>
 <tr><td>While dashing</td><td>Leaping cross</td><td>Flying knee</td></tr>
 <tr><td>In the air</td><td>Air punch</td><td>Flying kick · down + kick: dive kick</td></tr></table>
-<ul><li>Hold back to block. Crouch to block sweeps and low jabs.</li><li>Double-tap forward to dash, double-tap back to hop away.</li><li>Combos: when a hit lands, press the next button right away. A stronger move cuts the last one short, e.g. jab → cross → roundhouse, or jab → jab → hook → head kick. Presses made a moment early still count.</li><li>Up close, punch grabs your opponent, even through a block. Hold forward to toss them ahead, back to suplex them behind you, or nothing for a body slam.</li><li>With half a chi bar, press chi for a chi blast.</li><li>On a touch screen: touch anywhere on the left half and drag; the joystick appears under your thumb (up jumps, down crouches, diagonals work). P punches, K kicks, C fires chi.</li><li>Online, either key set works. <kbd>Esc</kbd> pauses (not online). <kbd>M</kbd> turns the music on or off.</li></ul>
+<ul><li>Hold back to block. Crouch to block sweeps and low jabs.</li><li>Double-tap forward to dash, double-tap back to hop away.</li><li>Combos: when a hit lands, press the next button right away. A stronger move cuts the last one short, e.g. jab → cross → roundhouse, or jab → jab → hook → head kick. Presses made a moment early still count.</li><li>Up close, punch grabs your opponent, even through a block. Hold forward to toss them ahead, back to suplex them behind you, or nothing for a body slam.</li><li>With half a chi bar, press chi for a chi blast.</li><li>On a touch screen: touch anywhere on the left half and drag; the joystick appears under your thumb (up jumps, down crouches, diagonals work; to dash, push forward twice quickly, easing back halfway in between, no need to let go). P punches, K kicks, C fires chi.</li><li>Online, either key set works. <kbd>Esc</kbd> pauses (not online). <kbd>M</kbd> turns the music on or off.</li></ul>
 <button type="button" id="helpClose">Got it</button></div></div>
 <div id="pauseUI" class="menu hide"><button id="resume" type="button">Resume</button><button class="musT" type="button">Music: on</button><button class="toSel" type="button">Back to select</button></div>
 <div id="endUI" class="menu low hide"><button id="again" type="button">Rematch</button><button class="toSel" type="button">Change fighters</button></div>
@@ -1084,8 +1084,8 @@ class Fighter{
       const fw=this.face>0?H.r:H.l,bk=this.face>0?H.l:H.r;this.guard=!!bk;
       const fe=fw&&!this.pf,be=bk&&!this.pb;this.pf=fw;this.pb=bk;
       if(this.state==='dash'){if(this.vx*this.face>0&&(Q.p||Q.k)){this.startAtk(Q.p?'dashp':'knee');this.phys();return}if(--this.dt<=0)this.state='idle';else{this.vx*=.92;this.phys();return}}
-      if(fe){if(this.t-(this.tf||-99)<14){this.state='dash';this.dt=14;this.vx=this.face*.15;this.tf=-99;SFX.whiff();this.phys();return}this.tf=this.t}
-      if(be){if(this.t-(this.tb||-99)<14){this.state='dash';this.dt=12;this.vx=-this.face*.12;this.vy=.07;this.y=.001;this.tb=-99;this.phys();return}this.tb=this.t}
+      if(fe){if(this.t-(this.tf||-99)<20){this.state='dash';this.dt=14;this.vx=this.face*.15;this.tf=-99;SFX.whiff();this.phys();return}this.tf=this.t}
+      if(be){if(this.t-(this.tb||-99)<20){this.state='dash';this.dt=12;this.vx=-this.face*.12;this.vy=.07;this.y=.001;this.tb=-99;this.phys();return}this.tb=this.t}
       this.uh=H.u&&!this.crouch?(this.uh||0)+1:0;
       const n=bq?pickAtk(this,H,Q,fw,bk,this.crouch,canThrow(this,o)):null;
       if(n)this.startAtk(n);
@@ -1281,12 +1281,14 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 /* floating joystick: it appears where the thumb lands on the left half; 8 directions with a dead zone; up needs a clearer push so walking never jumps by accident */
-{const st=$('#stick'),base=st.querySelector('.base'),knob=st.querySelector('.knob'),MAX=46,DEAD=13;let id=null,cx=0,cy=0;
+{const st=$('#stick'),base=st.querySelector('.base'),knob=st.querySelector('.knob'),MAX=46,DEAD=13;let id=null,cx=0,cy=0,peak=0,off=0;
   const lp=e=>ROT.on?{x:e.clientY,y:(ROT.w||innerWidth)-e.clientX}:{x:e.clientX,y:e.clientY}; // logical (landscape) coordinates
   const set=(dx,dy)=>{let r=Math.hypot(dx,dy);if(r>MAX*1.5){const f=(r-MAX*1.5)/r;cx+=dx*f;cy+=dy*f;dx-=dx*f;dy-=dy*f;r=MAX*1.5;base.style.left=cx+'px';base.style.top=cy+'px'} // drag far and the stick follows the thumb
     const k=r>MAX?MAX/r:1;knob.style.transform=`translate(${dx*k}px,${dy*k}px)`;
-    const on=r>DEAD;touchH.l=on&&dx<-.38*r?1:0;touchH.r=on&&dx>.38*r?1:0;touchH.d=on&&dy>.38*r?1:0;touchH.u=on&&dy<-.5*r?1:0};
-  const end=e=>{if(e.pointerId!==id)return;id=null;st.classList.remove('act');touchH.l=touchH.r=touchH.u=touchH.d=0;knob.style.transform='';base.style.left='';base.style.top=''};
+    // pumping the stick (push out, ease back halfway, push out again) counts as two taps, so double-tap dashes work without returning to the centre
+    if(r>MAX*.8)peak=1;if(peak&&r<MAX*.45){off=1;peak=0}if(off&&r>MAX*.6)off=0;
+    const on=r>DEAD&&!off;touchH.l=on&&dx<-.38*r?1:0;touchH.r=on&&dx>.38*r?1:0;touchH.d=on&&dy>.38*r?1:0;touchH.u=on&&dy<-.5*r?1:0};
+  const end=e=>{if(e.pointerId!==id)return;id=null;st.classList.remove('act');touchH.l=touchH.r=touchH.u=touchH.d=0;knob.style.transform='';base.style.left='';base.style.top='';peak=off=0};
   st.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(id!==null)return;id=e.pointerId;try{st.setPointerCapture(id)}catch(_){}
     const q=lp(e);cx=q.x;cy=q.y;base.style.left=cx+'px';base.style.top=cy+'px';st.classList.add('act');set(0,0)});
   st.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;e.preventDefault();const q=lp(e);set(q.x-cx,q.y-cy)});
@@ -1763,7 +1765,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207023310';
+const BUILD='20261207023641';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
