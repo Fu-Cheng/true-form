@@ -624,8 +624,12 @@ function glbModel(S,g){
   const root=nb[names.find(n=>!par[n])],group=new THREE.Group(),list=names.map(n=>nb[n]);
   const meshes=[];g.scene.traverse(o=>{if(o.isSkinnedMesh)meshes.push(o)});
   let first=null;const SH=S.shells||{n:8,len:.02,den:240,rim:.38};
+  // no fur grows over the eyes: shells fade out on the coat around each eyeball, so strands never haze the iris
+  const eyes=meshes.filter(o=>/^eye/.test(o.material.name)).map(o=>{o.geometry.computeBoundingSphere();return o.geometry.boundingSphere});
   for(const o of meshes){const mat=o.material.clone();mat.skinning=true;const coat=/coat/.test(o.material.name);
-    if(coat){const n=o.geometry.attributes.position.count;if(!o.geometry.attributes.furm)o.geometry.setAttribute('furm',new THREE.BufferAttribute(new Float32Array(n).fill(1),1));mat.roughness=.92;furMat(mat,-1,SH)}
+    if(coat){const n=o.geometry.attributes.position.count;if(!o.geometry.attributes.furm){const fm=new Float32Array(n).fill(1),ps=o.geometry.attributes.position,v=new THREE.Vector3();
+      if(eyes.length)for(let i=0;i<n;i++){v.fromBufferAttribute(ps,i);for(const e of eyes){const d=v.distanceTo(e.center)/e.radius;if(d<1.7)fm[i]=Math.min(fm[i],Math.max(0,(d-1.05)/.65))}}
+      o.geometry.setAttribute('furm',new THREE.BufferAttribute(fm,1))}mat.roughness=.92;furMat(mat,-1,SH)}
     const mm=new THREE.SkinnedMesh(o.geometry,mat);if(!first){first=mm;mm.add(root)}group.add(mm);mm.userData.coat=coat;if(!coat)mm.userData.noClamp=1}
   group.updateMatrixWorld(true);const skel=new THREE.Skeleton(list);
   for(const mm of group.children){mm.bind(skel,new THREE.Matrix4());
@@ -2033,7 +2037,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207150721';
+const BUILD='20261207152748';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
