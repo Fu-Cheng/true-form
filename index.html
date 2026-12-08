@@ -2388,8 +2388,8 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
   // follow view (like a map app's navigation mode): up walks the way you face, left/right turn you and the camera with you
   const fol=TOWN.real&&camFollow();if(TOWN.hd==null)TOWN.hd=Math.PI;
-  if(fol&&!TOWN.ui&&(dx||dz)){const tr=(me.userData.ride?1.7:2.3)*dt;TOWN.hd-=dx*tr*(dz>0?-1:1);const f=dz?-dz:0;
-    if(f){dx=Math.sin(TOWN.hd)*f;dz=Math.cos(TOWN.hd)*f}else{dx=dz=0;let d=TOWN.hd-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14)}}
+  if(fol&&!TOWN.ui&&(dx||dz)){const h=TOWN.hd,fx=Math.sin(h),fz=Math.cos(h),wx=-fz*dx-fx*dz,wz=fx*dx-fz*dz;   // the stick is read relative to the screen
+    dx=wx;dz=wz;let d=Math.atan2(wx,wz)-h;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<1)TOWN.hd+=d*Math.min(1,dt*.8)}   // controls work as before (push = that way on screen); the view only drifts round behind you when you head roughly forward, so it never spins
   const yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;
   document.body.classList.toggle('twui',!!TOWN.ui&&TOWN.ui.k!=='menu');
   if(TOWN.ui){TOWN.navX=dx;TOWN.navZ=dz;dx=dz=0}
@@ -2776,7 +2776,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208125653';
+const BUILD='20261208130142';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
