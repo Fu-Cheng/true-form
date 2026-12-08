@@ -44,6 +44,8 @@ h1{margin:0;font:400 clamp(32px,4.4vw,52px)/1.05 Bungee,"Noto Sans TC",sans-seri
 .pick canvas{width:100%;aspect-ratio:1;border-radius:7px}
 .pick span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick[aria-selected=true]{border-color:var(--c)}
+.pick:disabled{opacity:.35;filter:grayscale(1);cursor:not-allowed}
+.pick.rnd canvas{background:#2a1d22}
 .crop{position:relative;display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;align-items:center}
 .crop canvas{width:132px;height:132px;border-radius:10px;background:#000}
 .up{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;background:var(--c);color:#140f12;font-weight:900;padding:6px 10px;text-align:center;cursor:pointer}
@@ -179,7 +181,7 @@ html:not(.rot) .linkbtn{white-space:nowrap}
 html:not(.rot) #hud.hide~#fsBtn{right:auto;bottom:auto;left:50%;top:46%;transform:translate(-50%,-50%);font-size:0;padding:0}
 html:not(.rot) #hud.hide~#fsBtn::before{content:'⛶';font-size:20px}
 html:not(.rot) .tagrow{flex-wrap:wrap}
-html:not(.rot) .roster{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none}
+html:not(.rot) .roster{grid-template-columns:repeat(5,minmax(0,1fr));max-height:none}
 html:not(.rot) .pick{min-height:0;padding:2px}
 html:not(.rot) .pick span{font-size:10px}
 html:not(.rot) .name{font-size:16px;padding:2px 0}
@@ -219,7 +221,7 @@ html.rot .linkbtn{white-space:nowrap}
 html.rot #hud.hide~#fsBtn{right:auto;bottom:auto;left:50%;top:46%;transform:translate(-50%,-50%);font-size:0;padding:0}
 html.rot #hud.hide~#fsBtn::before{content:'⛶';font-size:20px}
 html.rot .tagrow{flex-wrap:wrap}
-html.rot .roster{grid-template-columns:repeat(4,minmax(0,1fr));max-height:none}
+html.rot .roster{grid-template-columns:repeat(5,minmax(0,1fr));max-height:none}
 html.rot .pick{min-height:0;padding:2px}
 html.rot .pick span{font-size:10px}
 html.rot .name{font-size:16px;padding:2px 0}
@@ -1609,22 +1611,35 @@ const cards=[0,1].map(i=>{
   c.nameEl.addEventListener('change',()=>renameChar(c));
   el.querySelector('.del').addEventListener('click',()=>deleteChar(c));
   el.querySelector('.re').addEventListener('click',()=>{c.hue=(c.hue+.17)%1;applyStats(c);netMine()});
-  if(i){el.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{if(NET.role)return;G.net=b.dataset.m==='net';G.cpu=b.dataset.m==='cpu';syncSeg()}));
+  if(i){el.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{if(NET.role)return;const was=G.cpu;G.net=b.dataset.m==='net';G.cpu=b.dataset.m==='cpu';syncSeg();if(G.cpu&&!was)chooseRandom(c)}));
     el.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{G.diff=+b.dataset.d;syncSeg()}))}
   return c;
 });
 function syncSeg(){const el=cards[1].el,m=G.net?'net':G.cpu?'cpu':'pvp';el.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));show('#net',G.net);
   el.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===G.diff));el.querySelector('.diff').classList.toggle('hide',!G.cpu);el.querySelector('.tag').textContent=G.net?'Online opponent':G.cpu?'CPU opponent':'Player 2';netUI()}
+/* fighter select: one fighter per side. A fighter the other side picked is greyed out (first pick wins);
+   Random picks among the fighters the other side has not taken, and re-rolls if the other side then takes its fighter */
+const RAND_THUMB=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=96;const x=cv.getContext('2d');x.fillStyle='#2a1d22';x.fillRect(0,0,96,96);
+  x.fillStyle='#ffd166';x.font='bold 62px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('?',48,52);return cv})();
+const takenBy=c=>{const o=cards[1-c.i];return o&&!o.rand&&o.entry?o.entry:null};
+function pickRandom(c){const o=cards[1-c.i],pool=ROSTER.filter(e=>!o||e!==o.entry);return pool[Math.random()*pool.length|0]||ROSTER[0]}
+async function chooseRandom(c){c.rand=true;await choose(c,pickRandom(c),{rand:true})}
 function drawRoster(){
-  cards.forEach(c=>{const r=c.el.querySelector('.roster');r.innerHTML='';
-    ROSTER.forEach(e=>{const b=document.createElement('button');b.type='button';b.className='pick';b.setAttribute('role','option');b.setAttribute('aria-selected',c.sel===e.id);b.title=e.name;
+  cards.forEach(c=>{const r=c.el.querySelector('.roster');r.innerHTML='';const tk=takenBy(c);
+    {const b=document.createElement('button');b.type='button';b.className='pick rnd';b.setAttribute('role','option');b.setAttribute('aria-selected',!!c.rand);b.title='Random';
+      const cv=document.createElement('canvas');cv.width=cv.height=96;cv.getContext('2d').drawImage(RAND_THUMB,0,0);b.append(cv);const s=document.createElement('span');s.textContent='Random';b.append(s);
+      b.addEventListener('click',()=>chooseRandom(c));r.append(b)}
+    ROSTER.forEach(e=>{const b=document.createElement('button');b.type='button';b.className='pick';b.setAttribute('role','option');b.setAttribute('aria-selected',!c.rand&&c.sel===e.id);b.title=e===tk?e.name+' (taken)':e.name;b.disabled=e===tk;
       const cv=document.createElement('canvas');cv.width=cv.height=96;b.append(cv);const s=document.createElement('span');s.textContent=e.name;b.append(s);
       if(e._thumb)cv.getContext('2d').drawImage(e._thumb,0,0,96,96);
       b.addEventListener('click',()=>choose(c,e));r.append(b)})})
 }
-async function choose(c,e){
+async function choose(c,e,o){o=o||{};
+  if(!o.force&&e===takenBy(c))return;            // the other side got this one first
+  c.rand=!!o.rand;const other=cards[1-c.i];
   c.sel=e.id;drawRoster();c.status('Loading fighter…');
-  try{const d=await charData(e);e._thumb=d.thumb;c.data=d;c.entry=e;if(!c.named||e.sample!==undefined)c.named=false;
+  const bump=other&&other.rand&&other.entry===e&&!o.force;   // a random pick never blocks: it moves on
+  try{const d=await charData(e);e._thumb=d.thumb;c.data=d;c.entry=e;if(bump)chooseRandom(other);if(!c.named||e.sample!==undefined)c.named=false;
     c.nameEl.value=e.name;c.named=true;applyStats(c);drawRoster();c.status(e.sample!==undefined&&LOCAL&&!ART?'Sample fighter. Fighters made from your photos appear in this row.':'');
     c.el.querySelector('.del').classList.toggle('hide',e.sample!==undefined||location.protocol==='file:');
     c.el.querySelector('.note').textContent=d.spec&&d.spec.note&&e.sample===undefined?d.spec.note:'';netMine()}
@@ -1676,7 +1691,7 @@ async function deleteChar(c){const e=c.entry;if(!e||e.sample!==undefined)return;
   if(c.el.querySelector('.del').dataset.sure!=='1'){const b=c.el.querySelector('.del');b.dataset.sure='1';b.textContent='Click again to delete';setTimeout(()=>{b.dataset.sure='';b.textContent='Delete'},3000);return}
   const b=c.el.querySelector('.del');b.dataset.sure='';b.textContent='Delete';
   try{const r=await fetch('api/delete?id='+e.id,{method:'POST'});if(!r.ok)throw 0;
-    ROSTER.splice(ROSTER.indexOf(e),1);for(const k of cards)if(k.entry===e)await choose(k,ROSTER[k.i]||ROSTER[0]);c.status('Removed. The files were moved to characters/_deleted if you want them back.')}
+    ROSTER.splice(ROSTER.indexOf(e),1);for(const k of cards)if(k.entry===e)await chooseRandom(k);c.status('Removed. The files were moved to characters/_deleted if you want them back.')}
   catch(err){c.status('Delete failed.')}}
 /* ---------- HUD ---------- */
 const SUB=document.querySelector('.acts .sup');
@@ -1880,13 +1895,15 @@ function netGo(){ // host starts a match
   startNet(NET.mi,null);
 }
 function netMine(){if(!NET.base||!NET.role)return;const c=cards[NET.role==='host'?0:1];if(!c.entry)return;
-  NET.base.presence({ch:c.entry.id,hue:Math.round(c.hue*1000)/1000,nm:c.nameEl.value.slice(0,10)}).catch(()=>{})}
+  NET.base.presence({ch:c.entry.id,rnd:!!c.rand,hue:Math.round(c.hue*1000)/1000,nm:c.nameEl.value.slice(0,10)}).catch(()=>{})}
 function mirror(pr){
   if(NET.live||G.mode!=='select')return;const c=cards[NET.role==='host'?1:0];
   const e=ROSTER.find(x=>x.id===pr.ch);const nm=typeof pr.nm==='string'?pr.nm.slice(0,10):'';NET.theirNm=nm;
   const setNm=()=>{if(NET.theirNm&&c.nameEl.value!==NET.theirNm){c.nameEl.value=NET.theirNm;c.named=true;if(G.F[c.i].cfg)G.F[c.i].cfg.name=NET.theirNm}};
   if(e){const hue=clamp(+pr.hue||0,0,1),key=e.id+'|'+hue;
-    if(key!==NET.theirs){NET.theirs=key;c.hue=hue;if(c.entry===e){applyStats(c);setNm()}else{choose(c,e).then(setNm);return}}}
+    const mine=cards[1-c.i];c.rand=!!pr.rnd;
+    if(e===mine.entry&&!pr.rnd&&(mine.rand||NET.role==='guest')){if(!mine.rand)mine.status('The other player picked that fighter first.');chooseRandom(mine)}   // a random pick moves on; both clicked at once: the host wins
+    if(key!==NET.theirs){NET.theirs=key;c.hue=hue;if(c.entry===e){applyStats(c);setNm();drawRoster()}else{choose(c,e,{force:1,rand:!!pr.rnd}).then(setNm);return}}else drawRoster()}
   setNm();
 }
 const netMsg=t=>{$('#netMsg').textContent=t};
@@ -2031,13 +2048,13 @@ async function start(d){
   d=d||{};if(typeof d.cpu==='boolean')G.cpu=d.cpu;if(d.diff>=0)G.diff=d.diff;syncSeg();
   await Promise.all(ROSTER.map(e=>e.spec&&e.spec.glb?preloadGLB(e.spec.glb):0));
   ROSTER.forEach(e=>{if(e.sample!==undefined){e._thumb=e.photo?sampleThumb(e.sample):thumbOf(e);if(e.photo)loadImg(e.photo).then(im=>{e._thumb=squareThumb(im);drawRoster()}).catch(()=>{})}});
-  drawRoster();await choose(cards[0],ROSTER[0]);await choose(cards[1],ROSTER[1]);
+  drawRoster();await choose(cards[0],ROSTER[0]);if(G.cpu)await chooseRandom(cards[1]);else await choose(cards[1],ROSTER[1]);
   G.F[0].reset(-1.3);G.F[1].reset(1.3);requestAnimationFrame(frame);
   loadRoster();netBoot();music('select');
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261207152748';
+const BUILD='20261208000341';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
