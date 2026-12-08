@@ -127,7 +127,7 @@ html,body,#touch,#touch *,canvas{-webkit-touch-callout:none;-webkit-tap-highligh
 .menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,6,8,.55)}
 .menu.low{justify-content:flex-end;padding-bottom:12vh;background:transparent}
 #viewUI.menu.low{pointer-events:none;justify-content:space-between;padding:max(14px,3vh) 16px max(18px,4vh)}#viewUI .vrow{display:flex;gap:12px;pointer-events:auto}#viewUI .vrow button{min-width:150px;min-height:46px;font-size:16px}
-#viewUI .vname{font:900 clamp(20px,3.6vw,34px) "Noto Sans TC";color:var(--gold);text-shadow:0 3px 0 #000;margin:0;letter-spacing:.04em}#viewUI .vhint{margin:auto 0 8px;color:var(--ink);opacity:.75;font-size:13px}
+#viewUI .vname{display:none;font:900 clamp(20px,3.6vw,34px) "Noto Sans TC";color:var(--gold);text-shadow:0 3px 0 #000;margin:0;letter-spacing:.04em}#viewUI .vhint{margin:auto 0 8px;color:var(--ink);opacity:.75;font-size:13px}
 #endUI.menu.low{flex-direction:row;align-items:flex-end;padding-bottom:max(18px,4vh);pointer-events:none}#endUI.menu.low button{pointer-events:auto;min-width:170px;min-height:46px;font-size:16px}
 .menu button{min-width:220px;min-height:50px;border-radius:12px;border:0;font:900 18px "Noto Sans TC";background:var(--gold);color:#140f12}
 .menu button+button{background:rgba(20,14,18,.9);color:var(--ink);border:1px solid var(--line)}
@@ -1428,7 +1428,7 @@ class Fighter{
     T.ph=this.ph;return T;
   }
   sync(dt){
-    this.root.position.set(this.x,this.y,0);this.root.scale.x=this.face;
+    this.root.position.set(this.x,this.y,0);this.root.scale.x=this.face;this.root.rotation.y=this.spinV||0;
     if(!this.rig)return;
     if(this.y>0)this.air=1;else if(this.air){this.air=0;this.land=8}if(this.land>0)this.land--;
     const a=this.state==='attack'&&this.atk,T=this.target(),k=1-Math.exp(-dt*(a?(this.at<a.su?11:this.at<a.su+a.act?48:9):this.state==='hit'?30:14));
@@ -2113,11 +2113,11 @@ function frame(now){
   let D=ch?Math.max(5,1.9/tf):Math.max(sel?6.2:7.5,span/2/(tf*cam.aspect));D=Math.min(D,26);
   const ty=sel?1.05:1.15;
   const want=new THREE.Vector3(ch?mid:clamp(mid,-ARENA+1.5,ARENA-1.5)+(sel?0:.4),sel?1.15+D*.03:ch?1.1:1.25+D*.03,D),wl=new THREE.Vector3(ch?mid:clamp(mid,-ARENA+1.5,ARENA-1.5),sel?1.75:ch?1.3:1.95,0);
-  if(G.mode==='view'){const f=G.F[VIEW.i],h=f.hh||1.6;want.set(f.x+Math.sin(VIEW.yaw)*VIEW.dist,h*.5+VIEW.dist*.06,Math.cos(VIEW.yaw)*VIEW.dist);wl.set(f.x,h*.5,0)}
+  if(G.mode==='view'){const f=G.F[VIEW.i],h=f.hh||1.6,fit=Math.max((h*.5+.5)/tf,(h*.5+.4)/(tf*cam.aspect)),d=fit*VIEW.dist;f.spinV=VIEW.yaw;want.set(f.x,h*.5+d*.05,d);wl.set(f.x,h*.5,0)}
   const k=1-Math.exp(-dt*4);camPos.lerp(want,k);camLook.lerp(wl,k);
   cam.position.copy(camPos);
   if(G.shake>0){cam.position.x+=(Math.random()-.5)*G.shake;cam.position.y+=(Math.random()-.5)*G.shake;G.shake*=.85;if(G.shake<.01)G.shake=0}
-  if(G.mode==='view'){cam.setViewOffset(VW(),VH(),0,VH()*.14,VW(),VH())}else if(sel&&narrow){cam.setViewOffset(VW(),VH(),0,VH()*.16,VW(),VH())}else cam.clearViewOffset();
+  if(G.mode==='view'){cam.setViewOffset(VW(),VH(),0,VH()*.08,VW(),VH())}else if(sel&&narrow){cam.setViewOffset(VW(),VH(),0,VH()*.16,VW(),VH())}else cam.clearViewOffset();
   cam.lookAt(camLook);
   if(G.mode!=='select'){
     $('#timer').textContent=Math.ceil(Math.max(0,G.timer)/60);
@@ -2129,9 +2129,9 @@ function frame(now){
 /* ---------- fighter viewer: double-tap a fighter on the select screen to see it alone on the stage, turn it around and make it dance ---------- */
 const VIEW={i:0,yaw:0,dist:3.4,dk:-1,drag:null,pinch:null};
 async function openViewer(c,e){if(G.mode!=='select'||NET.role)return;if(c.entry!==e||c.rand)await choose(c,e);if(c.entry!==e)return;
-  VIEW.i=c.i;VIEW.yaw=0;VIEW.dist=4.3;VIEW.dk=-1;G.mode='view';const f=G.F[c.i],o=G.F[1-c.i];o.hide=1;f.state='idle';f.champ=0;f.face=1;f.vx=0;
+  VIEW.i=c.i;VIEW.yaw=0;VIEW.dist=1;VIEW.dk=-1;G.mode='view';const f=G.F[c.i],o=G.F[1-c.i];o.hide=1;f.state='idle';f.champ=0;f.face=1;f.vx=0;
   $('#viewUI .vname').textContent=e.name;$('#vDance').textContent='Dance';show('#select',0);show('#viewUI',1);document.body.classList.add('viewing');music('select')}
-function closeViewer(){if(G.mode!=='view')return;const f=G.F[VIEW.i];f.state='idle';f.champ=0;G.F[1-VIEW.i].hide=0;G.mode='select';document.body.classList.remove('viewing');show('#viewUI',0);show('#select',1)}
+function closeViewer(){if(G.mode!=='view')return;const f=G.F[VIEW.i];f.state='idle';f.champ=0;G.F[1-VIEW.i].hide=0;f.spinV=0;G.mode='select';document.body.classList.remove('viewing');show('#viewUI',0);show('#select',1)}
 function viewerDance(){const f=G.F[VIEW.i];
   if(f.state==='win'&&VIEW.dk===DANCE_KEYS.length-1){f.state='idle';f.champ=0;VIEW.dk=-1;$('#vDance').textContent='Dance';return}
   VIEW.dk=(VIEW.dk+1)%DANCE_KEYS.length;const name=(f.cfg&&f.cfg.name)||'';let r=CHAMP_OF[name];if(r==null){r=0;for(const ch of name)r=(r*31+ch.charCodeAt(0))>>>0;r%=CHAMP.length}
@@ -2140,11 +2140,11 @@ function viewerDance(){const f=G.F[VIEW.i];
 $('#vDance').addEventListener('click',viewerDance);$('#vClose').addEventListener('click',closeViewer);
 addEventListener('keydown',e=>{if(G.mode==='view'&&e.key==='Escape')closeViewer()});
 cv.addEventListener('pointerdown',e=>{if(G.mode!=='view')return;VIEW.drag={x:e.clientX,id:e.pointerId};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(G.mode!=='view'||!VIEW.drag||VIEW.drag.id!==e.pointerId)return;VIEW.yaw-=(e.clientX-VIEW.drag.x)*.012;VIEW.drag.x=e.clientX});
+cv.addEventListener('pointermove',e=>{if(G.mode!=='view'||!VIEW.drag||VIEW.drag.id!==e.pointerId)return;VIEW.yaw+=(e.clientX-VIEW.drag.x)*.012;VIEW.drag.x=e.clientX});
 ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{VIEW.drag=null}));
-cv.addEventListener('wheel',e=>{if(G.mode!=='view')return;e.preventDefault();VIEW.dist=clamp(VIEW.dist*(1+e.deltaY*.001),1.8,7)},{passive:false});
+cv.addEventListener('wheel',e=>{if(G.mode!=='view')return;e.preventDefault();VIEW.dist=clamp(VIEW.dist*(1+e.deltaY*.001),.45,1.8)},{passive:false});
 cv.addEventListener('touchmove',e=>{if(G.mode!=='view'||e.touches.length!==2)return;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
-  if(VIEW.pinch)VIEW.dist=clamp(VIEW.dist*VIEW.pinch/d,1.8,7);VIEW.pinch=d;VIEW.drag=null},{passive:true});
+  if(VIEW.pinch)VIEW.dist=clamp(VIEW.dist*VIEW.pinch/d,.45,1.8);VIEW.pinch=d;VIEW.drag=null},{passive:true});
 cv.addEventListener('touchend',()=>{VIEW.pinch=null},{passive:true});
 
 /* ---------- boot ---------- */
@@ -2160,7 +2160,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208015853';
+const BUILD='20261208020416';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
