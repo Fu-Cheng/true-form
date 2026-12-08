@@ -126,6 +126,8 @@ html,body,#touch,#touch *,canvas{-webkit-touch-callout:none;-webkit-tap-highligh
 @keyframes pop{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
 .menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,6,8,.55)}
 .menu.low{justify-content:flex-end;padding-bottom:12vh;background:transparent}
+#viewUI.menu.low{pointer-events:none;justify-content:space-between;padding:max(14px,3vh) 16px max(18px,4vh)}#viewUI .vrow{display:flex;gap:12px;pointer-events:auto}#viewUI .vrow button{min-width:150px;min-height:46px;font-size:16px}
+#viewUI .vname{font:900 clamp(20px,3.6vw,34px) "Noto Sans TC";color:var(--gold);text-shadow:0 3px 0 #000;margin:0;letter-spacing:.04em}#viewUI .vhint{margin:auto 0 8px;color:var(--ink);opacity:.75;font-size:13px}
 #endUI.menu.low{flex-direction:row;align-items:flex-end;padding-bottom:max(18px,4vh);pointer-events:none}#endUI.menu.low button{pointer-events:auto;min-width:170px;min-height:46px;font-size:16px}
 .menu button{min-width:220px;min-height:50px;border-radius:12px;border:0;font:900 18px "Noto Sans TC";background:var(--gold);color:#140f12}
 .menu button+button{background:rgba(20,14,18,.9);color:var(--ink);border:1px solid var(--line)}
@@ -242,6 +244,7 @@ html.rot #net button{min-height:34px;padding:0 10px}
 html.rot .stats{display:none}}
 @media (pointer:coarse){.keys{font-size:0!important;display:block!important}.keys kbd{display:none}.keys .linkbtn{font-size:13px}}
 @media (prefers-reduced-motion:reduce){#banner.pop{animation:none}}
+body.viewing #fsBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -297,6 +300,7 @@ html.rot .stats{display:none}}
 <ul><li>Hold back to block. Crouch to block sweeps and low jabs.</li><li>Double-tap forward to dash, double-tap back to hop away.</li><li>Combos: when a hit lands, press the next button right away. A stronger move cuts the last one short, e.g. jab → cross → roundhouse, or jab → jab → hook → head kick. Presses made a moment early still count.</li><li>Up close, punch grabs your opponent, even through a block. Hold forward to toss them ahead, back to suplex them behind you, or nothing for a body slam.</li><li>A projectile uses a sixth of the chi bar. With a full bar (it glows gold, and so does the SUPER button) press super: it reaches twice as far as a forward jump, can't be blocked and hits 5 to 8 times. Jump over it or stay out of reach to dodge.</li><li>On a touch screen: touch anywhere on the left half and drag; the joystick appears under your thumb (up jumps, down crouches, diagonals work; to dash, push forward twice quickly, easing back halfway in between, no need to let go). P punches, K kicks.</li><li>Online, either key set works. <kbd>Esc</kbd> pauses (not online). <kbd>M</kbd> turns the music on or off.</li></ul>
 <button type="button" id="helpClose">Got it</button></div></div>
 <div id="pauseUI" class="menu hide"><button id="resume" type="button">Resume</button><button class="musT" type="button">Music: on</button><button class="toSel" type="button">Back to select</button></div>
+<div id="viewUI" class="menu low hide"><p class="vname"></p><p class="vhint">Drag to turn around · scroll or pinch to zoom</p><div class="vrow"><button id="vDance" type="button">Dance</button><button id="vClose" type="button">Back</button></div></div>
 <div id="endUI" class="menu low hide"><button id="again" type="button">Rematch</button><button class="toSel" type="button">Change fighters</button></div>
 <div id="touch" class="hide">
   <div id="stick" aria-label="Joystick: touch anywhere on the left and drag to move, jump and crouch"><div class="base"><i class="knob"></i></div></div><span></span>
@@ -1443,10 +1447,10 @@ class Fighter{
     if(this.H)this.floorClamp();
     else{this.rig.position.set(p.dx+this.fallX,p.hop-(1-p.sy)*.15+this.fallY,0);this.rig.rotation.z=p.rot+this.fr;this.rig.scale.y=p.sy;if(this.R)poseRig(this.R,p,this.t)}
     if(this.stand)this.stand.rotation.x=-Math.PI/2+p.lean*.6;
-    this.ring.visible=this.y<.05&&this.state!=='ko';
+    this.ring.visible=!this.hide&&this.y<.05&&this.state!=='ko';
     const fl=this.flash>0?.5:0;if(this.flash>0)this.flash--;
     for(const m of this.mats)m.emissive.setRGB(fl,fl,fl);
-    this.root.visible=!(this.inv>0&&this.inv%6<3);
+    this.root.visible=!this.hide&&!(this.inv>0&&this.inv%6<3);
   }
 }
 // keep a body that is being thrown or lies on the floor above the street: find the lowest point of its meshes and lift it
@@ -1704,7 +1708,8 @@ function drawRoster(){
     ROSTER.forEach(e=>{const b=document.createElement('button');b.type='button';b.className='pick';b.setAttribute('role','option');b.setAttribute('aria-selected',!c.rand&&c.sel===e.id);b.title=e===tk?e.name+' (taken)':e.name;b.disabled=e===tk;
       const cv=document.createElement('canvas');cv.width=cv.height=96;b.append(cv);const s=document.createElement('span');s.textContent=e.name;b.append(s);
       if(e._thumb)cv.getContext('2d').drawImage(e._thumb,0,0,96,96);
-      b.addEventListener('click',()=>choose(c,e));r.append(b)})})
+      b.addEventListener('click',ev=>{const now=ev.timeStamp||performance.now(),dbl=c.lastTap&&c.lastTap.id===e.id&&now-c.lastTap.t<500;   // timeStamp: when the tap happened, even if loading the fighter kept the page busy
+       c.lastTap={id:e.id,t:now};if(dbl){c.lastTap=null;openViewer(c,e);return}choose(c,e)});r.append(b)})})
 }
 async function choose(c,e,o){o=o||{};
   if(!o.force&&e===takenBy(c))return;            // the other side got this one first
@@ -1857,12 +1862,13 @@ function tick(){
             f.state='jump';f.face=dir;f.vy=.2;f.y=.001;f.vx=-dir*.1;continue}   // backed against the wall: leap over the body to the open side
           f.clear=1;f.vx=0}
         if(f.state!=='win'){f.state='win';f.t=64}f.t++}
+      if(G.mode==='view'){const f=G.F[VIEW.i];if(f.state==='win')f.t++;f.x+=(0-f.x)*.2;f.face=1}
       for(const f of G.F)if(f.state!=='win'&&f.state!=='ko')f.phys();if(G.mode==='select'){a.face=1;b.face=-1;const gap=VW()<=860?.62:1.3;a.x+=(-gap-a.x)*.2;b.x+=(gap-b.x)*.2}}   // phones: the cards cover the sides, so the two fighters stand close together in the middle
   }
   // push apart
   // body boxes: fighters can't overlap (jumping over is still allowed when one is clearly above the other's head)
   const dx=b.x-a.x,minD=Math.max(.95,(a.hw+b.hw)*1.5),side=Math.abs(dx)>.01?Math.sign(dx):(a.face>0?1:-1);
-  if(Math.abs(dx)<minD&&Math.abs(a.y-b.y)<Math.min(a.hh,b.hh)*.75&&a.state!=='super'&&b.state!=='super'&&a.state!=='ko'&&b.state!=='ko'&&a.state!=='throw'&&b.state!=='throw'&&a.state!=='down'&&b.state!=='down'){
+  if(G.mode!=='view'&&Math.abs(dx)<minD&&Math.abs(a.y-b.y)<Math.min(a.hh,b.hh)*.75&&a.state!=='super'&&b.state!=='super'&&a.state!=='ko'&&b.state!=='ko'&&a.state!=='throw'&&b.state!=='throw'&&a.state!=='down'&&b.state!=='down'){
     const need=Math.min(minD-Math.abs(dx),.1);let pa=need/2,pb=need/2; // ease apart over a few frames instead of snapping
     const ax=a.x-side*pa,bx=b.x+side*pb;
     if(ax<-ARENA||ax>ARENA){pb=need;pa=0}else if(bx<-ARENA||bx>ARENA){pa=need;pb=0}
@@ -2107,10 +2113,11 @@ function frame(now){
   let D=ch?Math.max(5,1.9/tf):Math.max(sel?6.2:7.5,span/2/(tf*cam.aspect));D=Math.min(D,26);
   const ty=sel?1.05:1.15;
   const want=new THREE.Vector3(ch?mid:clamp(mid,-ARENA+1.5,ARENA-1.5)+(sel?0:.4),sel?1.15+D*.03:ch?1.1:1.25+D*.03,D),wl=new THREE.Vector3(ch?mid:clamp(mid,-ARENA+1.5,ARENA-1.5),sel?1.75:ch?1.3:1.95,0);
+  if(G.mode==='view'){const f=G.F[VIEW.i],h=f.hh||1.6;want.set(f.x+Math.sin(VIEW.yaw)*VIEW.dist,h*.5+VIEW.dist*.06,Math.cos(VIEW.yaw)*VIEW.dist);wl.set(f.x,h*.5,0)}
   const k=1-Math.exp(-dt*4);camPos.lerp(want,k);camLook.lerp(wl,k);
   cam.position.copy(camPos);
   if(G.shake>0){cam.position.x+=(Math.random()-.5)*G.shake;cam.position.y+=(Math.random()-.5)*G.shake;G.shake*=.85;if(G.shake<.01)G.shake=0}
-  if(sel&&narrow){cam.setViewOffset(VW(),VH(),0,VH()*.16,VW(),VH())}else cam.clearViewOffset();
+  if(G.mode==='view'){cam.setViewOffset(VW(),VH(),0,VH()*.14,VW(),VH())}else if(sel&&narrow){cam.setViewOffset(VW(),VH(),0,VH()*.16,VW(),VH())}else cam.clearViewOffset();
   cam.lookAt(camLook);
   if(G.mode!=='select'){
     $('#timer').textContent=Math.ceil(Math.max(0,G.timer)/60);
@@ -2118,6 +2125,27 @@ function frame(now){
   }
   R.render(scene,cam);requestAnimationFrame(frame);
 }
+
+/* ---------- fighter viewer: double-tap a fighter on the select screen to see it alone on the stage, turn it around and make it dance ---------- */
+const VIEW={i:0,yaw:0,dist:3.4,dk:-1,drag:null,pinch:null};
+async function openViewer(c,e){if(G.mode!=='select'||NET.role)return;if(c.entry!==e||c.rand)await choose(c,e);if(c.entry!==e)return;
+  VIEW.i=c.i;VIEW.yaw=0;VIEW.dist=4.3;VIEW.dk=-1;G.mode='view';const f=G.F[c.i],o=G.F[1-c.i];o.hide=1;f.state='idle';f.champ=0;f.face=1;f.vx=0;
+  $('#viewUI .vname').textContent=e.name;$('#vDance').textContent='Dance';show('#select',0);show('#viewUI',1);document.body.classList.add('viewing');music('select')}
+function closeViewer(){if(G.mode!=='view')return;const f=G.F[VIEW.i];f.state='idle';f.champ=0;G.F[1-VIEW.i].hide=0;G.mode='select';document.body.classList.remove('viewing');show('#viewUI',0);show('#select',1)}
+function viewerDance(){const f=G.F[VIEW.i];
+  if(f.state==='win'&&VIEW.dk===DANCE_KEYS.length-1){f.state='idle';f.champ=0;VIEW.dk=-1;$('#vDance').textContent='Dance';return}
+  VIEW.dk=(VIEW.dk+1)%DANCE_KEYS.length;const name=(f.cfg&&f.cfg.name)||'';let r=CHAMP_OF[name];if(r==null){r=0;for(const ch of name)r=(r*31+ch.charCodeAt(0))>>>0;r%=CHAMP.length}
+  const key=DANCE_KEYS[VIEW.dk];f.danceL=[r,[...DANCES[key],...CHAMP[r]]];f.state='win';f.champ=1;f.clear=1;f.t=64;
+  $('#vDance').textContent=VIEW.dk===DANCE_KEYS.length-1?'Stop':'Next dance';$('#viewUI .vname').textContent=name+' · '+key}
+$('#vDance').addEventListener('click',viewerDance);$('#vClose').addEventListener('click',closeViewer);
+addEventListener('keydown',e=>{if(G.mode==='view'&&e.key==='Escape')closeViewer()});
+cv.addEventListener('pointerdown',e=>{if(G.mode!=='view')return;VIEW.drag={x:e.clientX,id:e.pointerId};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(G.mode!=='view'||!VIEW.drag||VIEW.drag.id!==e.pointerId)return;VIEW.yaw-=(e.clientX-VIEW.drag.x)*.012;VIEW.drag.x=e.clientX});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{VIEW.drag=null}));
+cv.addEventListener('wheel',e=>{if(G.mode!=='view')return;e.preventDefault();VIEW.dist=clamp(VIEW.dist*(1+e.deltaY*.001),1.8,7)},{passive:false});
+cv.addEventListener('touchmove',e=>{if(G.mode!=='view'||e.touches.length!==2)return;const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  if(VIEW.pinch)VIEW.dist=clamp(VIEW.dist*VIEW.pinch/d,1.8,7);VIEW.pinch=d;VIEW.drag=null},{passive:true});
+cv.addEventListener('touchend',()=>{VIEW.pinch=null},{passive:true});
 
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
@@ -2132,7 +2160,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208004555';
+const BUILD='20261208015853';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
