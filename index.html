@@ -304,7 +304,7 @@ body.intown #fsBtn{display:none!important}body.intown #touch .sup{display:none}b
 <input id="loginU" name="username" placeholder="User name" maxlength="12" autocomplete="username" aria-label="User name"><input id="loginP" name="password" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
 <button type="submit">Log in</button><p id="loginM" role="status"></p></form></div>
 <div id="townUI" class="hide"><div class="tw-on"><div class="tw-h"><b id="twMe"></b><button id="twOut" type="button">Log out</button></div><b class="tw-t">Online · <span id="twN">1</span></b><ul id="twList"></ul></div>
-<p class="tw-hint">Walk with the joystick, arrow keys or WASD · Go to the <b>GYM</b> door to fight</p>
+<p class="tw-hint">Walk with the joystick, arrow keys or WASD · At the <b>GYM</b> door press <b>P</b> (J) to go in</p>
 <div id="twAsk" class="hide" role="dialog" aria-label="Enter the gym?"><b>Enter the GYM?</b><div><button id="twYes" type="button">Enter <kbd>P</kbd></button><button id="twNo" type="button">Not now <kbd>K</kbd></button></div></div></div>
 <div id="help" class="menu hide" role="dialog" aria-label="How to play"><div class="helpbox">
 <h2 id="helpT">How to play</h2><div id="kitMoves"></div>
@@ -2269,27 +2269,30 @@ function animChibi(g,moving,dt){const u=g.userData;u.ph+=dt*(moving?11:0);if(!mo
   u.lL.rotation.x=s*.7;u.lR.rotation.x=-s*.7;u.aL.rotation.x=-s*.8;u.aR.rotation.x=s*.8;u.body.position.y=moving?Math.abs(Math.cos(u.ph))*.06:Math.sin(performance.now()/400)*.012;u.head.rotation.z=moving?s*.05:0}
 function tBlocked(x,z,r){for(const c of tCol){if(c.r){if(Math.hypot(c.x-x,c.z-z)<c.r+r)return true}else if(Math.abs(c.x-x)<c.hw+r&&Math.abs(c.z-z)<c.hd+r)return true}return Math.abs(x)>27||Math.abs(z)>27}
 /* online: who is in town (claude.ai: the page's live room; elsewhere: one browser acts as the hub over WebRTC) */
-function townART(room){const hs=[];room.onPeers(ch=>{const l=ch.peers.filter(p=>!p.isMe&&p.presence&&p.presence.tw).map(p=>({peer:p.peer,presence:p.presence.tw}));hs.forEach(h=>h(l))},()=>{});
+function townART(room){const hs=[];room.onPeers(ch=>{const l=ch.peers.filter(p=>!p.sameTab&&p.presence&&p.presence.tw).map(p=>({peer:p.peer,presence:p.presence.tw}));hs.forEach(h=>h(l))},()=>{});
   return{set:p=>room.presence({tw:p}).catch(()=>{}),on:h=>hs.push(h)}}
-function townP2P(){const HUB='true-form-town-v1-hub';let peer=null,isHub=false,myId=null,mine=null,dirty=false,hubC=null,all={},dead=false,wait=null;const hs=[],conns=new Map();
+function townP2P(){const HUB='true-form-town-v1-hub';let rx=0,away=false,peer=null,isHub=false,myId=null,mine=null,dirty=false,hubC=null,all={},dead=false,wait=null;const hs=[],conns=new Map();
   const emit=()=>{const l=Object.entries(all).filter(([id,p])=>id!==myId&&p).map(([id,p])=>({peer:id,presence:p}));hs.forEach(h=>h(l))};
   const reset=()=>{try{peer&&peer.destroy()}catch(e){}peer=null;isHub=false;hubC=null;conns.clear();all={};emit()};
-  const retry=()=>{if(dead||wait)return;reset();wait=setTimeout(()=>{wait=null;tryHub()},400+Math.random()*1600)};
+  const retry=()=>{if(dead||wait||away)return;reset();wait=setTimeout(()=>{wait=null;tryHub()},400+Math.random()*1600)};
   function tryHub(){if(dead)return;const p=peer=new Peer(HUB,{debug:0});
     p.on('open',id=>{if(peer!==p)return;isHub=true;myId=id});
-    p.on('connection',c=>{c.on('open',()=>conns.set(c.peer,c));c.on('data',d=>{if(d&&typeof d==='object'&&'p'in d)c._p=d.p});const gone=()=>{conns.delete(c.peer)};c.on('close',gone);c.on('error',gone)});
+    p.on('connection',c=>{c.on('open',()=>conns.set(c.peer,c));c._t=performance.now();c.on('data',d=>{c._t=performance.now();if(d&&typeof d==='object'&&'p'in d)c._p=d.p});const gone=()=>{conns.delete(c.peer)};c.on('close',gone);c.on('error',gone)});
     p.on('error',e=>{if(peer!==p)return;if(e&&e.type==='unavailable-id'){try{p.destroy()}catch(x){}peer=null;client()}else if(!isHub)retry()});
     p.on('disconnected',()=>{if(peer===p&&isHub)try{p.reconnect()}catch(e){}})}
   function client(){const p=peer=new Peer({debug:0});let to=setTimeout(retry,8000);
     p.on('open',id=>{if(peer!==p)return;myId=id;const c=hubC=p.connect(HUB,{reliable:false,serialization:'json'});
-      c.on('open',()=>{clearTimeout(to);dirty=true});c.on('data',d=>{if(d&&d.all&&typeof d.all==='object'){all=d.all;emit()}});
+      c.on('open',()=>{clearTimeout(to);rx=performance.now();dirty=true});c.on('data',d=>{rx=performance.now();if(d&&d.all&&typeof d.all==='object'){all=d.all;emit()}});
       const gone=()=>{if(hubC===c)retry()};c.on('close',gone);c.on('error',gone)});
     p.on('error',e=>{if(peer===p){clearTimeout(to);retry()}});
     p.on('disconnected',()=>{if(peer===p)try{p.reconnect()}catch(e){}})}
-  setInterval(()=>{if(dead||!peer)return;
-    if(isHub){const a={};a[HUB]=mine;for(const[id,c]of conns)if(c.open&&c._p)a[id]=c._p;all=a;for(const c of conns.values())if(c.open)try{c.send({all:a})}catch(e){}emit()}
+  setInterval(()=>{if(dead||!peer)return;const now=performance.now();
+    if(!isHub&&hubC&&hubC.open&&now-rx>5000){retry();return}   // the hub went quiet (closed or asleep): find or become a new one
+    if(isHub){const a={};a[HUB]=mine;for(const[id,c]of conns){if(now-c._t>6000){try{c.close()}catch(e){}conns.delete(id);continue}if(c.open&&c._p)a[id]=c._p}all=a;for(const c of conns.values())if(c.open)try{c.send({all:a})}catch(e){}emit()}
     else if(hubC&&hubC.open&&dirty){dirty=false;try{hubC.send({p:mine})}catch(e){}}},120);
   setInterval(()=>{dirty=true},1500);
+  // a hub that goes to the background (phone locked, app switched) hands the job over so the others are not stuck
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){if(isHub){away=true;clearTimeout(wait);wait=null;reset()}}else if(away){away=false;retry()}});
   tryHub();
   return{set:p=>{mine=p;dirty=true},on:h=>hs.push(h)}}
 function townNetStart(n){if(TOWN.net)return;if(ART&&!NET.room){if((n|0)<30)setTimeout(()=>townNetStart((n|0)+1),1000);return}
@@ -2330,8 +2333,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   animChibi(me,moving,dt);
   // the gym door
   const D=TOWN.door,atDoor=Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
-  if(!atDoor)TOWN.askOff=false;townAsk(atDoor&&!TOWN.askOff);
-  if(TOWN.asking){if(yesP){townAsk(false);enterGym();return}if(noP){TOWN.askOff=true;townAsk(false)}}
+  if(atDoor&&yesP){enterGym();return}
   if(TOWN.mat)TOWN.mat.material.opacity=.35+.25*Math.sin(performance.now()/300);
   if(TOWN.spray){const s=1+.12*Math.sin(performance.now()/180);TOWN.spray.scale.set(s,1.2/s,s)}
   for(const o of TOWN.others.values()){const av=o.av;av.visible=!o.g;const ex=o.tx-av.position.x,ez=o.tz-av.position.z,d=Math.hypot(ex,ez);
@@ -2373,7 +2375,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208043329';
+const BUILD='20261208044122';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
