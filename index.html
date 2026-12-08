@@ -1936,7 +1936,7 @@ function tick(){
 const NET={room:null,base:null,unsub:null,role:null,code:'',peer:null,live:false,mi:0,seenMi:-1,
   N:0,me:0,loc:[],rem:[],used:[],hist:[],rKnown:-1,rLast:0,rN:0,rAdv:0,rollTo:Infinity,played:new Set(),curF:0,
   theirs:'',theirNm:'',peerLive:0,peerWasLive:false,rtt:0,pe:0,upd:0,updT:0,rate:0,fps:0,fpsN:0,rb:0,rbMax:0,fixes:0,stall:0,chkF:-1,chk:null};
-const DELAY=2,WIN=40,ROLLMAX=24;
+const DELAY=2,WIN=40,ROLLMAX=36;
 const HK='lrudpks';
 for(const k in ATK)ATK[k].nm=k;
 const hasAtk=n=>typeof n==='string'&&Object.prototype.hasOwnProperty.call(ATK,n);
@@ -1979,7 +1979,8 @@ function netStep(){
   // don't run too far ahead of the other side
   if(N-NET.rKnown>ROLLMAX){NET.stall++;return}
   const myAdv=N-NET.rN;if(myAdv-NET.rAdv>=3&&N%4===0){NET.stall++;return}
-  NET.loc[N+DELAY]=bitsOf(readInput(0).h);
+  // input delay grows with the ping (slow links): fewer, smaller rollbacks instead of constant jumps; it never shrinks mid-match
+  {const want=Math.max(DELAY,Math.min(8,DELAY+Math.round(NET.rtt/2/16.7*.4)));const b=bitsOf(readInput(0).h);if(want>NET.dl){for(let g=N+NET.dl+1;g<N+want;g++)NET.loc[g]=b;NET.dl=want}NET.loc[N+NET.dl]=b}
   if(NET.rollTo<N){
     const r=NET.rollTo;NET.rollTo=Infinity;
     if(NET.hist[r]){NET.rb=N-r;NET.rbMax=Math.max(NET.rbMax,NET.rb);restore(NET.hist[r]);G.replay=true;
@@ -2006,7 +2007,7 @@ function onCheck(c){ // guest: the host's state for frame c.f wins
 function netSend(){
   if(!NET.base||!NET.role)return;const now=performance.now();
   const msg={live:NET.live?NET.mi:0,pt:Math.round(now),pe:NET.pe};
-  if(NET.live){const top=NET.N-1+DELAY;let s='';for(let g=Math.max(0,top-WIN+1);g<=top;g++)s+=(NET.loc[g]||0).toString(16).padStart(2,'0');
+  if(NET.live){const top=NET.N-1+(NET.dl||DELAY);let s='';for(let g=Math.max(0,top-WIN+1);g<=top;g++)s+=(NET.loc[g]||0).toString(16).padStart(2,'0');
     msg.in={mi:NET.mi,f:top,s,n:NET.N,adv:NET.N-NET.rN};
     if(NET.role==='host'&&NET.chk)msg.chk={mi:NET.mi,f:NET.chkF,s:NET.chk}}
   NET.base.presence(msg).catch(()=>{});
@@ -2017,10 +2018,10 @@ function netStats(dt){
   NET.fps=Math.round(NET.fpsN/sec);NET.fpsN=0;NET.rate=Math.round(NET.upd/sec);NET.upd=0;
   if(!NET.live){el.classList.add('hide');return}
   el.classList.remove('hide');
-  el.textContent='Ping '+Math.round(NET.rtt)+' ms · Updates '+NET.rate+'/s · '+NET.fps+' fps · Rollback '+NET.rb+' frames'+(NET.fixes?' · Fixes '+NET.fixes:'')+(NET.base&&NET.base.direct?(NET.base.direct()?' · Direct':' · Via server'+(NET.base.ice?' ('+NET.base.ice+(NET.base.tries&&NET.base.tries()?' ×'+NET.base.tries():'')+')':'')):'');
+  el.textContent='Ping '+Math.round(NET.rtt)+' ms · Delay '+(NET.dl||DELAY)+' · Updates '+NET.rate+'/s · '+NET.fps+' fps · Rollback '+NET.rb+' frames'+(NET.fixes?' · Fixes '+NET.fixes:'')+(NET.base&&NET.base.direct?(NET.base.direct()?' · Direct':' · Via server'+(NET.base.ice?' ('+NET.base.ice+(NET.base.tries&&NET.base.tries()?' ×'+NET.base.tries():'')+')':'')):'');
 }
 function startNet(mi,fxv){
-  Object.assign(NET,{mi,seenMi:mi,live:true,N:0,me:NET.role==='host'?0:1,loc:[],rem:[],used:[],hist:[],rKnown:-1,rLast:0,rN:0,rAdv:0,rollTo:Infinity,played:new Set(),rb:0,rbMax:0,fixes:0,stall:0,chk:null,chkF:-1,peerWasLive:false});
+  Object.assign(NET,{mi,seenMi:mi,live:true,N:0,me:NET.role==='host'?0:1,loc:[],rem:[],used:[],hist:[],rKnown:-1,rLast:0,rN:0,rAdv:0,rollTo:Infinity,played:new Set(),rb:0,rbMax:0,fixes:0,stall:0,chk:null,chkF:-1,peerWasLive:false,dl:DELAY});
   if(Array.isArray(fxv))fxv.slice(0,2).forEach((a,i)=>{if(Array.isArray(a)&&a.length===8&&a.every(Number.isFinite)){const f=G.F[i];[f.hw,f.hh,f.pw,f.ws,f.jm,f.df,f.ps,f.pd]=a}});
   startMatch();
 }
@@ -2548,7 +2549,7 @@ function mqttRoom(){return{join:(name,role)=>new Promise((ok,no)=>{
   let lastBroker=0;
   const tm=setInterval(()=>{if(!dirty)return;dirty=false;const msg=JSON.stringify({q:++seq,p:pres});
     if(dc&&dc.readyState==='open'){try{dc.send(msg)}catch(e){}if(Date.now()-lastBroker<1000)return}   // direct link: the broker only gets a heartbeat
-    if(c.connected){c.publish(T+role,msg);lastBroker=Date.now()}},16);
+    if(c.connected&&Date.now()-lastBroker>=45){c.publish(T+role,msg);lastBroker=Date.now()}else dirty=true},16);   // over the broker about 20 messages a second (it throttles bursts)
   const hb=setInterval(()=>{dirty=true;if(other&&Date.now()-lastRx>7000){other=null;emit()}},1000);
   const room={name,presence:async patch=>{for(const k in patch){if(patch[k]===null)delete pres[k];else pres[k]=patch[k]}dirty=true},
     peers:()=>other?[meP,other]:[meP],
@@ -2787,7 +2788,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208142226';
+const BUILD='20261208142509';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
