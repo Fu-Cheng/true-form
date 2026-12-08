@@ -1978,7 +1978,7 @@ function netStep(){
   const N=NET.N;
   // don't run too far ahead of the other side
   if(N-NET.rKnown>ROLLMAX){NET.stall++;return}
-  const myAdv=N-NET.rN;if(myAdv-NET.rAdv>=3&&N%4===0){NET.stall++;return}
+  const myAdv=N-NET.rN;if(myAdv-NET.rAdv>=5&&N%8===0){NET.stall++;return}   // ease off only when clearly ahead (every pause is a visible hitch)
   // input delay grows with the ping (slow links): fewer, smaller rollbacks instead of constant jumps; it never shrinks mid-match
   {const want=Math.max(DELAY,Math.min(8,DELAY+Math.round(NET.rtt/2/16.7*.4)));const b=bitsOf(readInput(0).h);if(want>NET.dl){for(let g=N+NET.dl+1;g<N+want;g++)NET.loc[g]=b;NET.dl=want}NET.loc[N+NET.dl]=b}
   if(NET.rollTo<N){
@@ -2018,7 +2018,7 @@ function netStats(dt){
   NET.fps=Math.round(NET.fpsN/sec);NET.fpsN=0;NET.rate=Math.round(NET.upd/sec);NET.upd=0;
   if(!NET.live){el.classList.add('hide');return}
   el.classList.remove('hide');
-  el.textContent='Ping '+Math.round(NET.rtt)+' ms · Delay '+(NET.dl||DELAY)+' · Updates '+NET.rate+'/s · '+NET.fps+' fps · Rollback '+NET.rb+' frames'+(NET.fixes?' · Fixes '+NET.fixes:'')+(NET.base&&NET.base.direct?(NET.base.direct()?' · Direct':' · Via server'+(NET.base.ice?' ('+NET.base.ice+(NET.base.tries&&NET.base.tries()?' ×'+NET.base.tries():'')+')':'')):'');
+  el.textContent='Ping '+Math.round(NET.rtt)+' ms · Delay '+(NET.dl||DELAY)+' · Updates '+NET.rate+'/s · '+NET.fps+' fps · Rollback '+NET.rb+' frames · Pauses '+NET.stall+(NET.fixes?' · Fixes '+NET.fixes:'')+(NET.base&&NET.base.direct?(NET.base.direct()?' · Direct':' · Via server'+(NET.base.ice?' ('+NET.base.ice+(NET.base.tries&&NET.base.tries()?' ×'+NET.base.tries():'')+')':'')):'');
 }
 function startNet(mi,fxv){
   Object.assign(NET,{mi,seenMi:mi,live:true,N:0,me:NET.role==='host'?0:1,loc:[],rem:[],used:[],hist:[],rKnown:-1,rLast:0,rN:0,rAdv:0,rollTo:Infinity,played:new Set(),rb:0,rbMax:0,fixes:0,stall:0,chk:null,chkF:-1,peerWasLive:false,dl:DELAY});
@@ -2788,7 +2788,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208142725';
+const BUILD='20261208143208';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
