@@ -2418,8 +2418,12 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   townSend();
   const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=TOWN.real?(narrow?50:44):(narrow?44:38);tCam.updateProjectionMatrix();
   const want=TOWN.real?new THREE.Vector3(p.x,narrow?13:14,p.z+(narrow?16:18)):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*6):1);TOWN.camInit=1;if(TOWN.real)tCam.lookAt(p.x,narrow?-1.5:.2,p.z-20);else tCam.lookAt(p.x,.8,p.z-.5);
-  if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&l.position.z<p.z+3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,p.z);TOWN.occ.uC.value.copy(tCam.position)}{const S=TOWN.sun,c=S.shadow.camera,T=(c.right-c.left)/S.shadow.mapSize.x,B=TOWN.sb||(TOWN.sb=(()=>{const d=new THREE.Vector3(12,26,10).normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),d).normalize();return{d,r,u:new THREE.Vector3().crossVectors(d,r)}})()),P=new THREE.Vector3(p.x,0,p.z),Q=new THREE.Vector3().addScaledVector(B.r,Math.round(P.dot(B.r)/T)*T).addScaledVector(B.u,Math.round(P.dot(B.u)/T)*T).addScaledVector(B.d,P.dot(B.d));S.target.position.copy(Q);S.position.copy(Q).add(new THREE.Vector3(12,26,10))}
-  R.render(tScene,tCam)}
+  if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&l.position.z<p.z+3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,TOWN.CUT?p.z:1e6);TOWN.occ.uC.value.copy(tCam.position)}{const S=TOWN.sun,c=S.shadow.camera,T=(c.right-c.left)/S.shadow.mapSize.x,B=TOWN.sb||(TOWN.sb=(()=>{const d=new THREE.Vector3(12,26,10).normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),d).normalize();return{d,r,u:new THREE.Vector3().crossVectors(d,r)}})()),P=new THREE.Vector3(p.x,0,p.z),Q=new THREE.Vector3().addScaledVector(B.r,Math.round(P.dot(B.r)/T)*T).addScaledVector(B.u,Math.round(P.dot(B.u)/T)*T).addScaledVector(B.d,P.dot(B.d));S.target.position.copy(Q);S.position.copy(Q).add(new THREE.Vector3(12,26,10))}
+  R.render(tScene,tCam);
+  // where a building hides you, your silhouette shows through it (buildings are no longer cut away)
+  if(TOWN.real&&!TOWN.CUT){const sil=TOWN.sil||(TOWN.sil=(()=>{const q=new THREE.Scene();q.overrideMaterial=new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.6,depthFunc:THREE.GreaterDepth,depthWrite:false});return q})());
+    const hid=[];me.traverse(o=>{if(o.visible&&(o.isSprite||(o.isMesh&&o.material&&o.material.isMeshBasicMaterial))){o.visible=false;hid.push(o)}});
+    sil.add(me);const ac=R.autoClear;R.autoClear=false;R.render(sil,tCam);R.autoClear=ac;tScene.add(me);for(const o of hid)o.visible=true}}
 const tRay=new THREE.Raycaster(),tPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function townPick(x,y){tRay.setFromCamera({x:x/VW()*2-1,y:-(y/VH())*2+1},tCam);const v=new THREE.Vector3();return tRay.ray.intersectPlane(tPl,v)?{x:v.x,z:v.z}:null}
 {const lp=e=>ROT.on?{x:e.clientY,y:(ROT.w||innerWidth)-e.clientX}:{x:e.clientX,y:e.clientY};
@@ -2684,7 +2688,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208075925';
+const BUILD='20261208080714';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
