@@ -262,8 +262,18 @@ html.rot #townUI .tw-on{top:12px;right:12px}
 .twBox.hide{display:none}.twBox b{font:900 18px "Noto Sans TC";color:var(--gold)}.twBox .row{display:flex;gap:8px}.twBox .row>*{flex:1}
 .twBox button{min-height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:800 16px "Noto Sans TC"}
 .twBox button.on,.twBox button[type=submit],#twYes2{background:var(--gold);color:#140f12;border-color:transparent}.twBox button.x{opacity:.8;font-size:13px;min-height:34px}.twBox kbd{font-size:11px;opacity:.7;margin-left:4px}
+#twTalkF{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));width:min(360px,62%);display:flex;flex-direction:column;pointer-events:auto;background:#8cabd9;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:3}
+#twTalkF.hide{display:none}body.chatup #twTalkF{position:fixed;inset:0;width:auto;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:#8cabd9;z-index:50}body.chatup #touch,body.chatup .tw-on,body.chatup #twLog{display:none!important}html.rot #twTalkF{top:12px;bottom:12px;right:12px}
+#twTalkF header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#2c3e57;color:#fff}#twTalkF header b{font:800 17px "Noto Sans TC"}#twTalkX{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:16px}
+#twMsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}#twMsgs .empty{margin:auto;color:#fff;opacity:.85;font-size:14px}#twMsgs .sysm{align-self:center;margin:2px 0;padding:3px 10px;border-radius:10px;background:rgba(0,0,0,.18);color:#fff;font-size:12px}#twTalkF .in button:disabled,#twTalkF .in input:disabled{opacity:.5}
+#twMsgs .msg{display:flex;align-items:flex-end;gap:5px;max-width:85%}#twMsgs .me{align-self:flex-end;flex-direction:row-reverse}#twMsgs .them{align-self:flex-start}
+#twMsgs .msg span{padding:8px 11px;border-radius:16px;font-size:15px;line-height:1.35;color:#1b1b22;background:#fff;word-break:break-word}#twMsgs .me span{background:#8de055}#twMsgs time{font-size:10px;color:#24364f;opacity:.8}
+#twTalkF .in{display:flex;gap:6px;padding:8px;background:#fff}#twTalkF .in input{flex:1;min-width:0;font:600 16px "Noto Sans TC";min-height:40px;padding:0 12px;border-radius:20px;border:1px solid #ccd;background:#f3f4f7;color:#111}
+#twTalkF .in button{min-height:40px;padding:0 14px;border-radius:20px;border:0;background:#06c755;color:#fff;font:800 15px "Noto Sans TC"}
+#twList li.can{cursor:pointer}#twList em{font-style:normal;background:#ff4d4f;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:6px}
+#twShoutI{font:700 16px "Noto Sans TC";min-height:42px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;min-width:240px}body.twui #touch{display:none!important}body.chatup #twShout{position:fixed;top:30%;bottom:auto;z-index:50;width:min(340px,88vw)}
 #twSay{font:700 16px "Noto Sans TC";min-height:42px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;min-width:240px}
-#twLog{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));margin:0;padding:8px 10px;list-style:none;max-width:46%;background:rgba(18,16,24,.6);border-radius:10px;color:#fff;font-size:13px}#twLog.hide{display:none}#twLog li{padding:1px 0}#twLog b{color:var(--gold)}#twLog .sys{opacity:.75;font-style:italic}
+#twLog{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));margin:0;padding:8px 10px;list-style:none;max-width:46%;max-height:48%;overflow:hidden;background:rgba(18,16,24,.6);border-radius:10px;color:#fff;font-size:13px}#twLog.hide{display:none}#twLog li{padding:1px 0}#twLog b{color:var(--gold)}#twLog .sys{opacity:.75;font-style:italic}
 html.rot #twLog{top:12px;left:12px}
 #townUI .tw-hint{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));margin:0 auto;width:max-content;max-width:90%;text-align:center;background:rgba(18,16,24,.6);color:#fff;border-radius:10px;padding:6px 12px;font-size:13px}
 body.intown #fsBtn{display:none!important}body.intown #touch .sup{display:none}body.intown #touch{z-index:7}
@@ -312,8 +322,9 @@ body.intown #fsBtn{display:none!important}body.intown #touch .sup{display:none}b
 <button type="submit">Log in</button><p id="loginM" role="status"></p></form></div>
 <div id="townUI" class="hide"><div class="tw-on"><div class="tw-h"><b id="twMe"></b><button id="twOut" type="button">Log out</button></div><b class="tw-t">Online · <span id="twN">1</span></b><ul id="twList"></ul><p id="twStat"></p></div>
 <ul id="twLog" class="hide"></ul>
-<div id="twMenu" class="twBox hide" role="dialog" aria-label="Player menu"><b id="twMenuN"></b><button type="button" data-a="talk">Talk</button><button type="button" data-a="fight">Fight</button><button type="button" id="twMenuX" class="x">Close <kbd>K</kbd></button></div>
-<form id="twTalkF" class="twBox hide" autocomplete="off"><b id="twTalkN"></b><input id="twSay" maxlength="60" placeholder="Say something…" enterkeyhint="send"><div class="row"><button type="submit">Send</button><button type="button" id="twTalkX" class="x">Close</button></div></form>
+<div id="twMenu" class="twBox hide" role="dialog" aria-label="Player menu"><b id="twMenuN"></b><button type="button" data-a="talk">Talk</button><button type="button" data-a="chat">Chat</button><button type="button" data-a="fight">Fight</button><button type="button" id="twMenuX" class="x">Close <kbd>K</kbd></button></div>
+<form id="twShout" class="twBox hide" autocomplete="off"><b>Say something</b><input id="twShoutI" maxlength="60" placeholder="Everyone nearby will see it" enterkeyhint="send"><div class="row"><button type="submit">Send</button><button type="button" id="twShoutX" class="x">Close</button></div></form>
+<form id="twTalkF" class="hide" autocomplete="off"><header><b id="twTalkN"></b><button type="button" id="twTalkX" aria-label="Close chat">✕</button></header><div id="twMsgs"></div><div class="in"><input id="twSay" maxlength="120" placeholder="Message" enterkeyhint="send"><button type="submit">Send</button></div></form>
 <div id="twInv" class="twBox hide" role="dialog" aria-label="Challenge"><b id="twInvN"></b><div class="row"><button type="button" id="twYes2">Fight <kbd>P</kbd></button><button type="button" id="twNo2" class="x">No thanks <kbd>K</kbd></button></div></div>
 <div id="twAsk" class="hide" role="dialog" aria-label="Enter the gym?"><b>Enter the GYM?</b><div><button id="twYes" type="button">Enter <kbd>P</kbd></button><button id="twNo" type="button">Not now <kbd>K</kbd></button></div></div></div>
 <div id="help" class="menu hide" role="dialog" aria-label="How to play"><div class="helpbox">
@@ -2127,7 +2138,7 @@ async function netBoot(){
 /* ---------- camera + loop ---------- */
 const camPos=new THREE.Vector3(0,2,9),camLook=new THREE.Vector3(0,1.1,0);
 const ROT={on:false};
-function layoutRot(){const on=matchMedia('(pointer:coarse)').matches&&innerHeight>innerWidth;ROT.on=on;document.documentElement.classList.toggle('rot',on);
+function layoutRot(){const on=matchMedia('(pointer:coarse)').matches&&innerHeight>innerWidth&&!ROT.noRot;ROT.on=on;document.documentElement.classList.toggle('rot',on);
   // a Home Screen app on an upright phone: use the whole screen (innerHeight can come up short there)
   const full=on&&standaloneApp()&&screen.height>innerHeight&&screen.height-innerHeight<120,h=full?screen.height:innerHeight,w=full?screen.width:innerWidth;
   const st=document.documentElement.style;st.setProperty('--lw',w+'px');st.setProperty('--lh',h+'px');ROT.w=w;ROT.h=h}
@@ -2333,9 +2344,9 @@ function onTownPeers(list){const seen=new Set();
     o.tx=clamp(+p.x,-28,28);o.tz=clamp(+p.z,-28,28);o.r=+p.r||0;o.g=!!p.g;townSocial(o,p)}
   for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id)}
   townList()}
-function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym]].concat([...TOWN.others.values()].map(o=>[o.n,o.g]));
+function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym]].concat([...TOWN.others.values()].map(o=>[o.n,o.g,o]));
   $('#twN').textContent=rows.length;const ul=$('#twList');ul.textContent='';
-  for(const[n,g]of rows){const li=document.createElement('li');li.textContent=n;if(g){const s=document.createElement('span');s.textContent=' · in the gym';li.appendChild(s)}ul.appendChild(li)}}
+  for(const[n,g,o]of rows){const li=document.createElement('li');li.textContent=n;const c=o&&o.u&&TOWN.chats[o.u];if(c&&c.unread){const q=document.createElement('em');q.textContent=c.unread;li.appendChild(q)}if(o&&o.u){li.className='can';li.onclick=()=>{if(G.mode==='town'){townClose();townChat(o)}}}if(g){const s=document.createElement('span');s.textContent=' · in the gym';li.appendChild(s)}ul.appendChild(li)}}
 function townSend(force){if(!TOWN.net||!TOWN.me)return;const m=TOWN.me.position,p={x:+m.x.toFixed(2),z:+m.z.toFixed(2),r:+TOWN.me.rotation.y.toFixed(2),n:TOWN.name,g:TOWN.inGym?1:0,u:TOWN.uid,...TOWN.ex};
   const k=JSON.stringify(p),now=performance.now();if(!force&&(k===TOWN.sent||now-TOWN.sentT<120)&&now-TOWN.sentT<2000)return;TOWN.sent=k;TOWN.sentT=now;TOWN.net.set(p)}
 function enterTown(at){buildTown();if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name){if(TOWN.me)tScene.remove(TOWN.me);TOWN.me=makeChibi(TOWN.name);TOWN.me.userData.nm=TOWN.name;const a=rnd01()*Math.PI*2,r=3+rnd01()*1.8;TOWN.me.position.set(Math.sin(a)*r,0,5+Math.cos(a)*r)}
@@ -2351,6 +2362,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   let dx=0,dz=0;const K=c=>keys.has(c);
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
   const yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;
+  document.body.classList.toggle('twui',!!TOWN.ui&&TOWN.ui.k!=='menu');
   if(TOWN.ui){TOWN.navX=dx;TOWN.navZ=dz;dx=dz=0}
   if(dx||dz)TOWN.tgt=null;
   if(TOWN.hold)TOWN.tgt=townPick(TOWN.hold.x,TOWN.hold.y)||TOWN.tgt;
@@ -2378,6 +2390,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     {const mx=av.position.x-me.position.x,mz=av.position.z-me.position.z,md=Math.hypot(mx,mz);if(md<PR&&!o.g){const u=md>.01?1/md:0;av.position.x=me.position.x+(u?mx*u:1)*PR;av.position.z=me.position.z+(u?mz*u:0)*PR}}   // never draw two players inside each other, whatever the lag
     let dr=o.r-av.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));av.rotation.y+=dr*Math.min(1,dt*10);animChibi(av,d>.05,dt)}
   {const now=performance.now();for(const av of[me,...[...TOWN.others.values()].map(o=>o.av)]){const u=av.userData;if(u.bub&&now-u.bubT>6000){av.remove(u.bub);u.bub=null}}
+    for(const[u,c]of Object.entries(TOWN.chats))if(c.pending&&now-c.pending>30000){c.pending=0;chatSys(u,c.n,'No answer from '+c.n+'.')}
     if(TOWN.inv&&now-TOWN.inv.t>20000){townSay('No answer from '+TOWN.inv.n+'.',1);TOWN.inv=null;delete TOWN.ex.ch;townSend(true)}}
   townSend();
   const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=narrow?44:38;tCam.updateProjectionMatrix();
@@ -2407,44 +2420,73 @@ $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const n=$('#
 TOWN.uid=Math.random().toString(36).slice(2,10);TOWN.ex={};TOWN.seq=0;
 function townNear(){const me=TOWN.me.position;let best=null,bd=2.1;for(const o of TOWN.others.values()){if(o.g||!o.u)continue;const d=Math.hypot(o.av.position.x-me.x,o.av.position.z-me.z);if(d<bd){bd=d;best=o}}return best}
 function townBox(id,on){show(id,on)}
-function townClose(){TOWN.ui=null;['#twMenu','#twTalkF','#twInv'].forEach(s=>show(s,0));if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();TOWN.pY=TOWN.pN=true}
+function townClose(){if(ROT.noRot)chatUpright(false);TOWN.ui=null;['#twMenu','#twTalkF','#twInv','#twShout'].forEach(s=>show(s,0));if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();TOWN.pY=TOWN.pN=true}
 function townMenu(o){TOWN.ui={k:'menu',o,sel:0};$('#twMenuN').textContent=o.n;show('#twMenu',1);townMenuSel()}
 function townMenuSel(){const b=[...document.querySelectorAll('#twMenu [data-a]')];b.forEach((x,i)=>x.classList.toggle('on',i===TOWN.ui.sel))}
 function townUIKeys(yesP,noP){const u=TOWN.ui;if(!u)return;
-  if(u.k==='menu'){const nz=TOWN.navZ||0,nx=TOWN.navX||0,v=nz||nx;if(v&&!TOWN.navHeld){u.sel=v>0?1:0;townMenuSel()}TOWN.navHeld=!!v;
-    if(yesP)townPick2(u.sel?'fight':'talk');else if(noP)townClose()}
-  else if(u.k==='inv'){if(yesP)townAccept();else if(noP)townDecline()}
-  else if(u.k==='talk'){if(noP&&document.activeElement!==$('#twSay'))townClose()}}
+  if(u.k==='menu'){const nz=TOWN.navZ||0,nx=TOWN.navX||0,v=nz||nx;if(v&&!TOWN.navHeld){u.sel=clamp(u.sel+(v>0?1:-1),0,2);townMenuSel()}TOWN.navHeld=!!v;
+    if(yesP)townPick2(['talk','chat','fight'][u.sel]);else if(noP)townClose()}
+  else if(u.k==='inv'||u.k==='tinv'){if(yesP)townAccept();else if(noP)townDecline()}
+  else if(u.k==='talk'||u.k==='shout'){if(noP&&document.activeElement!==$('#twSay')&&document.activeElement!==$('#twShoutI'))townClose()}}
 function townPick2(a){const o=TOWN.ui&&TOWN.ui.o;if(!o)return;
-  if(a==='talk'){TOWN.ui={k:'talk',o};show('#twMenu',0);show('#twTalkF',1);$('#twTalkN').textContent='To everyone nearby';const i=$('#twSay');i.value='';setTimeout(()=>i.focus(),30);return}
+  if(a==='chat'){show('#twMenu',0);townChat(o);return}
+  if(a==='talk'){TOWN.ui={k:'shout',o};chatUpright(true);show('#twMenu',0);show('#twShout',1);const i=$('#twShoutI');i.value='';setTimeout(()=>i.focus(),30);return}
   // fight: invite them; when they accept, both go to the gym's online room
   const code=newCode();TOWN.inv={to:o.u,c:code,n:o.n,t:performance.now()};TOWN.ex.ch={to:o.u,c:code,i:++TOWN.seq};townSend(true);townClose();townSay('Challenge sent to '+o.n+'…',1)}
-function townSay(t,sys){if(!t)return;t=String(t).slice(0,60);if(!sys){TOWN.ex.say={t,i:++TOWN.seq};townSend(true);townBubble(TOWN.me,t);townLog(TOWN.name,t)}else townLog('',t)}
-function townLog(n,t){const ul=$('#twLog');const li=document.createElement('li');if(n){const b=document.createElement('b');b.textContent=n+': ';li.appendChild(b)}else li.className='sys';li.appendChild(document.createTextNode(t));ul.appendChild(li);while(ul.children.length>5)ul.removeChild(ul.firstChild);show('#twLog',1);clearTimeout(townLog.t);townLog.t=setTimeout(()=>show('#twLog',0),15000)}
+function townSay(t,sys){if(!t)return;t=String(t).slice(0,60);townLog('',t)}
+/* one-to-one chat, like a messaging app: the last few messages ride along in my presence, each addressed to one player */
+TOWN.chats={};TOWN.out=[];
+function chatOf(u,n){return TOWN.chats[u]||(TOWN.chats[u]={n,msgs:[],unread:0})}
+function chatUpright(on){if(!matchMedia('(pointer:coarse)').matches)return;ROT.noRot=on;document.body.classList.toggle('chatup',on);resize()}   // phones: the chat stands upright like a messaging app
+function townChat(o){TOWN.ui={k:'talk',o};chatUpright(true);const c=chatOf(o.u,o.n);c.n=o.n;c.unread=0;townList();$('#twTalkN').textContent=o.n;show('#twTalkF',1);
+  if(!c.ok&&!c.pending){c.pending=performance.now();c.msgs.push({sys:1,t:'Waiting for '+o.n+' to accept…',at:Date.now()});TOWN.ex.tk={to:o.u,i:++TOWN.seq};townSend(true)}   // the other player has to accept first
+  chatDraw();const i=$('#twSay');i.value='';if(c.ok)setTimeout(()=>i.focus(),30)}
+function chatDraw(){const u=TOWN.ui;if(!u||u.k!=='talk')return;const c=chatOf(u.o.u,u.o.n),box=$('#twMsgs');box.textContent='';
+  if(!c.msgs.length){const e=document.createElement('p');e.className='empty';e.textContent='Say hi to '+c.n+'!';box.appendChild(e)}
+  $('#twSay').disabled=!c.ok;$('#twTalkF .in button').disabled=!c.ok;$('#twSay').placeholder=c.ok?'Message':c.pending?'Waiting…':'Chat closed';
+  for(const m of c.msgs){if(m.sys){const e=document.createElement('p');e.className='sysm';e.textContent=m.t;box.appendChild(e);continue}const d=document.createElement('div');d.className='msg '+(m.me?'me':'them');const b=document.createElement('span');b.textContent=m.t;d.appendChild(b);
+    const tm=document.createElement('time');const t=new Date(m.at);tm.textContent=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');d.appendChild(tm);box.appendChild(d)}
+  box.scrollTop=box.scrollHeight}
+function chatSend(t){const u=TOWN.ui;if(!u||u.k!=='talk'||!t||!chatOf(u.o.u,u.o.n).ok)return;t=String(t).slice(0,120);const i=++TOWN.seq;TOWN.out.push({to:u.o.u,t,i});if(TOWN.out.length>6)TOWN.out.shift();TOWN.ex.say=TOWN.out.slice();townSend(true);
+  chatOf(u.o.u,u.o.n).msgs.push({me:1,t,at:Date.now()});chatDraw()}
+function shoutSend(t){t=String(t||'').trim().slice(0,60);if(!t)return;TOWN.out.push({to:'*',t,i:++TOWN.seq});if(TOWN.out.length>6)TOWN.out.shift();TOWN.ex.say=TOWN.out.slice();townSend(true);townBubble(TOWN.me,t);townLog(TOWN.name,t)}
+function chatGet(o,list){if(!Array.isArray(list))return;if(o.sayI===undefined){o.sayI=list.reduce((a,m)=>Math.max(a,+m.i||0),0);return}   // messages from before we arrived stay unread
+  for(const m of list){if(!m||!(+m.i>o.sayI))continue;o.sayI=+m.i;if(typeof m.t!=='string')continue;if(m.to==='*'){townBubble(o.av,m.t.slice(0,60));townLog(o.n,m.t.slice(0,60));continue}if(m.to!==TOWN.uid)continue;const c=chatOf(o.u,o.n);if(!c.ok)continue;c.n=o.n;c.msgs.push({t:m.t.slice(0,120),at:Date.now()});
+    if(TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u)chatDraw();else{c.unread++;townLog(o.n,m.t.slice(0,60));townList()}}}
+function townLog(n,t){const ul=$('#twLog');const li=document.createElement('li');if(n){const b=document.createElement('b');b.textContent=n+': ';li.appendChild(b)}else li.className='sys';li.appendChild(document.createTextNode(t));ul.appendChild(li);while(ul.children.length>10)ul.removeChild(ul.firstChild);show('#twLog',1)}   // the last 10 lines stay on screen
 function townBubble(av,t){const u=av.userData;if(u.bub){av.remove(u.bub);u.bub.material.map.dispose();u.bub.material.dispose()}
   const c=document.createElement('canvas'),g=c.getContext('2d');g.font='700 34px "Noto Sans TC",sans-serif';const w=Math.min(620,g.measureText(t).width+44);c.width=w;c.height=72;
   g.fillStyle='rgba(255,255,255,.95)';g.beginPath();g.roundRect?g.roundRect(2,2,w-4,58,20):g.rect(2,2,w-4,58);g.fill();g.beginPath();g.moveTo(w/2-10,58);g.lineTo(w/2,70);g.lineTo(w/2+10,58);g.fill();
   g.font='700 34px "Noto Sans TC",sans-serif';g.fillStyle='#1b1b22';g.textAlign='center';g.textBaseline='middle';g.fillText(t,w/2,31,w-30);
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(w/72*.62,.62,1);sp.position.y=2.45;sp.renderOrder=6;av.add(sp);u.bub=sp;u.bubT=performance.now()}
+function chatSys(u,n,t){const c=chatOf(u,n);c.msgs.push({sys:1,t,at:Date.now()});if(TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===u)chatDraw();else townLog('',t)}
 function townSocial(o,p){o.u=typeof p.u==='string'?p.u.slice(0,12):'';
-  if(o.sayI===undefined)o.sayI=p.say&&p.say.i||0;   // whatever they said before we arrived stays unsaid
-  if(p.say&&typeof p.say==='object'&&p.say.i!==o.sayI){o.sayI=p.say.i;if(typeof p.say.t==='string'){townBubble(o.av,p.say.t.slice(0,60));townLog(o.n,p.say.t.slice(0,60))}}
+  const mine=(x,k)=>x&&typeof x==='object'&&x.to===TOWN.uid&&x.i!==o[k]&&(o[k]=x.i,true);
+  if(mine(p.tk,'tkI')&&G.mode==='town'){const c=chatOf(o.u,o.n);if(c.ok){TOWN.ex.ta={to:o.u,i:++TOWN.seq};townSend(true)}
+    else if(!TOWN.ui||TOWN.ui.k==='menu'){townClose();TOWN.ui={k:'tinv',o};$('#twInvN').textContent=o.n+' wants to chat';$('#twYes2').innerHTML='Accept <kbd>P</kbd>';$('#twNo2').innerHTML='Decline <kbd>K</kbd>';show('#twInv',1)}}
+  if(mine(p.ta,'taI')){const c=chatOf(o.u,o.n);if(c.pending){c.pending=0;c.ok=1;chatSys(o.u,o.n,o.n+' joined the chat');const i=$('#twSay');if(TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u)setTimeout(()=>i.focus(),30)}}
+  if(mine(p.td,'tdI')){const c=chatOf(o.u,o.n);if(c.pending){c.pending=0;chatSys(o.u,o.n,o.n+' declined the chat')}}
+  chatGet(o,Array.isArray(p.say)?p.say:[]);
   const ch=p.ch;if(ch&&typeof ch==='object'&&ch.to===TOWN.uid&&ch.i!==o.chI){o.chI=ch.i;
-    if(/^[A-Z0-9]{4}$/.test(ch.c||'')&&G.mode==='town'&&(!TOWN.ui||TOWN.ui.k!=='inv')){TOWN.ui={k:'inv',o,c:ch.c};$('#twInvN').textContent=o.n+' wants to fight you!';show('#twMenu',0);show('#twTalkF',0);show('#twInv',1)}}
+    if(/^[A-Z0-9]{4}$/.test(ch.c||'')&&G.mode==='town'&&(!TOWN.ui||TOWN.ui.k!=='inv')){townClose();TOWN.ui={k:'inv',o,c:ch.c};$('#twInvN').textContent=o.n+' wants to fight you!';$('#twYes2').innerHTML='Fight <kbd>P</kbd>';$('#twNo2').innerHTML='No thanks <kbd>K</kbd>';show('#twMenu',0);show('#twTalkF',0);show('#twInv',1)}}
   else if(!ch)o.chI=null;
   const ac=p.ac;if(ac&&typeof ac==='object'&&ac.to===TOWN.uid&&TOWN.inv&&ac.c===TOWN.inv.c&&o.u===TOWN.inv.to){const code=TOWN.inv.c;TOWN.inv=null;delete TOWN.ex.ch;townSay(o.n+' accepted!',1);townFight('host',code)}
   const dc=p.dc;if(dc&&typeof dc==='object'&&dc.to===TOWN.uid&&TOWN.inv&&dc.c===TOWN.inv.c){TOWN.inv=null;delete TOWN.ex.ch;townSend(true);townSay(o.n+' said no this time.',1)}}
-function townAccept(){const u=TOWN.ui;if(!u||u.k!=='inv')return;TOWN.ex.ac={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();const c=u.c;setTimeout(()=>{delete TOWN.ex.ac},8000);townFight('guest',c)}
-function townDecline(){const u=TOWN.ui;if(!u||u.k!=='inv')return;TOWN.ex.dc={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();setTimeout(()=>{delete TOWN.ex.dc},8000)}
+function townAccept(){const u=TOWN.ui;if(u&&u.k==='tinv'){const c=chatOf(u.o.u,u.o.n);c.ok=1;c.pending=0;TOWN.ex.ta={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();townChat(u.o);return}
+  if(!u||u.k!=='inv')return;TOWN.ex.ac={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();const c=u.c;setTimeout(()=>{delete TOWN.ex.ac},8000);townFight('guest',c)}
+function townDecline(){const u=TOWN.ui;if(u&&u.k==='tinv'){TOWN.ex.td={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();return}
+  if(!u||u.k!=='inv')return;TOWN.ex.dc={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();setTimeout(()=>{delete TOWN.ex.dc},8000)}
 async function townFight(role,code){if(G.mode!=='town')return;enterGym();if(!NET.room){netMsg("Online play isn't available here.");return}
   if(role==='host')await netEnter('host',code);else{netMsg('Joining the fight…');await new Promise(r=>setTimeout(r,2500));if(G.mode==='select'&&!NET.role)await netEnter('guest',code)}
   netUI()}
 $('#twMenu').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&TOWN.ui&&TOWN.ui.k==='menu')townPick2(b.dataset.a)});
 $('#twMenuX').addEventListener('click',townClose);
-$('#twTalkF').addEventListener('submit',e=>{e.preventDefault();const v=$('#twSay').value.trim();if(v)townSay(v);townClose()});
+$('#twTalkF').addEventListener('submit',e=>{e.preventDefault();const i=$('#twSay'),v=i.value.trim();if(v)chatSend(v);i.value='';i.focus()});
 $('#twTalkX').addEventListener('click',townClose);
 $('#twSay').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();townClose()}});
 $('#twYes2').addEventListener('click',townAccept);$('#twNo2').addEventListener('click',townDecline);
+$('#twShout').addEventListener('submit',e=>{e.preventDefault();shoutSend($('#twShoutI').value);townClose()});
+$('#twShoutX').addEventListener('click',townClose);$('#twShoutI').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();townClose()}});
 
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
@@ -2459,7 +2501,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208050932';
+const BUILD='20261208052002';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
