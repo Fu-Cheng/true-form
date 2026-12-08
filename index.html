@@ -2396,8 +2396,8 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     if(TOWN.inv&&now-TOWN.inv.t>20000){townSay('No answer from '+TOWN.inv.n+'.',1);TOWN.inv=null;delete TOWN.ex.ch;townSend(true)}}
   townSend();
   const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=narrow?44:38;tCam.updateProjectionMatrix();
-  const want=TOWN.real?new THREE.Vector3(p.x,narrow?25:28,p.z+(narrow?19:21)):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*6):1);TOWN.camInit=1;tCam.lookAt(p.x,.8,p.z-.5);
-  if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,p.z);TOWN.occ.uC.value.copy(tCam.position)}TOWN.sun.position.set(p.x+12,26,p.z+10);TOWN.sun.target.position.set(p.x,0,p.z);
+  const want=TOWN.real?new THREE.Vector3(p.x,narrow?19:21,p.z+(narrow?14:16)):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*6):1);TOWN.camInit=1;tCam.lookAt(p.x,.8,p.z-.5);
+  if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&l.position.z<p.z+3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,p.z);TOWN.occ.uC.value.copy(tCam.position)}TOWN.sun.position.set(p.x+12,26,p.z+10);TOWN.sun.target.position.set(p.x,0,p.z);
   R.render(tScene,tCam)}
 const tRay=new THREE.Raycaster(),tPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function townPick(x,y){tRay.setFromCamera({x:x/VW()*2-1,y:-(y/VH())*2+1},tCam);const v=new THREE.Vector3();return tRay.ray.intersectPlane(tPl,v)?{x:v.x,z:v.z}:null}
@@ -2556,10 +2556,10 @@ function ribbon(P,w,y,col,out){const h=w/2;for(let i=0;i<P.length-1;i++){const a
     g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0]),3));g.setIndex([0,2,1,0,3,2]);out.push(paint(g,col))}
   if(w>1.5)for(const p of P){const c=new THREE.CircleGeometry(h,10);c.rotateX(-Math.PI/2);c.translate(p[0],y,p[1]);out.push(paint(c,col))}}
 // buildings between the camera and the player are drawn see-through (a dither), so walking behind a tower never hides you
-function occluding(m){const U={uP:{value:new THREE.Vector3()},uC:{value:new THREE.Vector3()}};TOWN.occ=U;
+function occluding(m,single){if(!single)m.side=THREE.DoubleSide;const U=TOWN.occ||(TOWN.occ={uP:{value:new THREE.Vector3()},uC:{value:new THREE.Vector3()}});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
-    sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    sh.fragmentShader='uniform vec3 uP;uniform vec3 uC;varying vec3 vWP;\n'+sh.fragmentShader.replace('void main() {','void main() {\n{vec3 d=uP-uC;float t=clamp(dot(vWP-uC,d)/dot(d,d),0.,1.);float q=length(vWP-(uC+d*t));if(t<.985&&q<4.2&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;if(t<.985&&q<2.6&&mod(floor(gl_FragCoord.x*.5)+floor(gl_FragCoord.y*.5),2.)<1.)discard;}')};
+    sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWP=(modelMatrix*wq).xyz;}');
+    sh.fragmentShader='uniform vec3 uP;uniform vec3 uC;varying vec3 vWP;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(vWP.z>uP.z+1.2&&vWP.z<uC.z+6.&&abs(vWP.x-uP.x)<34.&&vWP.y>.9)discard;\n{vec3 d=uP-uC;float t=clamp(dot(vWP-uC,d)/dot(d,d),0.,1.);float q=length(vWP-(uC+d*t));if(t<.985&&q<4.2&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;if(t<.985&&q<2.6&&mod(floor(gl_FragCoord.x*.5)+floor(gl_FragCoord.y*.5),2.)<1.)discard;}')};
   return m}
 function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bounds;TOWN.bnd=[x0-6,z0-6,x1+6,z1+6];
   tScene.background=new THREE.Color('#9fdcff');tScene.fog=new THREE.Fog('#bfe6ff',70,230);
@@ -2578,7 +2578,7 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
     if(dash.length){const m=new THREE.Mesh(mergeGeos(dash),new THREE.MeshBasicMaterial({vertexColors:true}));tScene.add(m)}}
   // buildings: extruded footprints, coloured by kind
   const PAL=[[['#f3e3c7','#e7d2ae','#f6ead8','#e9dcc8','#f2d9c4','#f0d0c8'],['#c96a50','#8fa6b5','#b98a5e','#7f9c7a','#d08a6a']],[['#cfe0ec','#bcd3e6','#dbe7ef','#c4d6dd'],['#7f98ad','#9aaec0','#6f8aa0']],[['#f3d7b6','#efc9a0'],['#c4683f']],[['#e7b54a','#d9a23a'],['#b5432f']],[['#e8e4dc','#dcd7cc','#efe9df','#d6dbe0'],['#a8a296','#9db0a8','#b8a492']]];
-  const bl=[],gymName='臺北國際會議中心';let gym=null,t101=null;
+  const bl=[],gymName='展覽大樓';let gym=null,t101=null;
   for(const b of D.B){if(b.tp){t101=b;continue}if(b.n===gymName&&!gym){gym=b;continue}
     let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const k=PAL[b.k]||PAL[4],h=Math.max(1.2,b.h<4?b.h:4+(b.h-4)*.5);   // heights squashed a little: a town, not a canyon
@@ -2608,18 +2608,26 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
     for(const[w,h]of[[5.2,4],[4.4,3.6],[3.4,3.2],[2.4,2.6]]){fr(w,w*.95,h,y,'#6db8a6');y+=h}
     tAdd(new THREE.CylinderGeometry(.18,.7,12,8),'#e3ece8',0,y+6,0,{to:T});
     for(const a of[0,1,2,3]){const an=a*Math.PI/2+Math.PI/4,r=6.95,ring=tAdd(new THREE.TorusGeometry(1.5,.28,8,20),'#fff1c8',Math.sin(an)*r,28,Math.cos(an)*r,{to:T,ns:1});ring.rotation.y=an}
-    const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tLabel('TAIPEI 101',{font:'900 64px "Noto Sans TC",sans-serif',w:512,h:110}),depthTest:false}));lab.scale.set(14,3,1);lab.position.set(cx,12,cz);tScene.add(lab)}
+  }
   // trees: along the tree rows and dotted through parks (instanced)
   const pts=[];for(const L of D.T)for(let i=0;i<L.length-1;i++){const a=L[i],b=L[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let s=0;s<d;s+=2.4)pts.push([a[0]+(b[0]-a[0])*s/d,a[1]+(b[1]-a[1])*s/d])}
   for(const g of D.G){if(g.k)continue;const P=g.p,A=Math.abs(polyArea(P));let bx0=1e9,bz0=1e9,bx1=-1e9,bz1=-1e9;for(const p of P){bx0=Math.min(bx0,p[0]);bx1=Math.max(bx1,p[0]);bz0=Math.min(bz0,p[1]);bz1=Math.max(bz1,p[1])}
     const n=Math.min(60,Math.floor(A/45));let got=0;for(let i=0;i<n*3&&got<n&&pts.length<2400;i++){const x=bx0+(bx1-bx0)*rnd(),z=bz0+(bz1-bz0)*rnd();if(inPoly(P,x,z)){pts.push([x,z]);got++}}}
   const ok=pts.filter(([x,z])=>!realBlocked(x,z,.8));
-  {const n=ok.length,tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.26,1.4,6),twm('#8a5a3b'),n),c1=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.15,0),twm('#3f9d4f'),n),c2=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.8,0),twm('#5cbf68'),n),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3();
+  {const n=ok.length,om=c=>occluding(new THREE.MeshToonMaterial({color:c,gradientMap:twGrad}),1),tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.26,1.4,6),om('#8a5a3b'),n),c1=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.15,0),om('#3f9d4f'),n),c2=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.8,0),om('#5cbf68'),n),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3();
     ok.forEach(([x,z],i)=>{const s=.85+rnd()*.5;Q.setFromAxisAngle(new THREE.Vector3(0,1,0),rnd()*6);S.set(s,s,s);M.compose(V.set(x,.7*s,z),Q,S);tr.setMatrixAt(i,M);M.compose(V.set(x,1.9*s,z),Q,S);c1.setMatrixAt(i,M);M.compose(V.set(x,2.7*s,z),Q,S);c2.setMatrixAt(i,M)});
     for(const m of[tr,c1,c2]){m.castShadow=true;tScene.add(m)}}
   // collision grid for the footprints
   RG.polys.forEach((P,i)=>{let a0=1e9,b0=1e9,a1=-1e9,b1=-1e9;for(const p of P){a0=Math.min(a0,p[0]);a1=Math.max(a1,p[0]);b0=Math.min(b0,p[1]);b1=Math.max(b1,p[1])}
     for(let cx=Math.floor((a0-1)/RG.cell);cx<=Math.floor((a1+1)/RG.cell);cx++)for(let cz=Math.floor((b0-1)/RG.cell);cz<=Math.floor((b1+1)/RG.cell);cz++){const k=cx+','+cz;(RG.m.get(k)||RG.m.set(k,[]).get(k)).push(i)}});
+  // landmark and street names (Chinese name, English below when OpenStreetMap has one); only the ones near you show
+  TOWN.labs=[];for(const l of D.L||[]){const c=document.createElement('canvas'),road=l.k==='r',park=l.k==='p';c.width=640;c.height=l.en?150:96;const g=c.getContext('2d');
+    g.font=(road?'800 50px':'900 56px')+' "Noto Sans TC",sans-serif';const w1=g.measureText(l.n).width;g.font='700 30px "Noto Sans TC",sans-serif';const w2=l.en?g.measureText(l.en).width:0;const W=Math.min(620,Math.max(w1,w2)+44);
+    g.fillStyle=road?'rgba(60,66,80,.85)':park?'rgba(46,125,70,.88)':'rgba(34,32,42,.82)';const H=c.height-10,x0=(640-W)/2;g.beginPath();g.roundRect?g.roundRect(x0,5,W,H,24):g.rect(x0,5,W,H);g.fill();
+    g.textAlign='center';g.textBaseline='middle';g.fillStyle=l.k==='b'?'#ffe08a':'#fff';g.font=(road?'800 50px':'900 56px')+' "Noto Sans TC",sans-serif';g.fillText(l.n,320,l.en?52:50,600);
+    if(l.en){g.fillStyle='rgba(255,255,255,.85)';g.font='700 30px "Noto Sans TC",sans-serif';g.fillText(l.en,320,112,600)}
+    const t=new THREE.CanvasTexture(c);t.anisotropy=4;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true,sizeAttenuation:false}));const k=(road?.00062:park?.00066:.00078);sp.scale.set(640*k,c.height*k,1);
+    sp.position.set(l.x,road?.8:park?1.6:Math.min(5,Math.max(1.2,l.y<4?l.y:4+(l.y-4)*.5))+1.4,l.z);sp.renderOrder=4;tScene.add(sp);TOWN.labs.push(sp)}
   if(!TOWN.door){TOWN.door={x:0,z:40,nx:0,nz:1};TOWN.spawn={x:0,z:45,r0:1,r1:4}}
   // the OpenStreetMap credit the licence asks for
   const cr=document.createElement('div');cr.id='twCredit';cr.textContent='Map data © OpenStreetMap contributors';$('#townUI').appendChild(cr)}
@@ -2636,7 +2644,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208065943';
+const BUILD='20261208071601';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
