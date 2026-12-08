@@ -2324,8 +2324,8 @@ function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym]].concat([...TOWN
   for(const[n,g]of rows){const li=document.createElement('li');li.textContent=n;if(g){const s=document.createElement('span');s.textContent=' · in the gym';li.appendChild(s)}ul.appendChild(li)}}
 function townSend(force){if(!TOWN.net||!TOWN.me)return;const m=TOWN.me.position,p={x:+m.x.toFixed(2),z:+m.z.toFixed(2),r:+TOWN.me.rotation.y.toFixed(2),n:TOWN.name,g:TOWN.inGym?1:0};
   const k=JSON.stringify(p),now=performance.now();if(!force&&(k===TOWN.sent||now-TOWN.sentT<120)&&now-TOWN.sentT<2000)return;TOWN.sent=k;TOWN.sentT=now;TOWN.net.set(p)}
-function enterTown(at){buildTown();if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name){if(TOWN.me)tScene.remove(TOWN.me);TOWN.me=makeChibi(TOWN.name);TOWN.me.userData.nm=TOWN.name;TOWN.me.position.set(0,0,9)}
-  if(at==='gym'){TOWN.me.position.set(TOWN.door.x,0,TOWN.door.z+2.2);TOWN.me.rotation.y=0}
+function enterTown(at){buildTown();if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name){if(TOWN.me)tScene.remove(TOWN.me);TOWN.me=makeChibi(TOWN.name);TOWN.me.userData.nm=TOWN.name;const a=rnd01()*Math.PI*2,r=3+rnd01()*1.8;TOWN.me.position.set(Math.sin(a)*r,0,5+Math.cos(a)*r)}
+  if(at==='gym'){TOWN.me.position.set(TOWN.door.x+(rnd01()-.5)*2.4,0,TOWN.door.z+2.2+rnd01()*.8);TOWN.me.rotation.y=0}
   TOWN.on=true;TOWN.inGym=false;TOWN.tgt=null;G.mode='town';G.paused=false;keys.clear();
   ['#select','#viewUI','#pauseUI','#endUI','#hud','#toTown'].forEach(s=>{const e=$(s);if(e)show(s,0)});show('#townUI',1);$('#twMe').textContent=TOWN.name;
   document.body.classList.add('intown');show('#touch',matchMedia('(pointer:coarse)').matches);TOWN.askOff=true;TOWN.pY=TOWN.pN=true;music('select');townNetStart();townList();townSend(true)}
@@ -2344,6 +2344,11 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   if(moving){dx/=L;dz/=L;const sp=5.2*dt,nx=me.position.x+dx*sp,nz=me.position.z+dz*sp;
     if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}else if(!tBlocked(nx,me.position.z,.35))me.position.x=nx;else if(!tBlocked(me.position.x,nz,.35))me.position.z=nz;else TOWN.tgt=null;
     const want=Math.atan2(dx,dz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14)}
+  // players push each other: whoever walks into someone keeps going, the one being walked into slides away
+  for(const o of TOWN.others.values()){if(o.g||!o.av.visible)continue;const a=o.av.position;let ex=me.position.x-a.x,ez=me.position.z-a.z,d=Math.hypot(ex,ez);if(d>=.9)continue;
+    if(d<.01){ex=Math.sin(nameHash(TOWN.name));ez=Math.cos(nameHash(TOWN.name));d=.01}
+    if(moving&&(dx*-ex+dz*-ez)/d>.3)continue;   // I am the one pushing
+    const k=(.9-d)*Math.min(1,dt*12),nx=me.position.x+ex/d*k,nz=me.position.z+ez/d*k;if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}}
   animChibi(me,moving,dt);
   // the gym door
   const D=TOWN.door,atDoor=Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
@@ -2390,7 +2395,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208045037';
+const BUILD='20261208045545';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
