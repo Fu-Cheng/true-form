@@ -335,6 +335,7 @@ body.intown #fsBtn{display:none!important}body.intown #touch .sup{display:none}b
 <script src="three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/peerjs.min.js"></script>
+<script src="vendor/mqtt.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -2295,8 +2296,21 @@ function townP2P(){const HUB='true-form-town-v1-hub';let rx=0,away=false,peer=nu
   document.addEventListener('visibilitychange',()=>{if(document.hidden){if(isHub){away=true;clearTimeout(wait);wait=null;reset()}}else if(away){away=false;retry()}});
   tryHub();
   return{set:p=>{mine=p;dirty=true},on:h=>hs.push(h)}}
+/* outside claude.ai: a public MQTT broker carries everyone's position (no host needed; topic per player, empty message = left) */
+function townMQTT(){const id=Math.random().toString(36).slice(2,10),T='true-form/town-v1/',hs=[],peers=new Map();let mine=null,dirty=false;
+  const emit=()=>{const now=Date.now();for(const[k,v]of peers)if(now-v.t>7000)peers.delete(k);const l=[...peers].map(([k,v])=>({peer:k,presence:v.p}));hs.forEach(h=>h(l))};
+  twStat('Connecting…');
+  const c=mqtt.connect(window.TOWN_MQTT||'wss://broker.emqx.io:8084/mqtt',{clientId:'tf_'+id,clean:true,keepalive:20,reconnectPeriod:2500,connectTimeout:8000,will:{topic:T+id,payload:'',qos:0,retain:false}});
+  c.on('connect',()=>{twStat('Connected to the town');c.subscribe(T+'+');dirty=true});
+  c.on('reconnect',()=>twStat('Reconnecting…'));c.on('offline',()=>twStat('Offline, retrying…'));c.on('error',e=>twStat('Offline ('+(e&&e.message||'error').slice(0,40)+')'));
+  c.on('message',(t,m)=>{const k=t.slice(T.length);if(k===id||!/^[a-z0-9]{1,12}$/.test(k))return;
+    if(!m||!m.length||m.length>400){peers.delete(k);emit();return}try{const p=JSON.parse(m.toString());if(p&&typeof p==='object')peers.set(k,{p,t:Date.now()})}catch(e){}emit()});
+  const pub=()=>{if(c.connected)c.publish(T+id,mine?JSON.stringify(mine):'')};
+  setInterval(()=>{if(dirty){dirty=false;pub()}},150);setInterval(()=>{dirty=true;emit()},2000);
+  addEventListener('pagehide',()=>{mine=null;pub()});
+  return{set:p=>{mine=p;dirty=true;if(!p)pub()},on:h=>hs.push(h)}}
 function townNetStart(n){if(TOWN.net)return;if(ART&&!NET.room){if((n|0)<30)setTimeout(()=>townNetStart((n|0)+1),1000);return}
-  if(ART&&NET.room&&!NET.p2p)TOWN.net=townART(NET.room);else if(!ART&&window.Peer)TOWN.net=townP2P();
+  if(ART&&NET.room&&!NET.p2p)TOWN.net=townART(NET.room);else if(!ART&&window.mqtt)TOWN.net=townMQTT();else if(!ART&&window.Peer)TOWN.net=townP2P();
   if(TOWN.net)TOWN.net.on(onTownPeers);else twStat(ART?'Waiting for the live room…':'Offline')}
 function onTownPeers(list){const seen=new Set();
   for(const{peer,presence:p}of list){if(!p||typeof p!=='object'||!Number.isFinite(+p.x)||!Number.isFinite(+p.z))continue;
@@ -2376,7 +2390,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208044614';
+const BUILD='20261208045037';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
