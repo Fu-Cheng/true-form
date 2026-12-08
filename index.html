@@ -2012,7 +2012,7 @@ function netStats(dt){
   NET.fps=Math.round(NET.fpsN/sec);NET.fpsN=0;NET.rate=Math.round(NET.upd/sec);NET.upd=0;
   if(!NET.live){el.classList.add('hide');return}
   el.classList.remove('hide');
-  el.textContent='Ping '+Math.round(NET.rtt)+' ms · Updates '+NET.rate+'/s · '+NET.fps+' fps · Rollback '+NET.rb+' frames'+(NET.fixes?' · Fixes '+NET.fixes:'');
+  el.textContent='Ping '+Math.round(NET.rtt)+' ms · Updates '+NET.rate+'/s · '+NET.fps+' fps · Rollback '+NET.rb+' frames'+(NET.fixes?' · Fixes '+NET.fixes:'')+(NET.base&&NET.base.direct?(NET.base.direct()?' · Direct':' · Relay'):'');
 }
 function startNet(mi,fxv){
   Object.assign(NET,{mi,seenMi:mi,live:true,N:0,me:NET.role==='host'?0:1,loc:[],rem:[],used:[],hist:[],rKnown:-1,rLast:0,rN:0,rAdv:0,rollTo:Infinity,played:new Set(),rb:0,rbMax:0,fixes:0,stall:0,chk:null,chkF:-1,peerWasLive:false});
@@ -2491,8 +2491,8 @@ function mqttRoom(){return{join:(name,role)=>new Promise((ok,no)=>{
   c.on('connect',()=>{c.subscribe(T+'+');dirty=true;if(!opened){opened=true;ok(room)}});
   setTimeout(()=>{if(!opened){opened=true;try{c.end(true)}catch(e){}no('timeout')}},9000);
   const iceDone=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
-  const mkPC=()=>{try{pc&&pc.close()}catch(e){}pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});return pc};
-  const useDC=ch=>{ch.onopen=()=>{dc=ch;dirty=true};ch.onclose=()=>{if(dc===ch)dc=null};ch.onmessage=e=>{try{got(JSON.parse(e.data))}catch(x){}}};
+  const mkPC=()=>{try{pc&&pc.close()}catch(e){}const dflt=window.peerjs&&peerjs.util&&peerjs.util.defaultConfig;pc=new RTCPeerConnection(dflt&&dflt.iceServers?{iceServers:dflt.iceServers}:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});return pc};
+  const useDC=ch=>{ch.onopen=()=>{dc=ch;dirty=true};if(ch.readyState==='open'){dc=ch;dirty=true}ch.onclose=()=>{if(dc===ch)dc=null};ch.onmessage=e=>{try{got(JSON.parse(e.data))}catch(x){}}};
   async function link(){if(dead||!window.RTCPeerConnection)return;try{const p=mkPC();useDC(p.createDataChannel('tf',{ordered:false,maxRetransmits:0}));
     await p.setLocalDescription(await p.createOffer());await iceDone(p);if(!dead)c.publish(T+'sig-'+them,JSON.stringify({sdp:p.localDescription}))}catch(e){}}
   async function onSig(d){if(dead||!d||!d.sdp||!window.RTCPeerConnection)return;try{
@@ -2545,7 +2545,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208053758';
+const BUILD='20261208054245';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
