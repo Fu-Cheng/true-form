@@ -1286,7 +1286,7 @@ const ringTex=canvasTex(128,128,x=>{const g=x.createRadialGradient(64,64,30,64,6
 
 /* throws: 0 = body slam in front, 1 = judo-style toss forward (flips over), 2 = back suplex (over the head, lands behind) */
 const THROWS=[
- [[10,.5,0,0],[24,.42,.42,.35],[30,.6,.45,1],[34,.92,0,1.5]],
+ [[10,.62,0,0],[24,.56,.42,.35],[30,.74,.45,1],[34,1.05,0,1.5]],
  [[10,.45,0,0],[18,.34,.22,-.55],[24,.5,.95,-2.3],[30,1.05,.72,-3.9],[34,1.45,0,-4.78]],
  [[10,.42,0,0],[18,.3,.34,.4],[25,0,1.2,1.6],[30,-.55,.72,2.6],[34,-.82,0,3.1]]];
 function throwAt(k,t){const P=THROWS[k||0];if(t<=P[0][0])return P[0].slice(1);
@@ -1400,7 +1400,7 @@ class Fighter{
     if(this.sk===3){const d=(o.x-this.x)*this.face,want=Math.max(.95,(this.hw+o.hw)*1.5); // hop back off the body in one small jump instead of gliding over it
       if(this.sl===0){const need=want-d;if(need>.05&&this.y<=0){this.vy=.12;this.y=.001;this.vx=-this.face*Math.min(.09,need/(.24/GRAV))}else this.vx=0}else if(this.y<=0)this.vx=0}
     if(this.sk===3&&++this.sl>=26){this.state='idle';if(o.state==='down'&&o.stun>900)o.stun=RISE+6}
-    if(this.sk===2){this.vx*=.92;if(t>SU_WIND+34)this.state='idle'}
+    if(this.sk===2){this.vx*=.92;{const d=(o.x-this.x)*this.face;if(d>0&&d<Math.max(.95,(this.hw+o.hw)*1.5)&&Math.abs(o.y-this.y)<Math.min(this.hh,o.hh)*.75)this.vx=0} if(t>SU_WIND+34)this.state='idle'}
     if(this.state!=='super'&&o.stun>900){o.stun=o.state==='down'?RISE+6:12}
     this.phys()}
   // one connected super: a list of MMA-style pieces (rush in, knee, throws, ground-and-pound, leaping drops), every hit in slow motion
@@ -1413,7 +1413,7 @@ class Fighter{
       if(tt<=10){const q=throwAt(kk,10);o.x+=(this.x+F*q[0]-o.x)*.3;o.y=0}else{const q=throwAt(kk,tt);o.x=clamp(this.x+F*q[0],-ARENA,ARENA);o.y=q[1]}
       if(sl===34){const q=throwAt(kk,34);o.x=clamp(this.x+F*q[0],-ARENA,ARENA);o.y=0;o.state='down';o.stun=999;o.vy=0;o.vx=0;o.fr=kk===2?3.1:1.5;o.frT=kk===2?4.64:1.5;o.fv=0;o.thud=1;
         hit(1);G.shake=.4;if(kk===2)this.face=-F}}
-    else if(ty==='gnp'){this.vx=0;this.x+=((o.x-F*.12)-this.x)*.4;if(sl===5)hit(0,'low')}
+    else if(ty==='gnp'){this.vx=0;this.x+=((o.x-F*.55)-this.x)*.4;if(sl===5)hit(0,'low')}
     else if(ty==='drop'){if(sl===1){this.vy=.17;this.y=.001}this.vx=((o.x-F*.1)-this.x)*.08;if(this.y<=0&&sl>4&&!this.dl){this.dl=1;hit(1,'low');this.vx=0}}
     if(sl>=S[2]){this.sq++;this.sl=0;this.dl=0;if(this.sq>=L.length){this.sk=3;this.sl=0;this.vx=0}}}
   startThrow(o,k){this.state='throw';this.tk=k;this.at=0;this.inv=0;this.vx=0;this.bq=0;o.state='thrown';o.atk=null;o.vx=0;o.vy=0;o.stun=0;o.guard=0;SFX.block()}
@@ -2545,7 +2545,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208064558';
+const BUILD='20261208065040';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
