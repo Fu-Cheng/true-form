@@ -585,7 +585,7 @@ const SAMPLE_SPECS=[
  {name:'Brawler',species:'Human',kind:'human',build:'normal',height:'normal',head:'oval',ears:'human',snout:'none',hair:'short',tail:'none',top:'jacket',bottom:'pants',glasses:false,beard:false,
   colors:{skin:'#e0a985',hair:'#2a1a14',eye:'#2b211c',top:'#c8442e',bottom:'#2f3d5c',shoes:'#1d1f26',belly:'#e0a985',accent:'#ffb347'},stats:{pow:7,spd:6,def:6,sp:5},style:'pow'},
  null,
- {name:'Cheng',species:'Human',kind:'human',build:'normal',height:'normal',head:'oval',ears:'human',snout:'none',hair:'short',tail:'none',top:'jacket',bottom:'pants',glasses:false,beard:false,
+ {name:'Cheng',glb:'models/cheng.json',species:'Human',kind:'human',build:'normal',height:'normal',head:'oval',ears:'human',snout:'none',hair:'short',tail:'none',top:'jacket',bottom:'pants',glasses:false,beard:false,
   colors:{skin:'#e4b694',hair:'#141214',eye:'#211a16',top:'#c8d2c3',inner:'#161b28',bottom:'#2b2e38',shoes:'#232323',belly:'#e4b694',accent:'#ffc83a'},stats:{pow:6,spd:6,def:6,sp:6},style:'pow'},
  {name:'Bubbles',glb:'models/bubbles.json',species:'White tabby cat',kind:'animal',build:'slim',height:'normal',head:'round',ears:'pointy',snout:'short',hair:'short',tail:'thin',top:'none',bottom:'none',glasses:false,beard:false,neckwear:'scarf',
   colors:{skin:'#efebe5',hair:'#8b8178',ear:'#9a9087',tail:'#8b8178',eye:'#8fa9b8',top:'#efebe5',bottom:'#efebe5',shoes:'#f4f0ea',belly:'#f7f4ef',accent:'#ff6b6b',neck:'#b3262e',neck2:'#1f5a35'},stats:{pow:5,spd:6,def:6,sp:7},style:'sp'},
@@ -2545,7 +2545,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208054245';
+const BUILD='20261208064558';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
