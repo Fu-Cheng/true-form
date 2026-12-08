@@ -252,6 +252,7 @@ body.viewing #fsBtn{display:none!important}
 .lbox input{font:700 18px "Noto Sans TC";min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--ink)}
 .lbox button{min-width:0}#loginM{margin:0;min-height:1.2em;text-align:center;color:#ff8a80;font-size:14px}
 #townUI{position:fixed;inset:0;pointer-events:none;z-index:6}
+body:not(.intown) #twTime,body:not(.intown) #twWx,body:not(.intown) #twBike,body:not(.intown) #twCredit{display:none!important}
 #twTime{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 26px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}html.rot #twTime{top:38px;left:12px}body.twui #twTime{display:none}#twWx{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 118px);top:calc(max(12px,env(safe-area-inset-top)) + 26px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}html.rot #twWx{top:38px;left:130px}body.twui #twWx{display:none}
 #twBike{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 210px);width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(18,16,24,.6);color:#fff;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;line-height:1;cursor:pointer;touch-action:none}#twBike small{font-size:10px;opacity:.7;margin-top:2px}html.rot #twBike{right:16px;bottom:142px;width:50px;height:50px;font-size:22px}@media (max-height:500px){#twBike{bottom:calc(env(safe-area-inset-bottom) + 142px);width:50px;height:50px;font-size:22px}}body.riding #twBike{background:rgba(255,210,63,.85);border-color:#fff}body.twui #twBike{display:none}
 #townUI .tw-on{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));pointer-events:auto;background:rgba(18,16,24,.72);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;min-width:150px;max-width:220px;color:#fff;font-size:14px}
@@ -2557,6 +2558,7 @@ $('#twShoutX').addEventListener('click',townClose);$('#twShoutI').addEventListen
 /* ---------- the real town: streets and buildings around Taipei 101 from OpenStreetMap (map/xinyi.json, built by tools/osm2town.py; 1 unit = 4 m) ---------- */
 TOWN.mapP=fetch('map/xinyi.json').then(r=>r.ok?r.json():null).then(d=>{TOWN.map=d}).catch(()=>{});
 /* building modules: 3D landmark models (models/buildings/, listed in its index.json with x, z, rot in town units) replace their OSM footprints; map/buildings.json says which ids are in use. A model that fails to load leaves the plain footprint */
+setInterval(()=>document.body.classList.toggle('intown',G.mode==='town'),200);   // town-only buttons hide in the gym and fights
 TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(d&&d.props&&d.props.bike&&gltf)await new Promise(ok=>gltf.load(d.props.bike,g=>{TOWN.bikeG=g.scene;ok()},undefined,()=>ok()));if(!d||!d.use||!d.use.length||!gltf)return;const alt=new URLSearchParams(location.search).get('b101');if(alt)d.use=d.use.map(u=>u==='taipei101'?'taipei101-'+alt:u);const dir=d.dir||'models/buildings/',ix=await (await fetch(dir+'index.json')).json();
   await Promise.all(ix.buildings.filter(m=>d.use.includes(m.id)).map(m=>new Promise(ok=>gltf.load(dir+m.file,g=>{m.scene=g.scene;TOWN.mods.push(m);ok()},undefined,()=>{console.warn('building model failed',m.file);ok()}))))}).catch(e=>console.warn('building list',e.message));
 TOWN.RIDE=12;TOWN.mapP=Promise.all([TOWN.mapP,TOWN.modP]);
@@ -2727,7 +2729,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208082958';
+const BUILD='20261208083443';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
