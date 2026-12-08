@@ -2573,7 +2573,7 @@ function unloadChunk(C){tScene.remove(C.G);C.G.traverse(o=>{if(o.geometry)o.geom
   removePolys(C.polys);const F=new Set(C.fades);TOWN.fadeL=TOWN.fadeL.filter(f=>!F.has(f));const L=new Set(C.labs);TOWN.labs=TOWN.labs.filter(l=>!L.has(l))}
 /* building modules: 3D landmark models (models/buildings/, listed in its index.json with x, z, rot in town units) replace their OSM footprints; map/buildings.json says which ids are in use. A model that fails to load leaves the plain footprint */
 setInterval(()=>document.body.classList.toggle('intown',G.mode==='town'),200);   // town-only buttons hide in the gym and fights
-TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(d&&d.props&&d.props.bike&&gltf)await new Promise(ok=>gltf.load(d.props.bike,g=>{TOWN.bikeG=g.scene;ok()},undefined,()=>ok()));if(!d||!d.use||!d.use.length||!gltf)return;const alt=new URLSearchParams(location.search).get('b101');if(alt)d.use=d.use.map(u=>u==='taipei101'?'taipei101-'+alt:u);const dir=d.dir||'models/buildings/',ix=await (await fetch(dir+'index.json')).json();
+TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(d&&d.props&&d.props.bike&&gltf)await new Promise(ok=>gltf.load(d.props.bike,g=>{TOWN.bikeG=g.scene;ok()},undefined,()=>ok()));if(d&&d.props&&d.props.gymSign&&gltf)await new Promise(ok=>gltf.load(d.props.gymSign,g=>{TOWN.gymSignG=g.scene;ok()},undefined,()=>ok()));if(!d||!d.use||!d.use.length||!gltf)return;const alt=new URLSearchParams(location.search).get('b101');if(alt)d.use=d.use.map(u=>u==='taipei101'?'taipei101-'+alt:u);const dir=d.dir||'models/buildings/',ix=await (await fetch(dir+'index.json')).json();
   if(d.mrt)await fetch(d.mrt).then(r=>r.json()).then(M=>{const F=[...new Set(M.exits.map(e=>e.model).concat(Object.values(M.models||{})).filter(Boolean))];M.G={};return Promise.all(F.map(f=>new Promise(ok=>gltf.load(dir+f,g=>{M.G[f]=g.scene;ok()},undefined,()=>{console.warn('mrt model failed',f);ok()})))).then(()=>{TOWN.mrt=M})}).catch(e=>console.warn('mrt',e.message));
   ix.buildings=ix.buildings.filter(m=>!/^mrt/.test(m.id));
   await Promise.all(ix.buildings.filter(m=>d.use.includes(m.id)).map(m=>new Promise(ok=>gltf.load(dir+m.file,g=>{m.scene=g.scene;TOWN.mods.push(m);ok()},undefined,()=>{console.warn('building model failed',m.file);ok()}))))}).catch(e=>console.warn('building list',e.message));
@@ -2623,6 +2623,13 @@ function placeMRT(){const M=TOWN.mrt;if(!M)return;for(const e of M.exits){const 
   sc.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.material=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:m.emissive,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity});o.castShadow=o.receiveShadow=true});
   R.add(sc);fadeable(R);tScene.add(R);const lift=/lift/.test(e.kind+(e.model||'')),hw=lift?.6:.8,hd=lift?.6:1.5,c=Math.cos(e.rot||0),s=Math.sin(e.rot||0);
   const P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>[e.x+u*c+v*s,e.z-u*s+v*c]);addPolys([polyArea(P)<0?P.reverse():P])}}
+/* the dojo sign in front of the gym: a glTF prop (map/buildings.json props.gymSign) when there is one, else a simple standing board */
+function makeGymSign(){let g;
+  if(TOWN.gymSignG){g=TOWN.gymSignG.clone(true);g.traverse(o=>{if(o.isMesh){const M=o.material;o.material=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:M.emissive,emissiveMap:M.emissiveMap});o.castShadow=true}});return g}
+  g=new THREE.Group();for(const sx of[-.75,.75])tAdd(new THREE.BoxGeometry(.14,2.6,.14),'#3b2a2a',sx,1.3,0,{to:g});
+  const tx=tLabel('道館',{bg:'#22202a',col:'#ffd23f',stroke:false,font:'900 96px "Noto Sans TC",sans-serif',w:256,h:128});
+  for(const r of[0,Math.PI]){const b=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.9),new THREE.MeshBasicMaterial({map:tx}));b.position.set(0,2.15,r?-.06:.06);b.rotation.y=r;g.add(b)}
+  tAdd(new THREE.BoxGeometry(1.95,.12,.16),'#c9473d',0,2.66,0,{to:g});return g}
 function modFor(b){const C=TOWN.mods.filter(m=>!m.b&&inPoly(b.p,m.x,m.z));if(C.length<2)return C[0];const A=Math.abs(polyArea(b.p)),d=m=>(m.poly?Math.abs(Math.abs(polyArea(m.poly))-A):1e6)+Math.abs((m.h||0)-(b.h||0))*.01;return C.sort((u,v)=>d(u)-d(v))[0]}   // several models over one spot (101 tower + mall): footprint size, then height, decides
 function placeMod(m){const R=new THREE.Group();R.position.set(m.x,0,m.z);R.rotation.y=m.rot||0;R.add(m.scene);
   m.scene.traverse(o=>{if(!o.isMesh)return;const M=o.material;const t=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:M.emissive,emissiveMap:M.emissiveMap,transparent:M.transparent,opacity:M.opacity});
@@ -2690,12 +2697,12 @@ function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group
   // the gym: the convention centre, in gym colours with a door toward Taipei 101
   if(gym){let P=gym.p;if(polyArea(P)<0)P=P.slice().reverse();C.polys.push(P);
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:hMap(gym.h),bevelEnabled:false});g.rotateX(-Math.PI/2);
-    if(!gym.mod){const gm=new THREE.Mesh(mergeGeos([paint(g,'#f4efe4','#c9473d')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));TOWN.occM2=gm;fadeable(gm);gm.castShadow=gm.receiveShadow=true;G.add(gm)}
+    if(!gym.mod){const gm=new THREE.Mesh(mergeGeos([paint(g,'#e9e5dc','#a9b3a8')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));TOWN.occM2=gm;fadeable(gm);gm.castShadow=gm.receiveShadow=true;G.add(gm)}
     let best=null;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2.5)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;let nx=(b[1]-a[1])/L,nz=-(b[0]-a[0])/L;if(inPoly(P,mx+nx*.5,mz+nz*.5)){nx=-nx;nz=-nz}const s=-nz*40-L*.3+Math.hypot(mx,mz)*.1;if(!best||s<best.s)best={a,b,L,mx,mz,s,nx,nz}}   // prefer a long wall facing the camera (south)
     const {mx,mz,nx,nz}=best;
     const ry=Math.atan2(nx,nz),f=new THREE.Group();f.position.set(mx,0,mz);f.rotation.y=ry;G.add(f);
     tAdd(new THREE.BoxGeometry(3.2,3.4,.3),'#3b2a2a',0,1.7,.1,{to:f,ns:1});tAdd(new THREE.BoxGeometry(4,.4,.8),'#c9473d',0,3.6,.3,{to:f});
-    const sign=new THREE.Mesh(new THREE.PlaneGeometry(9,2),new THREE.MeshBasicMaterial({map:tLabel('GYM',{bg:'#22202a',col:'#ffd23f',stroke:false,font:'900 92px "Noto Sans TC",sans-serif',w:512,h:118})}));sign.position.set(0,6,.35);f.add(sign);
+    const sg=makeGymSign();sg.scale.setScalar(1.5);sg.position.set(3.3,0,2.1);sg.rotation.y=-.35;f.add(sg);   // the 道館 sign stands by the door; the building keeps its real name
     const mat=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.8),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.55}));mat.rotation.x=-Math.PI/2;mat.position.set(0,.07,1.3);f.add(mat);TOWN.mat=mat;
     TOWN.door={x:mx+nx*1.3,z:mz+nz*1.3,nx,nz};TOWN.spawn={x:mx+nx*4.2,z:mz+nz*4.2,r0:.8,r1:2.8}}
   // Taipei 101: podium plus the stacked tower, in toon colours
@@ -2756,7 +2763,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208124339';
+const BUILD='20261208125343';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
