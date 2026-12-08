@@ -1036,22 +1036,72 @@ const CHAMP=[
  [[12,GUARD,{hop:.05}],[12,GUARD,{hop:.05}],[7,{},{at:'jab'}],[7,GUARD],[9,{},{at:'cross'}],[7,GUARD],[10,{},{at:'hook'}],[12,{},{at:'upper'}],[10,{hd:.3,sp:.3,Lx:-.4,Le:1.4,Rx:-.4,Re:1.4,tw:0}],
   [24,{Lx:-2.95,Lz:.35,Le:.2,Rx:-2.95,Rz:.35,Re:.2,sp:-.3,nd:-.4,hd:0,tw:0,fLy:.26,fRy:.22},{hop:.45,turn:[0,.25]}],[10,{hd:.3,sp:.15,Lx:-2.4,Le:.4,Rx:-2.4,Re:.4},{turn:[.25,.25]}],
   [14,{Rx:-2.9,Rz:.2,Re:.2,Lx:-.5,Lz:.4,Le:1.6,sp:-.15,hd:.05,nd:-.3},{turn:[.25,.25]}],[10,{Rx:-2.4,Rz:.3,Re:1.7,Lx:-.5,Lz:.4,Le:1.6,hd:.12,nd:-.1},{turn:[.25,.25]}],
-  [14,{Rx:-2.9,Rz:.2,Re:.2,Lx:-.5,Lz:.4,Le:1.6,sp:-.15,hd:.05,nd:-.3},{turn:[.25,.25]}],[10,{Rx:-2.4,Rz:.3,Re:1.7,Lx:-.5,Lz:.4,Le:1.6,hd:.12,nd:-.1},{turn:[.25,0]}]],
+  [14,{Rx:-2.9,Rz:.2,Re:.2,Lx:-.5,Lz:.4,Le:1.6,sp:-.15,hd:.05,nd:-.3},{turn:[.25,.25]}],[10,{Rx:-2.4,Rz:.3,Re:1.7,Lx:-.5,Lz:.4,Le:1.6,hd:.12,nd:-.1},{turn:[.25,0]}],
+  // waves to the crowd, points at the camera, lifts an invisible title belt overhead, then a bow
+  ...[0,1,2].map(i=>[16,{Rx:-2.7,Rz:i%2?1.1:.35,Re:.35,Lx:-.4,Lz:.35,Le:.4,sp:-.1,nd:-.2,hd:.04,tw:i%2?.15:-.1,pr:i%2?.06:-.06},{turn:[.25,.25]}]),
+  [20,{Rx:-1.55,Rz:-.05,Ry:0,Re:0,Lx:-.4,Lz:.4,Le:.5,sp:.05,nd:-.05,hd:.06,tw:-.25},{turn:[.25,.25]}],
+  [14,{hd:.28,sp:.25,Lx:-.5,Lz:.5,Le:1.5,Rx:-.5,Rz:.5,Re:1.5},{turn:[.25,.25]}],
+  [30,{Lx:-2.9,Lz:.75,Le:.35,Rx:-2.9,Rz:.75,Re:.35,sp:-.25,nd:-.45,hd:.02,fLz:.14,fRz:-.16},{hop:.12,turn:[.25,.25]}],
+  [26,{Lx:-.2,Lz:.2,Le:.4,Rx:-.2,Rz:.2,Re:.4,sp:.85,nd:.3,hd:.1},{turn:[.25,0]}]],
  // spinner: twirl with arms out, point at the crowd, head kick, wave both arms overhead
  [[30,{Lx:-.2,Lz:1.45,Le:.1,Rx:-.2,Rz:1.45,Re:.1,sp:-.1,nd:-.2,hd:.02,tw:0},{turn:[0,1.25]}],[16,{Lx:-1.55,Lz:-.05,Le:0,Ly:0,Rx:-.3,Rz:.6,Re:1.6,sp:-.05,nd:-.1,tw:.2},{turn:[.25,.25]}],
   [8,{hd:.25,sp:.25,Lx:-.4,Le:1.3,Rx:-.4,Re:1.3},{turn:[.25,0]}],[14,{},{at:'high'}],[10,GUARD],
   ...[0,1,2].map(i=>[14,{Lx:-2.7,Lz:i%2?.9:.2,Le:.3,Rx:-2.7,Rz:i%2?.2:.9,Re:.3,tw:i%2?.35:-.35,pr:i%2?.12:-.12,sp:-.2,nd:-.3,hd:.06},{turn:[.25,.25]}]),
-  [20,{Lx:-2.7,Lz:.5,Le:.3,Rx:-2.7,Rz:.5,Re:.3,sp:-.2,nd:-.3,hd:0,fLy:.2,fRy:.2},{hop:.35,turn:[.25,0]}]],
+  [20,{Lx:-2.7,Lz:.5,Le:.3,Rx:-2.7,Rz:.5,Re:.3,sp:-.2,nd:-.3,hd:0,fLy:.2,fRy:.2},{hop:.35,turn:[.25,0]}],
+  // a long cat stretch, a hip-and-tail wiggle, then a big spinning leap with both arms up
+  [32,{Lx:-1.7,Lz:.15,Le:.05,Rx:-1.7,Rz:.15,Re:.05,sp:.95,nd:-.35,hd:.35,fLz:.25,fRz:-.28},{turn:[.25,.25]}],
+  ...[0,1,2,3].map(i=>[12,{Lx:-.5,Lz:.5,Le:1.6,Rx:-.5,Rz:.5,Re:1.6,pr:i%2?.16:-.16,py:i%2?.25:-.25,tw:i%2?-.2:.2,sp:.1,hd:.12,nd:.05},{turn:[.25,.25]}]),
+  [14,{hd:.35,sp:.4,Lx:-.3,Le:1.2,Rx:-.3,Re:1.2},{turn:[.25,.25]}],
+  [34,{Lx:-2.95,Lz:.3,Le:.15,Rx:-2.95,Rz:.3,Re:.15,sp:-.3,nd:-.45,hd:0,fLy:.3,fRy:.3},{hop:.6,turn:[.25,1.25]}],
+  [14,{hd:.3,sp:.25,Lx:-.4,Lz:.8,Le:.4,Rx:-.4,Rz:.8,Re:.4},{turn:[.25,0]}]],
  // dancer: disco points to each side with a hip groove, a hop, a clap overhead
  [...[0,1,2,3].map(i=>[13,i%2?{Rx:-2.6,Rz:.9,Re:0,Lx:-.3,Lz:.2,Le:1.8,py:-.35,pr:-.1,hd:.14,sp:-.05,nd:-.25,tw:-.2}:{Rx:-.4,Rz:.2,Re:1.8,Lx:-.3,Lz:.2,Le:1.8,py:.35,pr:.1,hd:.04,sp:.05,nd:.1,tw:.2},{turn:[.25,.25]}]),
   ...[0,1].map(i=>[12,{Lx:-2.6,Lz:i?.9:.1,Le:i?0:1.8,Rx:-2.6,Rz:i?.1:.9,Re:i?1.8:0,py:i?.35:-.35,hd:.12,sp:-.1,nd:-.2},{turn:[.25,.25]}]),
   [9,{hd:.3,sp:.3,Lx:-.3,Le:1.2,Rx:-.3,Re:1.2},{turn:[.25,.25]}],[20,{Lx:-2.4,Lz:.9,Le:.2,Rx:-2.4,Rz:.9,Re:.2,fLy:.25,fRy:.25,sp:-.2,hd:0},{hop:.4,turn:[.25,.25]}],
-  ...[0,1,2].map(i=>[9,{Lx:-2.85,Lz:i%2?.45:.08,Le:i%2?.6:1,Rx:-2.85,Rz:i%2?.45:.08,Re:i%2?.6:1,sp:-.15,nd:-.3,hd:.05},{turn:[.25,.25]}]),[12,{hd:.1},{turn:[.25,0]}]],
+  ...[0,1,2].map(i=>[9,{Lx:-2.85,Lz:i%2?.45:.08,Le:i%2?.6:1,Rx:-2.85,Rz:i%2?.45:.08,Re:i%2?.6:1,sp:-.15,nd:-.3,hd:.05},{turn:[.25,.25]}]),[12,{hd:.1},{turn:[.25,0]}],
+  // the robot, the running man, then a slow spin finishing with a finger to the sky
+  ...[0,1,2,3].map(i=>[12,i%2?{Lx:-1.57,Lz:.1,Le:1.57,Rx:-.2,Rz:.3,Re:1.57,tw:.3,hd:.08,nd:.2,sp:0}:{Rx:-1.57,Rz:.1,Re:1.57,Lx:-.2,Lz:.3,Le:1.57,tw:-.3,hd:.08,nd:-.2,sp:0},{turn:[.25,.25]}]),
+  ...[0,1,2,3,4,5].map(i=>[10,{Lx:i%2?-1.2:.3,Le:1.7,Rx:i%2?.3:-1.2,Re:1.7,hd:i%2?.25:.08,sp:.15,fLz:i%2?.3:.05,fRz:i%2?-.05:-.3,nd:.1},{hop:.06,turn:[.25,.25]}]),
+  [30,{Lx:-.3,Lz:1.2,Le:.3,Rx:-.3,Rz:1.2,Re:.3,sp:-.1,hd:.05,nd:-.2},{turn:[.25,1.25]}],
+  [26,{Rx:-2.95,Rz:.25,Re:0,Lx:-.4,Lz:.5,Le:1.2,py:.25,pr:.1,sp:-.15,nd:-.4,hd:.04,tw:-.15},{turn:[.25,.25]}]],
  // strongman: double-biceps flex, roundhouse, a roar with arms wide, a bow
  [[10,{hd:.2,sp:.2},{turn:[0,.25]}],[30,{Lx:-1.57,Lz:1.5,Ly:0,Le:2.2,Rx:-1.57,Rz:1.5,Ry:0,Re:2.2,sp:-.15,hd:.1,nd:-.1,fLz:.2,fRz:-.22},{turn:[.25,.25]}],
   [22,{Lx:-.6,Lz:.5,Le:1.9,Rx:-.6,Rz:.5,Re:1.9,sp:.45,hd:.28,nd:.3,fLz:.24,fRz:-.26},{turn:[.25,.25]}],[10,GUARD,{turn:[.25,0]}],[14,{},{at:'kick'}],[10,GUARD],
   [26,{Lx:-1.9,Lz:1.2,Le:.2,Rx:-1.9,Rz:1.2,Re:.2,sp:-.4,nd:-.55,hd:.08,fLz:.22,fRz:-.24},{turn:[0,.25]}],
-  [24,{Lx:-.15,Lz:.15,Le:.3,Rx:-.15,Rz:.15,Re:.3,sp:.95,nd:.3,hd:.08},{turn:[.25,.25]}],[12,{},{turn:[.25,0]}]]];
+  [24,{Lx:-.15,Lz:.15,Le:.3,Rx:-.15,Rz:.15,Re:.3,sp:.95,nd:.3,hd:.08},{turn:[.25,.25]}],[12,{},{turn:[.25,0]}],
+  // side-chest pose, a ground-shaking stomp, a most-muscular crunch, then one arm flexed to the crowd
+  [30,{Lx:-.9,Lz:.15,Le:2.3,Rx:-.5,Rz:.2,Re:1.9,tw:.55,sp:-.05,hd:.12,nd:-.1,py:.3},{turn:[.25,.25]}],
+  [12,{hd:.35,sp:.35,Lx:-.4,Lz:.5,Le:1.6,Rx:-.4,Rz:.5,Re:1.6},{turn:[.25,.25]}],
+  [18,{Lx:-.6,Lz:.9,Le:1.8,Rx:-.6,Rz:.9,Re:1.8,sp:.1,hd:.2,nd:-.1},{hop:.22,turn:[.25,.25]}],
+  [30,{Lx:-.55,Lz:.35,Le:2.1,Rx:-.55,Rz:.35,Re:2.1,sp:.4,hd:.22,nd:.25,fLz:.24,fRz:-.26},{turn:[.25,.25]}],
+  [28,{Rx:-1.57,Rz:1.5,Ry:0,Re:2.2,Lx:-.3,Lz:.3,Le:.6,sp:-.12,hd:.1,nd:-.15,tw:-.15},{turn:[.25,.25]}]]];
+/* street-dance styles: the match winner does its own routine, then one of these, picked at random each match */
+const DANCES={
+ // disco: point to the sky and down across the body, hips swinging, then the arm roll
+ disco:[...[0,1,2,3].map(i=>[14,i%2?{Rx:-.5,Rz:-.35,Re:.1,Lx:-.3,Lz:.4,Le:1.6,py:-.35,pr:-.1,hd:.12,sp:.15,nd:.15,tw:.25}:{Rx:-2.7,Rz:.85,Re:0,Lx:-.3,Lz:.4,Le:1.6,py:.35,pr:.1,hd:.08,sp:-.1,nd:-.3,tw:-.2},{turn:[.25,.25]}]),
+  ...[0,1,2,3,4,5].map(i=>[8,{Lx:i%2?-1.1:-1.4,Lz:.2,Le:2.3,Rx:i%2?-1.4:-1.1,Rz:.2,Re:2.3,tw:i%2?.15:-.15,pr:i%2?.08:-.08,hd:.1,sp:.1},{turn:[.25,.25]}]),
+  [16,{Rx:-2.9,Rz:.3,Re:0,Lx:-.2,Lz:.9,Le:.1,py:.4,pr:.12,sp:-.15,nd:-.4,hd:.04},{turn:[.25,.25]}]],
+ // locking: quick lock-and-freeze hits, points at the crowd, a knee drop and a jump back up
+ locking:[[10,{Lx:-.8,Lz:.6,Le:2.4,Rx:-.8,Rz:.6,Re:2.4,sp:.1,hd:.15},{turn:[.25,.25]}],[12,{sp:.55,hd:.25,nd:.2,Lx:-1.4,Lz:.7,Le:.2,Rx:-1.4,Rz:.7,Re:.2},{turn:[.25,.25]}],
+  [8,{Lx:-.8,Lz:.6,Le:2.4,Rx:-.8,Rz:.6,Re:2.4,sp:-.1,hd:.05},{turn:[.25,.25]}],[14,{Rx:-1.55,Rz:-.1,Re:0,Lx:-.3,Lz:.3,Le:1.9,sp:-.25,nd:-.2,hd:.05,tw:-.3},{turn:[.25,.25]}],
+  [8,{Lx:-.8,Lz:.6,Le:2.4,Rx:-.8,Rz:.6,Re:2.4,hd:.15},{turn:[.25,.25]}],[14,{Lx:-1.55,Lz:-.1,Le:0,Rx:-.3,Rz:.3,Re:1.9,sp:-.25,nd:-.2,hd:.05,tw:.3},{turn:[.25,.25]}],
+  ...[0,1,2,3].map(i=>[7,{Lx:-1.3,Lz:.3,Le:i%2?2.6:1.2,Rx:-1.3,Rz:.3,Re:i%2?1.2:2.6,hd:.12,sp:.15,tw:i%2?.1:-.1},{turn:[.25,.25]}]),
+  [18,{hd:.6,sp:.3,nd:.1,Lx:-2.7,Lz:.6,Le:.2,Rx:-2.7,Rz:.6,Re:.2,fLz:.4,fRz:-.1},{turn:[.25,.25]}],
+  [16,{Lx:-2.8,Lz:.4,Le:.2,Rx:-2.8,Rz:.4,Re:.2,sp:-.2,nd:-.35,hd:0,fLy:.25,fRy:.25},{hop:.35,turn:[.25,.25]}]],
+ // breaking: toprock steps with crossed arms, drop down, a spin low to the floor, a baby-freeze pose
+ breaking:[...[0,1,2,3].map(i=>[12,{Lx:-1.2,Lz:i%2?.9:-.2,Le:1.4,Rx:-1.2,Rz:i%2?-.2:.9,Re:1.4,tw:i%2?.35:-.35,py:i%2?-.3:.3,hd:.18,sp:.2,fLz:i%2?.25:.05,fRz:i%2?-.05:-.25},{hop:.06,turn:[.25,.25]}]),
+  [12,{hd:.55,sp:.55,nd:.1,Lx:-.4,Lz:.5,Le:.4,Rx:-.4,Rz:.5,Re:.4},{turn:[.25,.25]}],
+  [30,{hd:.7,sp:.7,nd:.2,Lx:.2,Lz:.4,Le:.2,Rx:-1.6,Rz:1.2,Re:.3,fLz:.4,fRz:-.4},{turn:[.25,1.25]}],
+  [30,{hd:.75,sp:.95,nd:.35,Lx:.35,Lz:.25,Le:.1,Rx:-2.6,Rz:.6,Re:.3,py:.45,pr:.25,fLz:.45,fRz:-.1},{turn:[.25,.25]}],
+  [14,{hd:.35,sp:.3,Lx:-.4,Le:1.3,Rx:-.4,Re:1.3},{turn:[.25,.25]}]],
+ // popping: arm waves rolling across the shoulders, then robot hits
+ popping:[...[0,1,2,3,4,5].map(i=>[9,{Lx:-.1,Lz:1.5,Le:i%3===0?.9:0,Rx:-.1,Rz:1.5,Re:i%3===2?.9:0,Ly:0,Ry:0,sp:0,hd:.05,nd:i%2?.15:-.15,tw:(i%3-1)*.15},{turn:[.25,.25]}]),
+  ...[0,1,2,3].map(i=>[11,i%2?{Lx:-1.57,Lz:.1,Le:1.57,Rx:0,Rz:.25,Re:1.57,tw:.35,hd:.06,nd:.25}:{Rx:-1.57,Rz:.1,Re:1.57,Lx:0,Lz:.25,Le:1.57,tw:-.35,hd:.06,nd:-.25},{turn:[.25,.25]}]),
+  [16,{Lx:-.3,Lz:.2,Le:1.57,Rx:-.3,Rz:.2,Re:1.57,sp:0,hd:.04,nd:0},{turn:[.25,.25]}]],
+ // shuffle: running man and T-steps with pumping arms
+ shuffle:[...[0,1,2,3,4,5,6,7].map(i=>[9,{Lx:i%2?-1.1:.2,Le:1.8,Rx:i%2?.2:-1.1,Re:1.8,hd:i%2?.22:.1,sp:.15,py:i%4<2?.25:-.25,fLz:i%2?.32:.02,fRz:i%2?-.02:-.32,nd:.05},{hop:.08,turn:[.25,.25]}]),
+  [20,{Lx:-2.8,Lz:.5,Le:.3,Rx:-2.8,Rz:.5,Re:.3,sp:-.15,nd:-.3,hd:.03},{turn:[.25,.25]}]]};
+const DANCE_KEYS=Object.keys(DANCES);
 const CHAMP_OF={Cheng:0,OwOw:1,Bubbles:2,Blossom:3};
 const KIT_OF={'sample-5':0,'sample-1':1,'sample-2':2,'sample-3':3};const hashKit=id=>{let r=0;for(const c of id)r=(r*31+c.charCodeAt(0))>>>0;return r%4};
 /* round wins: a short routine per fighter, played once, then the last pose is held */
@@ -1070,7 +1120,8 @@ const ROUNDW=[
  // strongman: stomp into a double-biceps flex and hold it
  [[12,{hd:.3,sp:.3,Lx:-.4,Le:1.2,Rx:-.4,Re:1.2},{turn:[0,.25]}],[999,{Lx:-1.57,Lz:1.5,Ly:0,Le:2.2,Rx:-1.57,Rz:1.5,Ry:0,Re:2.2,sp:-.15,hd:.12,nd:-.15,fLz:.22,fRz:-.24},{turn:[.25,.25]}]]];
 function champPose(f,T,t,once){const name=(f.cfg&&f.cfg.name)||'';let r=CHAMP_OF[name];if(r==null){r=0;for(const c of name)r=(r*31+c.charCodeAt(0))>>>0;r%=CHAMP.length}
-  const L=(once?ROUNDW:CHAMP)[r],tot=L.reduce((a,k)=>a+k[0],0);let u=once?Math.min(t,tot-1):t%tot,k=0;while(u>=L[k][0]){u-=L[k][0];k++}
+  if(!once)t=t*.72;   // the champion dance plays a little slower
+  const L=once?ROUNDW[r]:(f.danceL&&f.danceL[0]===r?f.danceL[1]:(f.danceL=[r,[...CHAMP[r],...DANCES[DANCE_KEYS[Math.random()*DANCE_KEYS.length|0]]]])[1]),tot=L.reduce((a,k)=>a+k[0],0);let u=once?Math.min(t,tot-1):t%tot,k=0;while(u>=L[k][0]){u-=L[k][0];k++}
   const[d,pose,o={}]=L[k],q=u/d,sm=q*q*(3-2*q);Object.assign(T,BASE);
   if(o.at){const a=ATK[o.at],ph=q<.35?a.hw:q<.6?a.ha:(a.hf||a.ha);Object.assign(T,ph);if(a.spin)T.spin=clamp((q-.15)/.5,0,1)}
   Object.assign(T,pose);T.hop=o.hop?Math.sin(Math.PI*q)*o.hop:0;if(o.turn)T.spin=o.turn[0]+(o.turn[1]-o.turn[0])*sm}
@@ -1744,7 +1795,7 @@ function endRound(){
 }
 function afterRound(){
   const W=G.wins;
-  if(W[0]>=2||W[1]>=2){const w=W[0]===W[1]?-1:W[0]>W[1]?0:1;G.mode='over';if(w>=0)G.F[w].champ=1;say(w<0?'DRAW':G.F[w].cfg.name,w<0?'Both fighters won two rounds':'wins the match!');banner.classList.add('top');banner.classList.toggle('short',VH()<520);show('#pauseBtn',0);$('#fsBtn').classList.add('hide');show('#endUI',1);show('#touch',0);$('#again').focus()}
+  if(W[0]>=2||W[1]>=2){const w=W[0]===W[1]?-1:W[0]>W[1]?0:1;G.mode='over';if(w>=0){G.F[w].champ=1;G.F[w].danceL=null}say(w<0?'DRAW':G.F[w].cfg.name,w<0?'Both fighters won two rounds':'wins the match!');banner.classList.add('top');banner.classList.toggle('short',VH()<520);show('#pauseBtn',0);$('#fsBtn').classList.add('hide');show('#endUI',1);show('#touch',0);$('#again').focus()}
   else{G.round++;startRound()}
 }
 function toSelect(){G.mode='select';if(!G.net)cards.forEach(c=>{if(c.rand)setTimeout(()=>chooseRandom(c),0)});music('select');NET.live=false;G.paused=false;show('#pauseUI',0);show('#endUI',0);show('#hud',0);show('#pauseBtn',0);show('#touch',0);show('#select',1);banner.textContent='';fsUI();
@@ -2075,7 +2126,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208002228';
+const BUILD='20261208003034';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
