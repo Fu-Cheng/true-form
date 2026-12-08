@@ -252,6 +252,7 @@ body.viewing #fsBtn{display:none!important}
 .lbox input{font:700 18px "Noto Sans TC";min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--ink)}
 .lbox button{min-width:0}#loginM{margin:0;min-height:1.2em;text-align:center;color:#ff8a80;font-size:14px}
 #townUI{position:fixed;inset:0;pointer-events:none;z-index:6}
+#twBike{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 210px);width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(18,16,24,.6);color:#fff;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;line-height:1;cursor:pointer;touch-action:none}#twBike small{font-size:10px;opacity:.7;margin-top:2px}@media (max-height:500px){#twBike{bottom:calc(env(safe-area-inset-bottom) + 142px);width:50px;height:50px;font-size:22px}}body.riding #twBike{background:rgba(255,210,63,.85);border-color:#fff}body.twui #twBike{display:none}
 #townUI .tw-on{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));pointer-events:auto;background:rgba(18,16,24,.72);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;min-width:150px;max-width:220px;color:#fff;font-size:14px}
 html.rot #townUI .tw-on{top:12px;right:12px}
 #townUI .tw-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}#townUI .tw-h b{color:var(--gold);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2289,7 +2290,26 @@ function makeChibi(name){const h=nameHash(name||'?'),g=new THREE.Group(),P=k=>(h
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;g.add(sh);
   const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tLabel(name,{font:'800 54px "Noto Sans TC",sans-serif',w:512,h:96}),depthTest:false}));lab.scale.set(2.4,.45,1);lab.position.y=1.95;lab.renderOrder=5;g.add(lab);
   g.scale.setScalar(1.25);tScene.add(g);return g}
-function animChibi(g,moving,dt){const u=g.userData;u.ph+=dt*(moving?11:0);if(!moving)u.ph*=.8;const s=Math.sin(u.ph);
+/* bicycle: B key or the bike button; a glTF bike (map/buildings.json props.bike) when there is one, else a simple built-in one. Sizes are in chibi units (the avatar is scaled 1.25) */
+function makeBike(){let b;
+  if(TOWN.bikeG){b=TOWN.bikeG.clone(true);b.scale.multiplyScalar(.8);b.traverse(o=>{if(o.isMesh){const M=o.material;o.material=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad});o.castShadow=true}})}
+  else{b=new THREE.Group();const fr='#e2483d',dk='#2b2b30',mt='#c9ced6';
+    const tube=(a,c,r,col,to)=>{const A=new THREE.Vector3(...a),C=new THREE.Vector3(...c),L=A.distanceTo(C),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,L,8),twm(col));m.position.copy(A).add(C).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),C.clone().sub(A).normalize());m.castShadow=true;(to||b).add(m);return m};
+    const wheel=(z,nm)=>{const w=new THREE.Group();w.name=nm;w.position.set(0,.3,z);b.add(w);const t=new THREE.Mesh(new THREE.TorusGeometry(.27,.035,8,28),twm(dk));t.rotation.y=Math.PI/2;t.castShadow=true;w.add(t);for(let i=0;i<3;i++)tube([0,-.26,0],[0,.26,0],.008,mt,w).rotation.x=i*Math.PI/3;return w};
+    wheel(.46,'wheelF');wheel(-.46,'wheelR');
+    tube([0,.27,0],[0,.6,-.1],.03,fr);tube([0,.27,0],[0,.62,.36],.03,fr);tube([0,.6,-.1],[0,.62,.36],.028,fr);tube([0,.27,0],[0,.3,-.46],.022,fr);tube([0,.6,-.1],[0,.3,-.46],.022,fr);
+    tube([0,.62,.36],[0,.3,.46],.025,fr);tube([0,.6,.33],[0,.84,.3],.025,mt);tube([-.2,.86,.27],[.2,.86,.27],.022,dk);
+    tube([0,.6,-.1],[0,.66,-.12],.02,mt);const sd=new THREE.Mesh(new THREE.BoxGeometry(.14,.05,.24),twm(dk));sd.position.set(0,.69,-.1);b.add(sd);
+    const cr=new THREE.Group();cr.name='crank';cr.position.set(0,.27,0);b.add(cr);for(const s of[-1,1]){const a=tube([s*.06,0,0],[s*.06,-.14*s,0],.015,mt,cr);const pd=new THREE.Mesh(new THREE.BoxGeometry(.1,.025,.06),twm(dk));pd.position.set(s*.1,-.14*s,0);cr.add(pd)}
+    const bk=new THREE.Mesh(new THREE.BoxGeometry(.22,.12,.16),twm('#f4d35e'));bk.position.set(0,.8,.42);b.add(bk)}
+  b.userData={wF:b.getObjectByName('wheelF'),wR:b.getObjectByName('wheelR'),cr:b.getObjectByName('crank')};return b}
+function setRide(g,on){const u=g.userData;if(!!u.ride===!!on)return;u.ride=!!on;if(on&&!u.bike){u.bike=makeBike();g.add(u.bike)}if(u.bike)u.bike.visible=!!on;
+  u.lL.position.y=u.lR.position.y=on?.62:.4;u.lL.position.z=u.lR.position.z=on?.0:0;u.body.position.z=on?-.08:0}
+function animChibi(g,moving,dt){const u=g.userData;
+  if(u.ride){u.ph+=dt*(moving?10:0);const s=Math.sin(u.ph),c=Math.cos(u.ph);u.lL.rotation.x=-1.05+s*.5;u.lR.rotation.x=-1.05-s*.5;u.aL.rotation.x=u.aR.rotation.x=-1.15;u.aL.rotation.z=-.12;u.aR.rotation.z=.12;u.body.position.y=.24;u.head.rotation.z=0;u.body.rotation.x=.12;
+    const B=u.bike.userData,sp=moving?dt*TOWN.RIDE/.37:0;if(B.wF)B.wF.rotation.x+=sp;if(B.wR)B.wR.rotation.x+=sp;if(B.cr)B.cr.rotation.x=u.ph;return}
+  u.aL.rotation.z=u.aR.rotation.z=0;u.body.rotation.x=0;
+  u.ph+=dt*(moving?11:0);if(!moving)u.ph*=.8;const s=Math.sin(u.ph);
   u.lL.rotation.x=s*.7;u.lR.rotation.x=-s*.7;u.aL.rotation.x=-s*.8;u.aR.rotation.x=s*.8;u.body.position.y=moving?Math.abs(Math.cos(u.ph))*.06:Math.sin(performance.now()/400)*.012;u.head.rotation.z=moving?s*.05:0}
 const PR=1.1;   // two players' centres never get closer than this (big chibi heads)
 function tBumps(x,z){if(!TOWN.me)return false;const ox=TOWN.me.position.x,oz=TOWN.me.position.z;
@@ -2343,7 +2363,7 @@ function onTownPeers(list){const seen=new Set();
   for(const{peer,presence:p}of list){if(!p||typeof p!=='object'||!Number.isFinite(+p.x)||!Number.isFinite(+p.z))continue;
     const n=String(p.n||'?').slice(0,12);seen.add(peer);let o=TOWN.others.get(peer);
     if(!o||o.n!==n){if(o)tScene.remove(o.av);o={n,av:makeChibi(n),x:+p.x,z:+p.z};o.av.position.set(o.x,0,o.z);TOWN.others.set(peer,o)}
-    o.tx=clamp(+p.x,-28,28);o.tz=clamp(+p.z,-28,28);o.r=+p.r||0;o.g=!!p.g;townSocial(o,p)}
+    {const B=TOWN.bnd||[-28,-28,28,28];o.tx=clamp(+p.x,B[0],B[2]);o.tz=clamp(+p.z,B[1],B[3])}o.r=+p.r||0;o.g=!!p.g;setRide(o.av,!!p.bk);townSocial(o,p)}
   for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id);if(o.u&&TOWN.chats[o.u]&&(TOWN.chats[o.u].ok||TOWN.chats[o.u].pending)){const open=TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u;chatEnd(o.u,false);if(open){TOWN.ui=null;townClose()}townLog('',o.n+' left the chat')}}
   townList()}
 function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym]].concat([...TOWN.others.values()].map(o=>[o.n,o.g,o]));
@@ -2366,11 +2386,12 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   const yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;
   document.body.classList.toggle('twui',!!TOWN.ui&&TOWN.ui.k!=='menu');
   if(TOWN.ui){TOWN.navX=dx;TOWN.navZ=dz;dx=dz=0}
+  {const b=K('KeyB')||TOWN.bikeTap;if(b&&!TOWN.pB&&!TOWN.ui){setRide(me,!me.userData.ride);if(me.userData.ride)TOWN.ex.bk=1;else delete TOWN.ex.bk;document.body.classList.toggle('riding',!!me.userData.ride);townSend(true)}TOWN.pB=b;TOWN.bikeTap=false}
   if(dx||dz)TOWN.tgt=null;
   if(TOWN.hold)TOWN.tgt=townPick(TOWN.hold.x,TOWN.hold.y)||TOWN.tgt;
   if(!dx&&!dz&&TOWN.tgt){const ex=TOWN.tgt.x-me.position.x,ez=TOWN.tgt.z-me.position.z,d=Math.hypot(ex,ez);if(d<.15&&!TOWN.hold)TOWN.tgt=null;else if(d>.15){dx=ex/d;dz=ez/d}}
   const L=Math.hypot(dx,dz),moving=L>0;if(TOWN.ui&&L)dx=dz=0;
-  if(moving){dx/=L;dz/=L;let sp=5.2*dt;for(let i=0;i<6&&tBumps(me.position.x+dx*sp,me.position.z+dz*sp);i++)sp*=.5;   // walk up to the other player, not into them
+  if(moving){dx/=L;dz/=L;let sp=(me.userData.ride?TOWN.RIDE:5.2)*dt;for(let i=0;i<6&&tBumps(me.position.x+dx*sp,me.position.z+dz*sp);i++)sp*=.5;   // walk up to the other player, not into them
     const nx=me.position.x+dx*sp,nz=me.position.z+dz*sp;
     const bl=(x,z)=>tBlocked(x,z,.35)||tBumps(x,z);
     if(!bl(nx,nz)){me.position.x=nx;me.position.z=nz}else if(!bl(nx,me.position.z))me.position.x=nx;else if(!bl(me.position.x,nz))me.position.z=nz;else TOWN.tgt=null;
@@ -2535,9 +2556,9 @@ $('#twShoutX').addEventListener('click',townClose);$('#twShoutI').addEventListen
 /* ---------- the real town: streets and buildings around Taipei 101 from OpenStreetMap (map/xinyi.json, built by tools/osm2town.py; 1 unit = 4 m) ---------- */
 TOWN.mapP=fetch('map/xinyi.json').then(r=>r.ok?r.json():null).then(d=>{TOWN.map=d}).catch(()=>{});
 /* building modules: 3D landmark models (models/buildings/, listed in its index.json with x, z, rot in town units) replace their OSM footprints; map/buildings.json says which ids are in use. A model that fails to load leaves the plain footprint */
-TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(!d||!d.use||!d.use.length||!gltf)return;const alt=new URLSearchParams(location.search).get('b101');if(alt)d.use=d.use.map(u=>u==='taipei101'?'taipei101-'+alt:u);const dir=d.dir||'models/buildings/',ix=await (await fetch(dir+'index.json')).json();
+TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(d&&d.props&&d.props.bike&&gltf)await new Promise(ok=>gltf.load(d.props.bike,g=>{TOWN.bikeG=g.scene;ok()},undefined,()=>ok()));if(!d||!d.use||!d.use.length||!gltf)return;const alt=new URLSearchParams(location.search).get('b101');if(alt)d.use=d.use.map(u=>u==='taipei101'?'taipei101-'+alt:u);const dir=d.dir||'models/buildings/',ix=await (await fetch(dir+'index.json')).json();
   await Promise.all(ix.buildings.filter(m=>d.use.includes(m.id)).map(m=>new Promise(ok=>gltf.load(dir+m.file,g=>{m.scene=g.scene;TOWN.mods.push(m);ok()},undefined,()=>{console.warn('building model failed',m.file);ok()}))))}).catch(e=>console.warn('building list',e.message));
-TOWN.mapP=Promise.all([TOWN.mapP,TOWN.modP]);
+TOWN.RIDE=12;TOWN.mapP=Promise.all([TOWN.mapP,TOWN.modP]);
 function modFor(b){return TOWN.mods.find(m=>!m.b&&inPoly(b.p,m.x,m.z))}
 function placeMod(m){const R=new THREE.Group();R.position.set(m.x,0,m.z);R.rotation.y=m.rot||0;R.add(m.scene);
   m.scene.traverse(o=>{if(!o.isMesh)return;const M=o.material;const t=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:M.emissive,emissiveMap:M.emissiveMap,transparent:M.transparent,opacity:M.opacity});
@@ -2648,7 +2669,8 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
     sp.position.set(l.x,road?.8:park?1.6:Math.min(2.6,hMap(l.y))+1.4,l.z);sp.renderOrder=4;tScene.add(sp);TOWN.labs.push(sp)}
   if(!TOWN.door){TOWN.door={x:0,z:40,nx:0,nz:1};TOWN.spawn={x:0,z:45,r0:1,r1:4}}
   // the OpenStreetMap credit the licence asks for
-  const cr=document.createElement('div');cr.id='twCredit';cr.textContent='Map data © OpenStreetMap contributors';$('#townUI').appendChild(cr)}
+  const cr=document.createElement('div');cr.id='twCredit';cr.textContent='Map data © OpenStreetMap contributors';$('#townUI').appendChild(cr);
+  if(!$('#twBike')){const bb=document.createElement('button');bb.id='twBike';bb.type='button';bb.innerHTML='<span>🚲</span><small>B</small>';bb.title='Ride a bike (B)';bb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();TOWN.bikeTap=true});$('#townUI').appendChild(bb)}}
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -2662,7 +2684,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208074718';
+const BUILD='20261208075528';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
