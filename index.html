@@ -271,7 +271,7 @@ html.rot #townUI .tw-on{top:12px;right:12px}
 #twTalkF .in{display:flex;gap:6px;padding:8px;background:#fff}#twTalkF .in input{flex:1;min-width:0;font:600 16px "Noto Sans TC";min-height:40px;padding:0 12px;border-radius:20px;border:1px solid #ccd;background:#f3f4f7;color:#111}
 #twTalkF .in button{min-height:40px;padding:0 14px;border-radius:20px;border:0;background:#06c755;color:#fff;font:800 15px "Noto Sans TC"}
 #twList li.can{cursor:pointer}#twList em{font-style:normal;background:#ff4d4f;color:#fff;border-radius:9px;padding:0 6px;font-size:11px;margin-left:6px}
-#twShoutI{font:700 16px "Noto Sans TC";min-height:42px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;min-width:240px}body.twui #touch{display:none!important}body.chatup #twShout{position:fixed;top:30%;bottom:auto;z-index:50;width:min(340px,88vw)}
+#twShoutI{font:700 16px "Noto Sans TC";min-height:42px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;min-width:240px}body.twui #touch{display:none!important}body.townfight #netStart,body.townfight #netIn,body.townfight .card[data-i="1"] .seg{display:none!important}body.chatup #twShout{position:fixed;top:30%;bottom:auto;z-index:50;width:min(340px,88vw)}
 #twSay{font:700 16px "Noto Sans TC";min-height:42px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.35);color:#fff;min-width:240px}
 #twLog{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));margin:0;padding:8px 10px;list-style:none;max-width:46%;max-height:48%;overflow:hidden;background:rgba(18,16,24,.6);border-radius:10px;color:#fff;font-size:13px}#twLog.hide{display:none}#twLog li{padding:1px 0}#twLog b{color:var(--gold)}#twLog .sys{opacity:.75;font-style:italic}
 html.rot #twLog{top:12px;left:12px}
@@ -2068,8 +2068,9 @@ function onPeers(ch){
 }
 const newCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<4;i++)c+=A[Math.random()*A.length|0];return c};
 async function netEnter(role,code){
-  if(!NET.room||NET.joining)return;netMsg('Connecting…');NET.joining=true;
-  let base=NET.room;try{base=await NET.room.join('pf-'+code.toLowerCase(),role)}catch(e){NET.joining=false;
+  const RM=NET.alt||NET.room;if(!RM||NET.joining)return;netMsg('Connecting…');NET.joining=true;
+  let base=RM;try{base=await RM.join('pf-'+code.toLowerCase(),role)}catch(e){NET.joining=false;
+    if(NET.alt){netMsg("Can't reach the online server ("+e+").");return}
     if(NET.p2p){if(e==='taken'&&role==='host')return netEnter(role,newCode());netMsg("Can't reach the matchmaking server ("+e+"). Please try again later.");return}
     base=NET.room}
   NET.joining=false;
@@ -2342,7 +2343,7 @@ function onTownPeers(list){const seen=new Set();
     const n=String(p.n||'?').slice(0,12);seen.add(peer);let o=TOWN.others.get(peer);
     if(!o||o.n!==n){if(o)tScene.remove(o.av);o={n,av:makeChibi(n),x:+p.x,z:+p.z};o.av.position.set(o.x,0,o.z);TOWN.others.set(peer,o)}
     o.tx=clamp(+p.x,-28,28);o.tz=clamp(+p.z,-28,28);o.r=+p.r||0;o.g=!!p.g;townSocial(o,p)}
-  for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id)}
+  for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id);if(o.u&&TOWN.chats[o.u]&&(TOWN.chats[o.u].ok||TOWN.chats[o.u].pending)){const open=TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u;chatEnd(o.u,false);if(open){TOWN.ui=null;townClose()}townLog('',o.n+' left the chat')}}
   townList()}
 function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym]].concat([...TOWN.others.values()].map(o=>[o.n,o.g,o]));
   $('#twN').textContent=rows.length;const ul=$('#twList');ul.textContent='';
@@ -2357,7 +2358,7 @@ function enterTown(at){buildTown();if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name)
 function townAsk(on){if(TOWN.asking===on)return;TOWN.asking=on;show('#twAsk',on)}
 function enterGym(){if(G.mode!=='town')return;TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.inGym=true;townSend(true);TOWN.fade=1;
   G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect()}
-async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view')return;if(G.mode==='view')closeViewer();if(NET.role)await netLeave();enterTown('gym')}
+async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view'&&!TOWN.fight)return;if(G.mode==='view')closeViewer();const f=TOWN.fight;TOWN.fight=null;if(NET.role)await netLeave();NET.alt=null;document.body.classList.remove('townfight');if(f)G.net=false,G.cpu=true,syncSeg();enterTown('gym')}
 function townFrame(dt){const me=TOWN.me;if(!me)return;
   let dx=0,dz=0;const K=c=>keys.has(c);
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
@@ -2420,7 +2421,8 @@ $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const n=$('#
 TOWN.uid=Math.random().toString(36).slice(2,10);TOWN.ex={};TOWN.seq=0;
 function townNear(){const me=TOWN.me.position;let best=null,bd=2.1;for(const o of TOWN.others.values()){if(o.g||!o.u)continue;const d=Math.hypot(o.av.position.x-me.x,o.av.position.z-me.z);if(d<bd){bd=d;best=o}}return best}
 function townBox(id,on){show(id,on)}
-function townClose(){if(ROT.noRot)chatUpright(false);TOWN.ui=null;['#twMenu','#twTalkF','#twInv','#twShout'].forEach(s=>show(s,0));if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();TOWN.pY=TOWN.pN=true}
+function chatEnd(u,tell){const c=TOWN.chats[u];if(!c)return;const was=c.ok||c.pending;c.ok=0;c.pending=0;c.msgs=[];c.unread=0;if(tell&&was){TOWN.ex.tx={to:u,i:++TOWN.seq};townSend(true)}townList()}   // a chat ends for both as soon as one side leaves
+function townClose(){if(TOWN.ui&&TOWN.ui.k==='talk')chatEnd(TOWN.ui.o.u,true);if(ROT.noRot)chatUpright(false);TOWN.ui=null;['#twMenu','#twTalkF','#twInv','#twShout'].forEach(s=>show(s,0));if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();TOWN.pY=TOWN.pN=true}
 function townMenu(o){TOWN.ui={k:'menu',o,sel:0};$('#twMenuN').textContent=o.n;show('#twMenu',1);townMenuSel()}
 function townMenuSel(){const b=[...document.querySelectorAll('#twMenu [data-a]')];b.forEach((x,i)=>x.classList.toggle('on',i===TOWN.ui.sel))}
 function townUIKeys(yesP,noP){const u=TOWN.ui;if(!u)return;
@@ -2465,6 +2467,7 @@ function townSocial(o,p){o.u=typeof p.u==='string'?p.u.slice(0,12):'';
   if(mine(p.tk,'tkI')&&G.mode==='town'){const c=chatOf(o.u,o.n);if(c.ok){TOWN.ex.ta={to:o.u,i:++TOWN.seq};townSend(true)}
     else if(!TOWN.ui||TOWN.ui.k==='menu'){townClose();TOWN.ui={k:'tinv',o};$('#twInvN').textContent=o.n+' wants to chat';$('#twYes2').innerHTML='Accept <kbd>P</kbd>';$('#twNo2').innerHTML='Decline <kbd>K</kbd>';show('#twInv',1)}}
   if(mine(p.ta,'taI')){const c=chatOf(o.u,o.n);if(c.pending){c.pending=0;c.ok=1;chatSys(o.u,o.n,o.n+' joined the chat');const i=$('#twSay');if(TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u)setTimeout(()=>i.focus(),30)}}
+  if(mine(p.tx,'txI')){const c=TOWN.chats[o.u];if(c&&(c.ok||c.pending)){const open=TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u;chatEnd(o.u,false);if(open){TOWN.ui=null;townClose()}townLog('',o.n+' left the chat')}}
   if(mine(p.td,'tdI')){const c=chatOf(o.u,o.n);if(c.pending){c.pending=0;chatSys(o.u,o.n,o.n+' declined the chat')}}
   chatGet(o,Array.isArray(p.say)?p.say:[]);
   const ch=p.ch;if(ch&&typeof ch==='object'&&ch.to===TOWN.uid&&ch.i!==o.chI){o.chI=ch.i;
@@ -2476,9 +2479,34 @@ function townAccept(){const u=TOWN.ui;if(u&&u.k==='tinv'){const c=chatOf(u.o.u,u
   if(!u||u.k!=='inv')return;TOWN.ex.ac={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();const c=u.c;setTimeout(()=>{delete TOWN.ex.ac},8000);townFight('guest',c)}
 function townDecline(){const u=TOWN.ui;if(u&&u.k==='tinv'){TOWN.ex.td={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();return}
   if(!u||u.k!=='inv')return;TOWN.ex.dc={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();setTimeout(()=>{delete TOWN.ex.dc},8000)}
-async function townFight(role,code){if(G.mode!=='town')return;enterGym();if(!NET.room){netMsg("Online play isn't available here.");return}
-  if(role==='host')await netEnter('host',code);else{netMsg('Joining the fight…');await new Promise(r=>setTimeout(r,2500));if(G.mode==='select'&&!NET.role)await netEnter('guest',code)}
-  netUI()}
+/* fights started in town: both players go straight into one online room (no code to type); when either leaves, both go back to town */
+function mqttRoom(){return{join:(name,role)=>new Promise((ok,no)=>{
+  const code=name.replace(/^pf-/,''),T='true-form/room-v1/'+code+'/',hs=[];let pres={},dirty=false,other=null,lastRx=0,opened=false,dead=false;
+  const meP={peer:'me',by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,get presence(){return pres},updatedAt:0};
+  const emit=()=>{const l=other?[meP,other]:[meP];hs.forEach(h=>{try{h({peers:l,joined:[],left:[],updated:[]})}catch(e){console.warn(e)}})};
+  const c=mqtt.connect(window.TOWN_MQTT||'wss://broker.emqx.io:8084/mqtt',{clientId:'tfr_'+Math.random().toString(36).slice(2,10),clean:true,keepalive:10,reconnectPeriod:1500,connectTimeout:8000,will:{topic:T+role,payload:'',qos:0,retain:false}});
+  c.on('connect',()=>{c.subscribe(T+'+');dirty=true;if(!opened){opened=true;ok(room)}});
+  setTimeout(()=>{if(!opened){opened=true;try{c.end(true)}catch(e){}no('timeout')}},9000);
+  c.on('message',(t,m)=>{if(dead)return;const r=t.slice(T.length);if(r===role||(r!=='host'&&r!=='guest'))return;
+    if(!m||!m.length){if(other){other=null;emit()}return}try{const p=JSON.parse(m.toString());if(!p||typeof p!=='object')return;lastRx=Date.now();
+      other={peer:'r-'+r,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:p,updatedAt:lastRx};emit()}catch(e){}});
+  const tm=setInterval(()=>{if(dirty&&c.connected){dirty=false;c.publish(T+role,JSON.stringify(pres))}},33);
+  const hb=setInterval(()=>{dirty=true;if(other&&Date.now()-lastRx>7000){other=null;emit()}},1000);
+  const room={name,presence:async patch=>{for(const k in patch){if(patch[k]===null)delete pres[k];else pres[k]=patch[k]}dirty=true},
+    peers:()=>other?[meP,other]:[meP],
+    onPeers:(h,onErr)=>{hs.push(h);setTimeout(()=>{if(!dead&&(other||role==='host'))emit()},0);if(role==='guest')setTimeout(()=>{if(!other&&!dead)emit()},6000);return()=>{const i=hs.indexOf(h);if(i>=0)hs.splice(i,1)}},
+    connected:()=>c.connected,
+    leave:async()=>{dead=true;clearInterval(tm);clearInterval(hb);try{c.publish(T+role,'');setTimeout(()=>c.end(),300)}catch(e){}},
+    emit:async()=>{},on:()=>()=>{}};
+})}}
+async function townFight(role,code){if(G.mode!=='town')return;TOWN.fight={role,code};document.body.classList.add('townfight');enterGym();
+  if(!ART&&window.mqtt)NET.alt=mqttRoom();
+  if(!NET.alt&&!NET.room){netMsg("Online play isn't available here.");return}
+  netMsg(role==='host'?'Waiting for your opponent…':'Joining the fight…');
+  if(role==='guest')await new Promise(r=>setTimeout(r,800));
+  if(G.mode==='select'&&!NET.role&&TOWN.fight)await netEnter(role,code);netUI();
+  setTimeout(()=>{if(TOWN.fight&&TOWN.fight.code===code&&!NET.peer&&G.mode==='select'){netMsg('Could not reach your opponent.');setTimeout(leaveGym,1500)}},15000)}
+{const _nq=netQuit;netQuit=why=>{_nq(why);if(TOWN.fight)setTimeout(()=>{if(TOWN.fight)leaveGym()},1500)}}
 $('#twMenu').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&TOWN.ui&&TOWN.ui.k==='menu')townPick2(b.dataset.a)});
 $('#twMenuX').addEventListener('click',townClose);
 $('#twTalkF').addEventListener('submit',e=>{e.preventDefault();const i=$('#twSay'),v=i.value.trim();if(v)chatSend(v);i.value='';i.focus()});
@@ -2501,7 +2529,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208052002';
+const BUILD='20261208052628';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
