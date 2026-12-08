@@ -246,6 +246,20 @@ html.rot .stats{display:none}}
 @media (pointer:coarse){.keys{font-size:0!important;display:block!important}.keys kbd{display:none}.keys .linkbtn{font-size:13px}}
 @media (prefers-reduced-motion:reduce){#banner.pop{animation:none}}
 body.viewing #fsBtn{display:none!important}
+#toTown{min-height:50px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:rgba(20,14,18,.9);color:var(--ink);font:900 16px "Noto Sans TC";margin-right:10px}
+.lbox{display:flex;flex-direction:column;gap:12px;align-items:stretch;width:min(320px,86vw);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;padding:22px 24px}
+.lbox h2{margin:0;text-align:center;font:900 30px "Noto Sans TC";letter-spacing:.08em;color:var(--gold)}.lbox .lsub{margin:-6px 0 4px;text-align:center;opacity:.75;font-size:14px}
+.lbox input{font:700 18px "Noto Sans TC";min-height:46px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--ink)}
+.lbox button{min-width:0}#loginM{margin:0;min-height:1.2em;text-align:center;color:#ff8a80;font-size:14px}
+#townUI{position:fixed;inset:0;pointer-events:none;z-index:6}
+#townUI .tw-on{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));pointer-events:auto;background:rgba(18,16,24,.72);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;min-width:150px;max-width:220px;color:#fff;font-size:14px}
+html.rot #townUI .tw-on{top:12px;right:12px}
+#townUI .tw-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}#townUI .tw-h b{color:var(--gold);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#twOut{font:700 12px "Noto Sans TC";padding:4px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff}
+#townUI .tw-t{display:block;opacity:.8;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+#twList{list-style:none;margin:4px 0 0;padding:0;max-height:34vh;overflow:auto}#twList li{padding:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#twList li::before{content:'●';color:#5ee27a;margin-right:6px;font-size:10px;vertical-align:2px}#twList span{opacity:.65;font-size:12px}
+#townUI .tw-hint{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom));margin:0 auto;width:max-content;max-width:90%;text-align:center;background:rgba(18,16,24,.6);color:#fff;border-radius:10px;padding:6px 12px;font-size:13px}
+body.intown #fsBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -266,7 +280,7 @@ body.viewing #fsBtn{display:none!important}
       <div class="row hide" id="netIn"><span class="code" id="netShow"></span><button type="button" id="netLeave">Leave room</button></div>
       <p id="netMsg">Create a room and give your friend the 4-letter code. They open this page, enter it, and you're on.</p>
     </div>
-    <button id="go" type="button">FIGHT!</button>
+    <button id="toTown" type="button" class="hide">← Town</button><button id="go" type="button">FIGHT!</button>
     <p class="keys">P1 <kbd>WASD</kbd> + <kbd>J</kbd> punch <kbd>K</kbd> kick <kbd>L</kbd> super · P2 arrows + <kbd>,</kbd> <kbd>.</kbd> <kbd>/</kbd> · <button type="button" class="linkbtn musT">Music: on</button></p>
   </div>
 </section>
@@ -282,6 +296,11 @@ body.viewing #fsBtn{display:none!important}
 <div id="banner"></div><div id="superFx"></div>
 <div id="gate" class="menu hide" role="dialog" aria-label="Enter the password"><form id="gateF" style="display:flex;flex-direction:column;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--gold);border-radius:14px;padding:22px 26px"><h2 style="margin:0;font:900 26px 'Noto Sans TC'">TRUE FORM</h2><label for="gateP">Enter the password</label><input id="gateP" type="password" autocomplete="off" style="font:700 20px 'Noto Sans TC';min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--ink);text-align:center"><button type="submit">Enter</button><p id="gateM" style="margin:0;min-height:1.2em;color:var(--gold);font-size:14px"></p></form></div>
 <div id="netStat" class="hide" aria-live="off"></div>
+<div id="login" class="menu hide" role="dialog" aria-label="Log in"><form id="loginF" class="lbox" autocomplete="on"><h2>TRUE FORM</h2><p class="lsub">Log in to enter the town</p>
+<input id="loginU" name="username" placeholder="User name" maxlength="12" autocomplete="username" aria-label="User name"><input id="loginP" name="password" type="password" placeholder="Password" autocomplete="current-password" aria-label="Password">
+<button type="submit">Log in</button><p id="loginM" role="status"></p></form></div>
+<div id="townUI" class="hide"><div class="tw-on"><div class="tw-h"><b id="twMe"></b><button id="twOut" type="button">Log out</button></div><b class="tw-t">Online · <span id="twN">1</span></b><ul id="twList"></ul></div>
+<p class="tw-hint">Arrow keys / WASD, or touch and hold to walk · Walk into the <b>GYM</b> to fight</p></div>
 <div id="help" class="menu hide" role="dialog" aria-label="How to play"><div class="helpbox">
 <h2 id="helpT">How to play</h2><div id="kitMoves"></div>
 <table><tr><th></th><th>Player 1</th><th>Player 2</th></tr>
@@ -1588,7 +1607,7 @@ function readInput(i){
 }
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;
-  if(G.mode!=='select'&&(e.code==='Escape'||e.code==='KeyP')){togglePause();return}
+  if(G.mode!=='select'&&G.mode!=='town'&&G.mode!=='view'&&(e.code==='Escape'||e.code==='KeyP')){togglePause();return}
   if(G.mode!=='select'&&/Arrow|Space|Slash|Comma|Period/.test(e.code))e.preventDefault();
   keys.add(e.code);
 });
@@ -2104,6 +2123,7 @@ addEventListener('resize',resize);resize();
 let last=performance.now(),acc=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
+  if(G.mode==='town'){netSend();townFrame(dt);requestAnimationFrame(frame);return}
   if(!G.paused){acc+=dt*(G.slow>0?.4:1);
     while(acc>=1/60){acc-=1/60;if(NET.live){netStep();continue}if(G.slow>0)G.slow--;if(G.freeze>0){G.freeze--;continue}tick()}}
   netSend();netStats(dt);
@@ -2148,6 +2168,188 @@ cv.addEventListener('touchmove',e=>{if(G.mode!=='view'||e.touches.length!==2)ret
   if(VIEW.pinch)VIEW.dist=clamp(VIEW.dist*VIEW.pinch/d,.45,1.8);VIEW.pinch=d;VIEW.drag=null},{passive:true});
 cv.addEventListener('touchend',()=>{VIEW.pinch=null},{passive:true});
 
+/* ---------- log-in screen + town: after logging in you walk a small top-down town with everyone who is online; the GYM leads to the fights ---------- */
+const TOWN={on:false,built:false,me:null,others:new Map(),net:null,name:'',tgt:null,hold:null,sent:'',sentT:0,inGym:false,fade:0};
+const tScene=new THREE.Scene(),tCam=new THREE.PerspectiveCamera(38,1,.1,300);
+const twGrad=(()=>{const d=new Uint8Array([110,110,110,255,180,180,180,255,225,225,225,255]);const t=new THREE.DataTexture(d,3,1,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.NearestFilter;t.needsUpdate=true;return t})();
+const tMats={};const twm=c=>tMats[c]||(tMats[c]=new THREE.MeshToonMaterial({color:c,gradientMap:twGrad}));
+const tCol=[];  // colliders: boxes {x,z,hw,hd} and circles {x,z,r}
+function tAdd(geo,col,x,y,z,o){const m=new THREE.Mesh(geo,twm(col));m.position.set(x,y,z);m.castShadow=!(o&&o.ns);m.receiveShadow=true;if(o&&o.ry)m.rotation.y=o.ry;(o&&o.to||tScene).add(m);return m}
+function tLabel(text,o){o=o||{};const c=document.createElement('canvas');c.width=o.w||512;c.height=o.h||128;const g=c.getContext('2d');
+  if(o.bg){g.fillStyle=o.bg;g.fillRect(0,0,c.width,c.height)}
+  g.font=(o.font||'900 64px "Noto Sans TC",sans-serif');g.textAlign='center';g.textBaseline='middle';
+  if(o.stroke!==false){g.lineWidth=o.lw||12;g.strokeStyle=o.stroke||'rgba(0,0,0,.75)';g.lineJoin='round';g.strokeText(text,c.width/2,c.height/2+4)}
+  g.fillStyle=o.col||'#fff';g.fillText(text,c.width/2,c.height/2+4);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function tSeed(s){return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
+function buildTown(){if(TOWN.built)return;TOWN.built=true;
+  tScene.background=new THREE.Color('#9fdcff');tScene.fog=new THREE.Fog('#9fdcff',45,95);
+  tScene.add(new THREE.HemisphereLight('#ffffff','#4d7a3a',.42));
+  const sun=new THREE.DirectionalLight('#fff4dc',.85);sun.position.set(12,26,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:1,far:80});sun.shadow.bias=-.0008;tScene.add(sun,sun.target);TOWN.sun=sun;
+  const rnd=tSeed(7);
+  // ground, roads and plaza
+  const gr=tAdd(new THREE.PlaneGeometry(140,140),'#74c260',0,0,0,{ns:1});gr.material=new THREE.MeshLambertMaterial({color:'#6aa852'});gr.rotation.x=-Math.PI/2;
+  const roadM=new THREE.MeshLambertMaterial({color:'#dcc897'});const road=(x,z,w,d)=>{const m=tAdd(new THREE.PlaneGeometry(w,d),'#e9d6a7',x,.02,z,{ns:1});m.material=roadM;m.rotation.x=-Math.PI/2};
+  road(0,-1,3.4,22);road(0,5,46,3.2);road(-20,5,3.2,3.2);road(-12,-4,3,14);road(12,-4,3,14);road(-12,13,3,13);road(12,13,3,13);
+  const pz=tAdd(new THREE.CircleGeometry(6.5,40),'#efdcae',0,.03,5,{ns:1});pz.rotation.x=-Math.PI/2;
+  const ring=tAdd(new THREE.RingGeometry(6.5,7,40),'#d4be8a',0,.035,5,{ns:1});ring.rotation.x=-Math.PI/2;
+  // fountain
+  tAdd(new THREE.CylinderGeometry(2,2.2,.6,28),'#d8dde3',0,.3,5);const w=tAdd(new THREE.CylinderGeometry(1.75,1.75,.1,28),'#5ec4f0',0,.58,5,{ns:1});w.material=new THREE.MeshToonMaterial({color:'#5ec4f0',gradientMap:twGrad,emissive:'#1d6f9a',emissiveIntensity:.25});
+  tAdd(new THREE.CylinderGeometry(.25,.35,1.6,12),'#d8dde3',0,1.2,5);tAdd(new THREE.CylinderGeometry(.9,.6,.25,20),'#d8dde3',0,2,5);
+  TOWN.spray=tAdd(new THREE.SphereGeometry(.45,14,10),'#bfeaff',0,2.3,5,{ns:1});TOWN.spray.material=new THREE.MeshToonMaterial({color:'#e6f7ff',gradientMap:twGrad,transparent:true,opacity:.75});
+  tCol.push({x:0,z:5,r:2.3});
+  // the gym
+  const GX=0,GZ=-16,GW=14,GD=9,GH=5.2;
+  tAdd(new THREE.BoxGeometry(GW,GH,GD),'#f4efe4',GX,GH/2,GZ);
+  tAdd(new THREE.BoxGeometry(GW+.6,.5,GD+.6),'#c9473d',GX,GH+.25,GZ);
+  {const sh=new THREE.Shape();sh.moveTo(-(GD/2+.6),0);sh.lineTo(GD/2+.6,0);sh.lineTo(0,2.4);sh.lineTo(-(GD/2+.6),0);
+    const rg=new THREE.ExtrudeGeometry(sh,{depth:GW+.8,bevelEnabled:false});rg.translate(0,0,-(GW+.8)/2);rg.rotateY(Math.PI/2);tAdd(rg,'#d9533f',GX,GH+.5,GZ)}
+  for(const sx of[-1,1]){tAdd(new THREE.BoxGeometry(1,GH+.4,1),'#c9473d',GX+sx*(GW/2-.2),(GH+.4)/2,GZ+GD/2-.2);tAdd(new THREE.BoxGeometry(1,GH+.4,1),'#c9473d',GX+sx*(GW/2-.2),(GH+.4)/2,GZ-GD/2+.2)}
+  tAdd(new THREE.BoxGeometry(3,3.2,.2),'#3b2a2a',GX,1.6,GZ+GD/2+.02,{ns:1});
+  tAdd(new THREE.BoxGeometry(3.6,.35,.5),'#c9473d',GX,3.35,GZ+GD/2+.1);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(7,1.6),new THREE.MeshBasicMaterial({map:tLabel('GYM',{bg:'#22202a',col:'#ffd23f',stroke:false,font:'900 92px "Noto Sans TC",sans-serif',w:512,h:118})}));
+  sign.position.set(GX,4.35,GZ+GD/2+.06);tScene.add(sign);
+  for(const sx of[-1,1]){const win=tAdd(new THREE.BoxGeometry(2.2,1.4,.1),'#8fd0f0',GX+sx*4.2,2.2,GZ+GD/2+.02,{ns:1});win.material=new THREE.MeshToonMaterial({color:'#9fdaf5',gradientMap:twGrad,emissive:'#3a7fa0',emissiveIntensity:.3})}
+  // a glowing mat in front of the door
+  const mat=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.6),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.55}));mat.rotation.x=-Math.PI/2;mat.position.set(GX,.05,GZ+GD/2+.9);tScene.add(mat);TOWN.mat=mat;
+  tCol.push({x:GX,z:GZ,hw:GW/2+.2,hd:GD/2});TOWN.door={x:GX,z:GZ+GD/2};
+  // houses
+  const HC=[['#ffd7a8','#e0674f'],['#cfe8ff','#4a78c8'],['#fff3b8','#3f9b6b'],['#ffd0e0','#a8508a'],['#e6f0d8','#c98a3a'],['#f2e2ff','#6b5fc8']];
+  const house=(x,z,face,k)=>{const[wc,rc]=HC[k%HC.length],W=6,D=5,H=3.2,g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=face;tScene.add(g);
+    tAdd(new THREE.BoxGeometry(W,H,D),wc,0,H/2,0,{to:g});
+    const r=tAdd(new THREE.ConeGeometry(W*.78,2.4,4),rc,0,H+1.2,0,{to:g});r.rotation.y=Math.PI/4;r.scale.z=D/W;
+    tAdd(new THREE.BoxGeometry(1.2,1.9,.12),'#7a4b33',0,.95,D/2+.03,{to:g,ns:1});
+    for(const sx of[-1,1])tAdd(new THREE.BoxGeometry(1.1,.9,.1),'#a9e1ff',sx*1.9,1.9,D/2+.03,{to:g,ns:1});
+    tAdd(new THREE.BoxGeometry(.6,1.4,.6),'#9a8f88',1.6,H+1.6,-.6,{to:g});
+    const s=Math.abs(Math.sin(face))>.5;tCol.push({x,z,hw:s?D/2:W/2,hd:s?W/2:D/2})};
+  house(-18,-12,Math.PI/2,0);house(18,-12,-Math.PI/2,1);house(-21,13,0,2);house(21,13,0,3);house(-6,17,0,4);house(6,17,0,5);
+  // pond
+  const pond=tAdd(new THREE.CircleGeometry(3.4,36),'#4fb3e6',-18,.04,-1,{ns:1});pond.rotation.x=-Math.PI/2;pond.scale.y=.7;
+  const pr=tAdd(new THREE.RingGeometry(3.4,3.9,36),'#b9b2a5',-18,.045,-1,{ns:1});pr.rotation.x=-Math.PI/2;pr.scale.y=.7;tCol.push({x:-18,z:-1,hw:3.6,hd:2.5});
+  // trees: a ring around the town plus a few inside
+  const tree=(x,z,s)=>{tAdd(new THREE.CylinderGeometry(.18*s,.25*s,1.2*s,7),'#8a5a3b',x,.6*s,z);
+    tAdd(new THREE.IcosahedronGeometry(1*s,0),rnd()<.5?'#3f9d4f':'#4aa95a',x,1.7*s,z);tAdd(new THREE.IcosahedronGeometry(.7*s,0),'#5cbf68',x,2.5*s,z);tCol.push({x,z,r:.5*s})};
+  for(let a=-30;a<=30;a+=3.4){tree(a+rnd(),-31+rnd()*1.5,1.2+rnd()*.5);tree(a+rnd(),31-rnd()*1.5,1.2+rnd()*.5);tree(-31+rnd()*1.5,a+rnd(),1.2+rnd()*.5);tree(31-rnd()*1.5,a+rnd(),1.2+rnd()*.5)}
+  [[-9,-22],[9,-22],[-25,-5],[25,-4],[-24,22],[24,23],[-8,25],[8,25],[-14,4],[14,-1],[-4,11],[25,5]].forEach(([x,z])=>tree(x,z,1+rnd()*.3));
+  for(let i=0;i<160;i++){const x=(rnd()-.5)*56,z=(rnd()-.5)*56;if(Math.abs(x)<2.2||Math.abs(z-5)<2.2||Math.hypot(x,z-5)<7.5)continue;const t=tAdd(new THREE.ConeGeometry(.12,.35,4),rnd()<.5?'#5aa64a':'#4f9a42',x,.17,z,{ns:1});t.rotation.y=rnd()*3}
+  // flowers, lamp posts and a town sign
+  const FC=['#ff6b6b','#ffd23f','#ffffff','#ff9ad5','#a98bff'];
+  for(let i=0;i<70;i++){const x=(rnd()-.5)*52,z=(rnd()-.5)*52;if(Math.abs(x)<3||Math.abs(z-5)<3||Math.hypot(x,z-5)<8||tCol.some(c=>c.r?Math.hypot(c.x-x,c.z-z)<c.r+.6:Math.abs(c.x-x)<c.hw+.6&&Math.abs(c.z-z)<c.hd+.6))continue;
+    tAdd(new THREE.SphereGeometry(.14,6,5),FC[i%FC.length],x,.15,z,{ns:1});tAdd(new THREE.SphereGeometry(.12,6,5),FC[(i+2)%FC.length],x+.3,.13,z+.2,{ns:1})}
+  for(const[x,z]of[[-2.6,-8],[2.6,-8],[-2.6,0],[2.6,0],[-9,6.9],[9,6.9]]){tAdd(new THREE.CylinderGeometry(.08,.1,3,8),'#3d4350',x,1.5,z);
+    const l=tAdd(new THREE.SphereGeometry(.28,12,8),'#fff6c8',x,3.1,z,{ns:1});l.material=new THREE.MeshBasicMaterial({color:'#fff3b0'});tCol.push({x,z,r:.2})}
+  const ts=new THREE.Mesh(new THREE.PlaneGeometry(4.2,1.05),new THREE.MeshBasicMaterial({map:tLabel('TRUE FORM TOWN',{bg:'#6b4a33',col:'#fff1cf',stroke:false,font:'900 54px "Noto Sans TC",sans-serif',w:512,h:128})}));
+  ts.position.set(-4.2,1.9,12.6);tScene.add(ts);for(const sx of[-1.9,1.9])tAdd(new THREE.CylinderGeometry(.09,.09,2.4,8),'#6b4a33',-4.2+sx,1.2,12.55);tCol.push({x:-4.2,z:12.55,hw:2,hd:.2});
+}
+/* chibi townsfolk: big head, small body, colours from the name */
+const HAIR=['#2b1d16','#4a3020','#7a4a25','#c98a3a','#e9c46a','#222','#8b3b2a','#5a5f7a'],SHIRT=['#e63946','#4361ee','#2a9d8f','#f4a261','#9b5de5','#f15bb5','#06a77d','#ffb703','#3a86ff'],PANTS=['#2b2d42','#3d405b','#264653','#5c4033','#1d3557'];
+const nameHash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
+function makeChibi(name){const h=nameHash(name||'?'),g=new THREE.Group(),P=k=>(h>>>k);
+  const skin=['#ffe0c8','#f5c9a6','#e0ac85','#b97d57'][P(3)%4],hair=HAIR[P(6)%HAIR.length],shirt=SHIRT[P(10)%SHIRT.length],pants=PANTS[P(15)%PANTS.length];
+  const add=(geo,col,x,y,z,to)=>{const m=new THREE.Mesh(geo,twm(col));m.position.set(x,y,z);m.castShadow=true;(to||g).add(m);return m};
+  const body=new THREE.Group();g.add(body);
+  add(new THREE.CylinderGeometry(.24,.3,.48,14),shirt,0,.62,0,body);
+  const head=new THREE.Group();head.position.y=1.12;body.add(head);
+  add(new THREE.SphereGeometry(.42,22,16),skin,0,0,0,head);
+  const hc=add(new THREE.SphereGeometry(.45,22,12,0,Math.PI*2,0,Math.PI*.5),hair,0,.03,-.02,head);hc.rotation.x=-.25;
+  if(P(19)%3===0){add(new THREE.SphereGeometry(.17,10,8),hair,0,.42,-.18,head)}
+  for(const s of[-1,1]){add(new THREE.SphereGeometry(.055,8,6),'#1b1b22',s*.14,-.02,.38,head);add(new THREE.SphereGeometry(.05,8,6),'#ff9aa2',s*.24,-.12,.32,head).scale.set(1,.5,.4)}
+  const arm=s=>{const a=new THREE.Group();a.position.set(s*.32,.82,0);body.add(a);add(new THREE.CylinderGeometry(.07,.07,.34,8),shirt,0,-.15,0,a);add(new THREE.SphereGeometry(.085,8,6),skin,0,-.34,0,a);return a};
+  const leg=s=>{const l=new THREE.Group();l.position.set(s*.12,.4,0);g.add(l);add(new THREE.CylinderGeometry(.09,.09,.3,8),pants,0,-.16,0,l);add(new THREE.BoxGeometry(.18,.1,.26),'#33302e',0,-.34,.04,l);return l};
+  g.userData={body,head,aL:arm(-1),aR:arm(1),lL:leg(-1),lR:leg(1),ph:0};
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;g.add(sh);
+  const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tLabel(name,{font:'800 54px "Noto Sans TC",sans-serif',w:512,h:96}),depthTest:false}));lab.scale.set(2.4,.45,1);lab.position.y=1.95;lab.renderOrder=5;g.add(lab);
+  g.scale.setScalar(1.25);tScene.add(g);return g}
+function animChibi(g,moving,dt){const u=g.userData;u.ph+=dt*(moving?11:0);if(!moving)u.ph*=.8;const s=Math.sin(u.ph);
+  u.lL.rotation.x=s*.7;u.lR.rotation.x=-s*.7;u.aL.rotation.x=-s*.8;u.aR.rotation.x=s*.8;u.body.position.y=moving?Math.abs(Math.cos(u.ph))*.06:Math.sin(performance.now()/400)*.012;u.head.rotation.z=moving?s*.05:0}
+function tBlocked(x,z,r){for(const c of tCol){if(c.r){if(Math.hypot(c.x-x,c.z-z)<c.r+r)return true}else if(Math.abs(c.x-x)<c.hw+r&&Math.abs(c.z-z)<c.hd+r)return true}return Math.abs(x)>27||Math.abs(z)>27}
+/* online: who is in town (claude.ai: the page's live room; elsewhere: one browser acts as the hub over WebRTC) */
+function townART(room){const hs=[];room.onPeers(ch=>{const l=ch.peers.filter(p=>!p.isMe&&p.presence&&p.presence.tw).map(p=>({peer:p.peer,presence:p.presence.tw}));hs.forEach(h=>h(l))},()=>{});
+  return{set:p=>room.presence({tw:p}).catch(()=>{}),on:h=>hs.push(h)}}
+function townP2P(){const HUB='true-form-town-v1-hub';let peer=null,isHub=false,myId=null,mine=null,dirty=false,hubC=null,all={},dead=false,wait=null;const hs=[],conns=new Map();
+  const emit=()=>{const l=Object.entries(all).filter(([id,p])=>id!==myId&&p).map(([id,p])=>({peer:id,presence:p}));hs.forEach(h=>h(l))};
+  const reset=()=>{try{peer&&peer.destroy()}catch(e){}peer=null;isHub=false;hubC=null;conns.clear();all={};emit()};
+  const retry=()=>{if(dead||wait)return;reset();wait=setTimeout(()=>{wait=null;tryHub()},400+Math.random()*1600)};
+  function tryHub(){if(dead)return;const p=peer=new Peer(HUB,{debug:0});
+    p.on('open',id=>{if(peer!==p)return;isHub=true;myId=id});
+    p.on('connection',c=>{c.on('open',()=>conns.set(c.peer,c));c.on('data',d=>{if(d&&typeof d==='object'&&'p'in d)c._p=d.p});const gone=()=>{conns.delete(c.peer)};c.on('close',gone);c.on('error',gone)});
+    p.on('error',e=>{if(peer!==p)return;if(e&&e.type==='unavailable-id'){try{p.destroy()}catch(x){}peer=null;client()}else if(!isHub)retry()});
+    p.on('disconnected',()=>{if(peer===p&&isHub)try{p.reconnect()}catch(e){}})}
+  function client(){const p=peer=new Peer({debug:0});let to=setTimeout(retry,8000);
+    p.on('open',id=>{if(peer!==p)return;myId=id;const c=hubC=p.connect(HUB,{reliable:false,serialization:'json'});
+      c.on('open',()=>{clearTimeout(to);dirty=true});c.on('data',d=>{if(d&&d.all&&typeof d.all==='object'){all=d.all;emit()}});
+      const gone=()=>{if(hubC===c)retry()};c.on('close',gone);c.on('error',gone)});
+    p.on('error',e=>{if(peer===p){clearTimeout(to);retry()}});
+    p.on('disconnected',()=>{if(peer===p)try{p.reconnect()}catch(e){}})}
+  setInterval(()=>{if(dead||!peer)return;
+    if(isHub){const a={};a[HUB]=mine;for(const[id,c]of conns)if(c.open&&c._p)a[id]=c._p;all=a;for(const c of conns.values())if(c.open)try{c.send({all:a})}catch(e){}emit()}
+    else if(hubC&&hubC.open&&dirty){dirty=false;try{hubC.send({p:mine})}catch(e){}}},120);
+  setInterval(()=>{dirty=true},1500);
+  tryHub();
+  return{set:p=>{mine=p;dirty=true},on:h=>hs.push(h)}}
+function townNetStart(n){if(TOWN.net)return;if(ART&&!NET.room){if((n|0)<30)setTimeout(()=>townNetStart((n|0)+1),1000);return}
+  if(ART&&NET.room&&!NET.p2p)TOWN.net=townART(NET.room);else if(!ART&&window.Peer)TOWN.net=townP2P();
+  if(TOWN.net)TOWN.net.on(onTownPeers)}
+function onTownPeers(list){const seen=new Set();
+  for(const{peer,presence:p}of list){if(!p||typeof p!=='object'||!Number.isFinite(+p.x)||!Number.isFinite(+p.z))continue;
+    const n=String(p.n||'?').slice(0,12);seen.add(peer);let o=TOWN.others.get(peer);
+    if(!o||o.n!==n){if(o)tScene.remove(o.av);o={n,av:makeChibi(n),x:+p.x,z:+p.z};o.av.position.set(o.x,0,o.z);TOWN.others.set(peer,o)}
+    o.tx=clamp(+p.x,-28,28);o.tz=clamp(+p.z,-28,28);o.r=+p.r||0;o.g=!!p.g}
+  for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id)}
+  townList()}
+function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym]].concat([...TOWN.others.values()].map(o=>[o.n,o.g]));
+  $('#twN').textContent=rows.length;const ul=$('#twList');ul.textContent='';
+  for(const[n,g]of rows){const li=document.createElement('li');li.textContent=n;if(g){const s=document.createElement('span');s.textContent=' · in the gym';li.appendChild(s)}ul.appendChild(li)}}
+function townSend(force){if(!TOWN.net||!TOWN.me)return;const m=TOWN.me.position,p={x:+m.x.toFixed(2),z:+m.z.toFixed(2),r:+TOWN.me.rotation.y.toFixed(2),n:TOWN.name,g:TOWN.inGym?1:0};
+  const k=JSON.stringify(p),now=performance.now();if(!force&&(k===TOWN.sent||now-TOWN.sentT<120)&&now-TOWN.sentT<2000)return;TOWN.sent=k;TOWN.sentT=now;TOWN.net.set(p)}
+function enterTown(at){buildTown();if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name){if(TOWN.me)tScene.remove(TOWN.me);TOWN.me=makeChibi(TOWN.name);TOWN.me.userData.nm=TOWN.name;TOWN.me.position.set(0,0,9)}
+  if(at==='gym'){TOWN.me.position.set(TOWN.door.x,0,TOWN.door.z+2.2);TOWN.me.rotation.y=0}
+  TOWN.on=true;TOWN.inGym=false;TOWN.tgt=null;G.mode='town';G.paused=false;keys.clear();
+  ['#select','#viewUI','#pauseUI','#endUI','#hud','#toTown'].forEach(s=>{const e=$(s);if(e)show(s,0)});show('#townUI',1);$('#twMe').textContent=TOWN.name;
+  document.body.classList.add('intown');music('select');townNetStart();townList();townSend(true)}
+function enterGym(){if(G.mode!=='town')return;TOWN.inGym=true;townSend(true);TOWN.fade=1;
+  G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect()}
+async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view')return;if(G.mode==='view')closeViewer();if(NET.role)await netLeave();enterTown('gym')}
+function townFrame(dt){const me=TOWN.me;if(!me)return;
+  let dx=0,dz=0;const K=c=>keys.has(c);
+  if(K('ArrowLeft')||K('KeyA'))dx--;if(K('ArrowRight')||K('KeyD'))dx++;if(K('ArrowUp')||K('KeyW'))dz--;if(K('ArrowDown')||K('KeyS'))dz++;
+  if(dx||dz)TOWN.tgt=null;
+  if(TOWN.hold)TOWN.tgt=townPick(TOWN.hold.x,TOWN.hold.y)||TOWN.tgt;
+  if(!dx&&!dz&&TOWN.tgt){const ex=TOWN.tgt.x-me.position.x,ez=TOWN.tgt.z-me.position.z,d=Math.hypot(ex,ez);if(d<.15&&!TOWN.hold)TOWN.tgt=null;else if(d>.15){dx=ex/d;dz=ez/d}}
+  const L=Math.hypot(dx,dz),moving=L>0;
+  if(moving){dx/=L;dz/=L;const sp=5.2*dt,nx=me.position.x+dx*sp,nz=me.position.z+dz*sp;
+    if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}else if(!tBlocked(nx,me.position.z,.35))me.position.x=nx;else if(!tBlocked(me.position.x,nz,.35))me.position.z=nz;else TOWN.tgt=null;
+    const want=Math.atan2(dx,dz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14)}
+  animChibi(me,moving,dt);
+  // the gym door
+  const D=TOWN.door;if(Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+.45&&me.position.z>D.z-.2){enterGym();return}
+  if(TOWN.mat)TOWN.mat.material.opacity=.35+.25*Math.sin(performance.now()/300);
+  if(TOWN.spray){const s=1+.12*Math.sin(performance.now()/180);TOWN.spray.scale.set(s,1.2/s,s)}
+  for(const o of TOWN.others.values()){const av=o.av;av.visible=!o.g;const ex=o.tx-av.position.x,ez=o.tz-av.position.z,d=Math.hypot(ex,ez);
+    if(d>6){av.position.x=o.tx;av.position.z=o.tz}else{av.position.x+=ex*Math.min(1,dt*8);av.position.z+=ez*Math.min(1,dt*8)}
+    let dr=o.r-av.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));av.rotation.y+=dr*Math.min(1,dt*10);animChibi(av,d>.05,dt)}
+  townSend();
+  const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=narrow?44:38;tCam.updateProjectionMatrix();
+  const want=new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*6):1);TOWN.camInit=1;tCam.lookAt(p.x,.8,p.z-.5);
+  TOWN.sun.position.set(p.x+12,26,p.z+10);TOWN.sun.target.position.set(p.x,0,p.z);
+  R.render(tScene,tCam)}
+const tRay=new THREE.Raycaster(),tPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function townPick(x,y){tRay.setFromCamera({x:x/VW()*2-1,y:-(y/VH())*2+1},tCam);const v=new THREE.Vector3();return tRay.ray.intersectPlane(tPl,v)?{x:v.x,z:v.z}:null}
+{const lp=e=>ROT.on?{x:e.clientY,y:(ROT.w||innerWidth)-e.clientX}:{x:e.clientX,y:e.clientY};
+  cv.addEventListener('pointerdown',e=>{if(G.mode!=='town')return;const q=lp(e);TOWN.hold={...q,id:e.pointerId};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(G.mode!=='town'||!TOWN.hold||TOWN.hold.id!==e.pointerId)return;Object.assign(TOWN.hold,lp(e))});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{if(TOWN.hold){TOWN.tgt=townPick(TOWN.hold.x,TOWN.hold.y)||TOWN.tgt;TOWN.hold=null}}))}
+$('#toTown').addEventListener('click',leaveGym);
+$('#twOut').addEventListener('click',()=>{if(TOWN.net)TOWN.net.set(null);TOWN.on=false;G.mode='select';document.body.classList.remove('intown');show('#townUI',0);showLogin()});
+/* log in: any user name, the password is 123 */
+async function pwOk(t){if(GATE)return gateOk(t);return t.trim()==='123'}
+function showLogin(){show('#login',1);show('#select',0);const u=$('#loginU');u.value=localStorage.getItem('pfUser')||'';$('#loginP').value='';$('#loginM').textContent='';setTimeout(()=>(u.value?$('#loginP'):u).focus(),50)}
+let STARTED=null;
+$('#loginF').addEventListener('submit',async e=>{e.preventDefault();const n=$('#loginU').value.trim().replace(/\s+/g,' ').slice(0,12);
+  if(!n){$('#loginM').textContent='Type a user name.';$('#loginU').focus();return}
+  if(!await pwOk($('#loginP').value)){$('#loginM').textContent='Wrong password. Try again.';$('#loginP').select();return}
+  localStorage.setItem('pfUser',n);TOWN.name=n;show('#login',0);await STARTED;enterTown()});
+
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -2161,18 +2363,18 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208021251';
+const BUILD='20261208042223';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
-    if(v&&v.build&&v.build!==BUILD&&sessionStorage.getItem('pfReload')!==v.build&&G.mode==='select'){sessionStorage.setItem('pfReload',v.build);location.reload()}}).catch(()=>{});
+    if(v&&v.build&&v.build!==BUILD&&sessionStorage.getItem('pfReload')!==v.build&&(G.mode==='select'||G.mode==='town')){sessionStorage.setItem('pfReload',v.build);location.reload()}}).catch(()=>{});
   check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 }
 async function gateOk(t){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('shoying:'+t.trim()));return[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===GATE}
 function runGate(go){if(!GATE||localStorage.getItem('pfGate')===GATE){go();return}
   show('#gate',1);show('#select',0);$('#gateP').focus();
   $('#gateF').addEventListener('submit',async e=>{e.preventDefault();if(await gateOk($('#gateP').value)){localStorage.setItem('pfGate',GATE);show('#gate',0);show('#select',1);go()}else{$('#gateM').textContent='Wrong password. Try again.';$('#gateP').select()}})}
-runGate(()=>{if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});});
+STARTED=new Promise(ok=>{const s=d=>start(d).then(ok);if(hot&&hot.ready)hot.ready(s);else s(hot&&hot.data||{})});showLogin();
 }
 </script>
 </body>
