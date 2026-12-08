@@ -2395,8 +2395,8 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     for(const[u,c]of Object.entries(TOWN.chats))if(c.pending&&now-c.pending>30000){c.pending=0;chatSys(u,c.n,'No answer from '+c.n+'.')}
     if(TOWN.inv&&now-TOWN.inv.t>20000){townSay('No answer from '+TOWN.inv.n+'.',1);TOWN.inv=null;delete TOWN.ex.ch;townSend(true)}}
   townSend();
-  const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=narrow?44:38;tCam.updateProjectionMatrix();
-  const want=TOWN.real?new THREE.Vector3(p.x,narrow?13:14,p.z+(narrow?16:18)):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*6):1);TOWN.camInit=1;tCam.lookAt(p.x,TOWN.real?2.5:.8,p.z-(TOWN.real?8:.5));
+  const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=TOWN.real?(narrow?50:44):(narrow?44:38);tCam.updateProjectionMatrix();
+  const want=TOWN.real?new THREE.Vector3(p.x,narrow?13:14,p.z+(narrow?16:18)):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*6):1);TOWN.camInit=1;if(TOWN.real)tCam.lookAt(p.x,narrow?-1.5:.2,p.z-20);else tCam.lookAt(p.x,.8,p.z-.5);
   if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&l.position.z<p.z+3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,p.z);TOWN.occ.uC.value.copy(tCam.position)}TOWN.sun.position.set(p.x+12,26,p.z+10);TOWN.sun.target.position.set(p.x,0,p.z);
   R.render(tScene,tCam)}
 const tRay=new THREE.Raycaster(),tPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -2534,6 +2534,15 @@ $('#twShout').addEventListener('submit',e=>{e.preventDefault();shoutSend($('#twS
 $('#twShoutX').addEventListener('click',townClose);$('#twShoutI').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();townClose()}});
 /* ---------- the real town: streets and buildings around Taipei 101 from OpenStreetMap (map/xinyi.json, built by tools/osm2town.py; 1 unit = 4 m) ---------- */
 TOWN.mapP=fetch('map/xinyi.json').then(r=>r.ok?r.json():null).then(d=>{TOWN.map=d}).catch(()=>{});
+/* building modules: 3D landmark models (models/buildings/, listed in its index.json with x, z, rot in town units) replace their OSM footprints; map/buildings.json says which ids are in use. A model that fails to load leaves the plain footprint */
+TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(!d||!d.use||!d.use.length||!gltf)return;const alt=new URLSearchParams(location.search).get('b101');if(alt)d.use=d.use.map(u=>u==='taipei101'?'taipei101-'+alt:u);const dir=d.dir||'models/buildings/',ix=await (await fetch(dir+'index.json')).json();
+  await Promise.all(ix.buildings.filter(m=>d.use.includes(m.id)).map(m=>new Promise(ok=>gltf.load(dir+m.file,g=>{m.scene=g.scene;TOWN.mods.push(m);ok()},undefined,()=>{console.warn('building model failed',m.file);ok()}))))}).catch(e=>console.warn('building list',e.message));
+TOWN.mapP=Promise.all([TOWN.mapP,TOWN.modP]);
+function modFor(b){return TOWN.mods.find(m=>!m.b&&inPoly(b.p,m.x,m.z))}
+function placeMod(m){const R=new THREE.Group();R.position.set(m.x,0,m.z);R.rotation.y=m.rot||0;R.add(m.scene);
+  m.scene.traverse(o=>{if(!o.isMesh)return;const M=o.material;const t=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:M.emissive,emissiveMap:M.emissiveMap,transparent:M.transparent,opacity:M.opacity});
+    o.material=occluding(t);o.customDepthMaterial=cutDepth();o.castShadow=o.receiveShadow=true});
+  tScene.add(R);return R}
 function townSpawn(me,S){const rnd=()=>rnd01();for(let i=0;i<60;i++){const a=rnd()*Math.PI*2,r=S.r0+(S.r1-S.r0)*rnd()+i*.05,x=S.x+Math.sin(a)*r,z=S.z+Math.cos(a)*r;if(!tBlocked(x,z,.5)){me.position.set(x,0,z);return}}me.position.set(S.x,0,S.z)}
 function polyArea(P){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]}return a/2}
 function inPoly(P,x,z){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
@@ -2586,7 +2595,9 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
   // buildings: extruded footprints, coloured by kind
   const PAL=[[['#f3e3c7','#e7d2ae','#f6ead8','#e9dcc8','#f2d9c4','#f0d0c8'],['#c96a50','#8fa6b5','#b98a5e','#7f9c7a','#d08a6a']],[['#cfe0ec','#bcd3e6','#dbe7ef','#c4d6dd'],['#7f98ad','#9aaec0','#6f8aa0']],[['#f3d7b6','#efc9a0'],['#c4683f']],[['#e7b54a','#d9a23a'],['#b5432f']],[['#e8e4dc','#dcd7cc','#efe9df','#d6dbe0'],['#a8a296','#9db0a8','#b8a492']]];
   const bl=[],gymName='展覽大樓';let gym=null,t101=null;
-  for(const b of D.B){if(b.tp){t101=b;continue}if(b.n===gymName&&!gym){gym=b;continue}
+  for(const m of TOWN.mods)m.b=null;
+  for(const b of D.B){const md=modFor(b);if(md){md.b=b;placeMod(md);if(b.n===gymName&&!gym){gym=b;b.mod=1;continue}let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();RG.polys.push(P);continue}
+    if(b.tp){t101=b;continue}if(b.n===gymName&&!gym){gym=b;continue}
     let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const k=PAL[b.k]||PAL[4],h=hMap(b.h);
     const g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);
@@ -2596,7 +2607,7 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
   // the gym: the convention centre, in gym colours with a door toward Taipei 101
   if(gym){let P=gym.p;if(polyArea(P)<0)P=P.slice().reverse();RG.polys.push(P);
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:hMap(gym.h),bevelEnabled:false});g.rotateX(-Math.PI/2);
-    const gm=new THREE.Mesh(mergeGeos([paint(g,'#f4efe4','#c9473d')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));TOWN.occM2=gm;gm.customDepthMaterial=cutDepth();gm.castShadow=gm.receiveShadow=true;tScene.add(gm);
+    if(!gym.mod){const gm=new THREE.Mesh(mergeGeos([paint(g,'#f4efe4','#c9473d')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));TOWN.occM2=gm;gm.customDepthMaterial=cutDepth();gm.castShadow=gm.receiveShadow=true;tScene.add(gm)}
     let best=null;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2.5)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;let nx=(b[1]-a[1])/L,nz=-(b[0]-a[0])/L;if(inPoly(P,mx+nx*.5,mz+nz*.5)){nx=-nx;nz=-nz}const s=-nz*40-L*.3+Math.hypot(mx,mz)*.1;if(!best||s<best.s)best={a,b,L,mx,mz,s,nx,nz}}   // prefer a long wall facing the camera (south)
     const {mx,mz,nx,nz}=best;
     const ry=Math.atan2(nx,nz),f=new THREE.Group();f.position.set(mx,0,mz);f.rotation.y=ry;tScene.add(f);
@@ -2651,7 +2662,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208072708';
+const BUILD='20261208074718';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
