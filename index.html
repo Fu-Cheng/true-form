@@ -2347,7 +2347,8 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
 const tRay=new THREE.Raycaster(),tPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function townPick(x,y){tRay.setFromCamera({x:x/VW()*2-1,y:-(y/VH())*2+1},tCam);const v=new THREE.Vector3();return tRay.ray.intersectPlane(tPl,v)?{x:v.x,z:v.z}:null}
 {const lp=e=>ROT.on?{x:e.clientY,y:(ROT.w||innerWidth)-e.clientX}:{x:e.clientX,y:e.clientY};
-  cv.addEventListener('pointerdown',e=>{if(G.mode!=='town')return;const q=lp(e);TOWN.hold={...q,id:e.pointerId};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointerdown',e=>{if(G.mode!=='town'||e.pointerType!=='mouse')return;   // touch screens walk with the joystick only
+    const q=lp(e);TOWN.hold={...q,id:e.pointerId};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
   cv.addEventListener('pointermove',e=>{if(G.mode!=='town'||!TOWN.hold||TOWN.hold.id!==e.pointerId)return;Object.assign(TOWN.hold,lp(e))});
   ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{if(TOWN.hold){TOWN.tgt=townPick(TOWN.hold.x,TOWN.hold.y)||TOWN.tgt;TOWN.hold=null}}))}
 $('#toTown').addEventListener('click',leaveGym);
@@ -2375,7 +2376,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208044122';
+const BUILD='20261208044233';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
