@@ -2123,7 +2123,7 @@ function p2pRoom(){
     peer.on('connection',c=>{if(role==='host')attach(c);else c.close()});
     peer.on('error',e=>{const t=e&&e.type;
       if(!opened){no(t==='unavailable-id'?'taken':t||'error');return}
-      if(t==='peer-unavailable'){emit();return}
+      if(t==='peer-unavailable'){if(role==='guest'&&!dead&&!(conn&&conn.open)&&(room.tries=(room.tries||0)+1)<=10){setTimeout(()=>{if(!dead&&!(conn&&conn.open)){conn=null;attach(peer.connect(PFX+code,{reliable:false,serialization:'json'}))}},1500);return}emit();return}   // the host may not be up yet: keep knocking for ~15 s
       if(t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'){/* matchmaking server lost; the direct link may still be up */return}
       errs.forEach(f=>f({code:'upstream_error',message:String(t)}))});
     peer.on('disconnected',()=>{if(!dead)try{peer.reconnect()}catch(e){}});
@@ -2549,7 +2549,7 @@ function mqttRoom(){return{join:(name,role)=>new Promise((ok,no)=>{
   let lastBroker=0;
   const tm=setInterval(()=>{if(!dirty)return;dirty=false;const msg=JSON.stringify({q:++seq,p:pres});
     if(dc&&dc.readyState==='open'){try{dc.send(msg)}catch(e){}if(Date.now()-lastBroker<1000)return}   // direct link: the broker only gets a heartbeat
-    if(c.connected&&Date.now()-lastBroker>=45){c.publish(T+role,msg);lastBroker=Date.now()}else dirty=true},16);   // over the broker about 20 messages a second (it throttles bursts)
+    if(c.connected){c.publish(T+role,msg);lastBroker=Date.now()}},16);
   const hb=setInterval(()=>{dirty=true;if(other&&Date.now()-lastRx>7000){other=null;emit()}},1000);
   const room={name,presence:async patch=>{for(const k in patch){if(patch[k]===null)delete pres[k];else pres[k]=patch[k]}dirty=true},
     peers:()=>other?[meP,other]:[meP],
@@ -2559,10 +2559,10 @@ function mqttRoom(){return{join:(name,role)=>new Promise((ok,no)=>{
     emit:async()=>{},on:()=>()=>{}};
 })}}
 async function townFight(role,code){if(G.mode!=='town')return;TOWN.fight={role,code};document.body.classList.add('townfight');enterGym();
-  if(!ART&&window.mqtt)NET.alt=mqttRoom();
+  if(!ART&&!NET.p2p&&window.mqtt)NET.alt=mqttRoom();   // town fights use the same PeerJS link as Online room codes (it has its own relay); the MQTT room is only a fallback
   if(!NET.alt&&!NET.room){netMsg("Online play isn't available here.");return}
   netMsg(role==='host'?'Waiting for your opponent…':'Joining the fight…');
-  if(role==='guest')await new Promise(r=>setTimeout(r,800));
+  if(role==='guest')await new Promise(r=>setTimeout(r,2500));   // give the host time to register its id
   if(G.mode==='select'&&!NET.role&&TOWN.fight)await netEnter(role,code);netUI();
   cards.forEach(c=>{if(c.rand)chooseRandom(c)});
   setTimeout(()=>{if(TOWN.fight&&TOWN.fight.code===code&&!NET.peer&&G.mode==='select'){netMsg('Could not reach your opponent.');setTimeout(leaveGym,1500)}},15000)}
@@ -2788,7 +2788,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208142509';
+const BUILD='20261208142725';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
