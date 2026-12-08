@@ -2481,22 +2481,37 @@ function townDecline(){const u=TOWN.ui;if(u&&u.k==='tinv'){TOWN.ex.td={to:u.o.u,
   if(!u||u.k!=='inv')return;TOWN.ex.dc={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();setTimeout(()=>{delete TOWN.ex.dc},8000)}
 /* fights started in town: both players go straight into one online room (no code to type); when either leaves, both go back to town */
 function mqttRoom(){return{join:(name,role)=>new Promise((ok,no)=>{
-  const code=name.replace(/^pf-/,''),T='true-form/room-v1/'+code+'/',hs=[];let pres={},dirty=false,other=null,lastRx=0,opened=false,dead=false;
+  // the broker only introduces the two players; the fight itself runs over a direct WebRTC link (falls back to the broker if that fails)
+  const code=name.replace(/^pf-/,''),T='true-form/room-v1/'+code+'/',hs=[],them=role==='host'?'guest':'host';let pres={},dirty=false,other=null,lastRx=0,opened=false,dead=false,seq=0,rseq=-1,pc=null,dc=null;
   const meP={peer:'me',by:null,isMe:true,sameTab:true,kind:'viewer',guest:false,get presence(){return pres},updatedAt:0};
   const emit=()=>{const l=other?[meP,other]:[meP];hs.forEach(h=>{try{h({peers:l,joined:[],left:[],updated:[]})}catch(e){console.warn(e)}})};
+  const got=d=>{if(!d||typeof d!=='object'||!d.p||typeof d.p!=='object')return;const q=+d.q||0;if(q<=rseq&&q>0)return;if(q)rseq=q;lastRx=Date.now();
+    const fresh=!other;other={peer:'r-'+them,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:d.p,updatedAt:lastRx};emit();if(fresh&&role==='guest')link()};
   const c=mqtt.connect(window.TOWN_MQTT||'wss://broker.emqx.io:8084/mqtt',{clientId:'tfr_'+Math.random().toString(36).slice(2,10),clean:true,keepalive:10,reconnectPeriod:1500,connectTimeout:8000,will:{topic:T+role,payload:'',qos:0,retain:false}});
   c.on('connect',()=>{c.subscribe(T+'+');dirty=true;if(!opened){opened=true;ok(room)}});
   setTimeout(()=>{if(!opened){opened=true;try{c.end(true)}catch(e){}no('timeout')}},9000);
-  c.on('message',(t,m)=>{if(dead)return;const r=t.slice(T.length);if(r===role||(r!=='host'&&r!=='guest'))return;
-    if(!m||!m.length){if(other){other=null;emit()}return}try{const p=JSON.parse(m.toString());if(!p||typeof p!=='object')return;lastRx=Date.now();
-      other={peer:'r-'+r,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:p,updatedAt:lastRx};emit()}catch(e){}});
-  const tm=setInterval(()=>{if(dirty&&c.connected){dirty=false;c.publish(T+role,JSON.stringify(pres))}},33);
+  const iceDone=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
+  const mkPC=()=>{try{pc&&pc.close()}catch(e){}pc=new RTCPeerConnection({iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});return pc};
+  const useDC=ch=>{ch.onopen=()=>{dc=ch;dirty=true};ch.onclose=()=>{if(dc===ch)dc=null};ch.onmessage=e=>{try{got(JSON.parse(e.data))}catch(x){}}};
+  async function link(){if(dead||!window.RTCPeerConnection)return;try{const p=mkPC();useDC(p.createDataChannel('tf',{ordered:false,maxRetransmits:0}));
+    await p.setLocalDescription(await p.createOffer());await iceDone(p);if(!dead)c.publish(T+'sig-'+them,JSON.stringify({sdp:p.localDescription}))}catch(e){}}
+  async function onSig(d){if(dead||!d||!d.sdp||!window.RTCPeerConnection)return;try{
+    if(d.sdp.type==='offer'&&role==='host'){const p=mkPC();p.ondatachannel=e=>useDC(e.channel);await p.setRemoteDescription(d.sdp);await p.setLocalDescription(await p.createAnswer());await iceDone(p);if(!dead)c.publish(T+'sig-'+them,JSON.stringify({sdp:p.localDescription}))}
+    else if(d.sdp.type==='answer'&&role==='guest'&&pc)await pc.setRemoteDescription(d.sdp)}catch(e){}}
+  c.on('message',(t,m)=>{if(dead)return;const r=t.slice(T.length);
+    if(r==='sig-'+role){try{onSig(JSON.parse(m.toString()))}catch(e){}return}
+    if(r!==them)return;
+    if(!m||!m.length){if(other){other=null;emit()}return}try{const d=JSON.parse(m.toString());got(d.p?d:{p:d})}catch(e){}});
+  let lastBroker=0;
+  const tm=setInterval(()=>{if(!dirty)return;dirty=false;const msg=JSON.stringify({q:++seq,p:pres});
+    if(dc&&dc.readyState==='open'){try{dc.send(msg)}catch(e){}if(Date.now()-lastBroker<1000)return}   // direct link: the broker only gets a heartbeat
+    if(c.connected){c.publish(T+role,msg);lastBroker=Date.now()}},16);
   const hb=setInterval(()=>{dirty=true;if(other&&Date.now()-lastRx>7000){other=null;emit()}},1000);
   const room={name,presence:async patch=>{for(const k in patch){if(patch[k]===null)delete pres[k];else pres[k]=patch[k]}dirty=true},
     peers:()=>other?[meP,other]:[meP],
     onPeers:(h,onErr)=>{hs.push(h);setTimeout(()=>{if(!dead&&(other||role==='host'))emit()},0);if(role==='guest')setTimeout(()=>{if(!other&&!dead)emit()},6000);return()=>{const i=hs.indexOf(h);if(i>=0)hs.splice(i,1)}},
-    connected:()=>c.connected,
-    leave:async()=>{dead=true;clearInterval(tm);clearInterval(hb);try{c.publish(T+role,'');setTimeout(()=>c.end(),300)}catch(e){}},
+    connected:()=>c.connected,direct:()=>!!(dc&&dc.readyState==='open'),
+    leave:async()=>{dead=true;clearInterval(tm);clearInterval(hb);try{dc&&dc.close();pc&&pc.close()}catch(e){}try{c.publish(T+role,'');setTimeout(()=>c.end(),300)}catch(e){}},
     emit:async()=>{},on:()=>()=>{}};
 })}}
 async function townFight(role,code){if(G.mode!=='town')return;TOWN.fight={role,code};document.body.classList.add('townfight');enterGym();
@@ -2505,6 +2520,7 @@ async function townFight(role,code){if(G.mode!=='town')return;TOWN.fight={role,c
   netMsg(role==='host'?'Waiting for your opponent…':'Joining the fight…');
   if(role==='guest')await new Promise(r=>setTimeout(r,800));
   if(G.mode==='select'&&!NET.role&&TOWN.fight)await netEnter(role,code);netUI();
+  cards.forEach(c=>{if(c.rand)chooseRandom(c)});
   setTimeout(()=>{if(TOWN.fight&&TOWN.fight.code===code&&!NET.peer&&G.mode==='select'){netMsg('Could not reach your opponent.');setTimeout(leaveGym,1500)}},15000)}
 {const _nq=netQuit;netQuit=why=>{_nq(why);if(TOWN.fight)setTimeout(()=>{if(TOWN.fight)leaveGym()},1500)}}
 $('#twMenu').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&TOWN.ui&&TOWN.ui.k==='menu')townPick2(b.dataset.a)});
@@ -2529,7 +2545,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208052628';
+const BUILD='20261208053758';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
