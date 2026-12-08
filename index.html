@@ -2559,8 +2559,13 @@ function ribbon(P,w,y,col,out){const h=w/2;for(let i=0;i<P.length-1;i++){const a
 function occluding(m,single){if(!single)m.side=THREE.DoubleSide;const U=TOWN.occ||(TOWN.occ={uP:{value:new THREE.Vector3()},uC:{value:new THREE.Vector3()}});
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
     sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWP=(modelMatrix*wq).xyz;}');
-    sh.fragmentShader='uniform vec3 uP;uniform vec3 uC;varying vec3 vWP;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(vWP.z>uP.z+1.2&&vWP.z<uC.z+6.&&abs(vWP.x-uP.x)<34.&&vWP.y>.9)discard;\n{vec3 d=uP-uC;float t=clamp(dot(vWP-uC,d)/dot(d,d),0.,1.);float q=length(vWP-(uC+d*t));if(t<.985&&q<4.2&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;if(t<.985&&q<2.6&&mod(floor(gl_FragCoord.x*.5)+floor(gl_FragCoord.y*.5),2.)<1.)discard;}')};
+    sh.fragmentShader='uniform vec3 uP;uniform vec3 uC;varying vec3 vWP;\n'+sh.fragmentShader.replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(!gl_FrontFacing){\n#ifdef USE_COLOR\ngl_FragColor.rgb=mix(vColor,vec3(1.),.35);\n#else\ngl_FragColor.rgb=mix(diffuse,vec3(1.),.35);\n#endif\n}').replace('void main() {','void main() {\nif(vWP.z>uP.z+1.2&&vWP.z<uC.z+6.&&abs(vWP.x-uP.x)<34.&&vWP.y>.9)discard;\n{vec3 d=uP-uC;float t=clamp(dot(vWP-uC,d)/dot(d,d),0.,1.);float q=length(vWP-(uC+d*t));if(t<.985&&q<4.2&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;if(t<.985&&q<2.6&&mod(floor(gl_FragCoord.x*.5)+floor(gl_FragCoord.y*.5),2.)<1.)discard;}')};
   return m}
+// the shadow pass uses the same cut, so removed walls cast no shadow over you
+function cutDepth(){const U=TOWN.occ||(TOWN.occ={uP:{value:new THREE.Vector3()},uC:{value:new THREE.Vector3()}});const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+    sh.vertexShader='varying vec3 vWP;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n{vec4 wq=vec4(transformed,1.0);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWP=(modelMatrix*wq).xyz;}');
+    sh.fragmentShader='uniform vec3 uP;uniform vec3 uC;varying vec3 vWP;\n'+sh.fragmentShader.replace('void main() {','void main() {\nif(vWP.z>uP.z+1.2&&vWP.z<uC.z+6.&&abs(vWP.x-uP.x)<34.&&vWP.y>.9)discard;')};return m}
 function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bounds;TOWN.bnd=[x0-6,z0-6,x1+6,z1+6];
   tScene.background=new THREE.Color('#9fdcff');tScene.fog=new THREE.Fog('#bfe6ff',70,230);
   tScene.add(new THREE.HemisphereLight('#ffffff','#7d8a6a',.5));
@@ -2585,11 +2590,11 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
     const g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);
     const c=new THREE.Color(k[0][(rnd()*k[0].length)|0]).offsetHSL(0,0,(rnd()-.5)*.05);bl.push(paint(g,c,new THREE.Color(k[1][(rnd()*k[1].length)|0]).offsetHSL(0,0,(rnd()-.5)*.06)));
     RG.polys.push(P)}
-  const bm=new THREE.Mesh(mergeGeos(bl),occluding(vm));bm.castShadow=bm.receiveShadow=true;tScene.add(bm);
+  const bm=new THREE.Mesh(mergeGeos(bl),occluding(vm));bm.customDepthMaterial=cutDepth();bm.castShadow=bm.receiveShadow=true;tScene.add(bm);
   // the gym: the convention centre, in gym colours with a door toward Taipei 101
   if(gym){let P=gym.p;if(polyArea(P)<0)P=P.slice().reverse();RG.polys.push(P);
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:gym.h,bevelEnabled:false});g.rotateX(-Math.PI/2);
-    const gm=new THREE.Mesh(mergeGeos([paint(g,'#f4efe4','#c9473d')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));TOWN.occM2=gm;gm.castShadow=gm.receiveShadow=true;tScene.add(gm);
+    const gm=new THREE.Mesh(mergeGeos([paint(g,'#f4efe4','#c9473d')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));TOWN.occM2=gm;gm.customDepthMaterial=cutDepth();gm.castShadow=gm.receiveShadow=true;tScene.add(gm);
     let best=null;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2.5)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;let nx=(b[1]-a[1])/L,nz=-(b[0]-a[0])/L;if(inPoly(P,mx+nx*.5,mz+nz*.5)){nx=-nx;nz=-nz}const s=-nz*40-L*.3+Math.hypot(mx,mz)*.1;if(!best||s<best.s)best={a,b,L,mx,mz,s,nx,nz}}   // prefer a long wall facing the camera (south)
     const {mx,mz,nx,nz}=best;
     const ry=Math.atan2(nx,nz),f=new THREE.Group();f.position.set(mx,0,mz);f.rotation.y=ry;tScene.add(f);
@@ -2600,7 +2605,7 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
   // Taipei 101: podium plus the stacked tower, in toon colours
   if(t101){let P=t101.p;if(polyArea(P)<0)P=P.slice().reverse();RG.polys.push(P);
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:9,bevelEnabled:false});g.rotateX(-Math.PI/2);
-    const pm=new THREE.Mesh(mergeGeos([paint(g,'#cfe0e6','#8fb0b8')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));pm.castShadow=pm.receiveShadow=true;tScene.add(pm);
+    const pm=new THREE.Mesh(mergeGeos([paint(g,'#cfe0e6','#8fb0b8')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));pm.customDepthMaterial=cutDepth();pm.castShadow=pm.receiveShadow=true;tScene.add(pm);
     let cx=0,cz=0;for(const p of P){cx+=p[0];cz+=p[1]}cx/=P.length;cz/=P.length;
     const T=new THREE.Group();T.position.set(cx,0,cz);T.rotation.y=.2;tScene.add(T);
     const fr=(rb,rt,h,y,c)=>{const g=new THREE.CylinderGeometry(rt*Math.SQRT2,rb*Math.SQRT2,h,4,1);g.rotateY(Math.PI/4);return tAdd(g,c,0,y+h/2,0,{to:T})};
@@ -2616,7 +2621,7 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
   const ok=pts.filter(([x,z])=>!realBlocked(x,z,.8));
   {const n=ok.length,om=c=>occluding(new THREE.MeshToonMaterial({color:c,gradientMap:twGrad}),1),tr=new THREE.InstancedMesh(new THREE.CylinderGeometry(.18,.26,1.4,6),om('#8a5a3b'),n),c1=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1.15,0),om('#3f9d4f'),n),c2=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(.8,0),om('#5cbf68'),n),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),V=new THREE.Vector3();
     ok.forEach(([x,z],i)=>{const s=.85+rnd()*.5;Q.setFromAxisAngle(new THREE.Vector3(0,1,0),rnd()*6);S.set(s,s,s);M.compose(V.set(x,.7*s,z),Q,S);tr.setMatrixAt(i,M);M.compose(V.set(x,1.9*s,z),Q,S);c1.setMatrixAt(i,M);M.compose(V.set(x,2.7*s,z),Q,S);c2.setMatrixAt(i,M)});
-    for(const m of[tr,c1,c2]){m.castShadow=true;tScene.add(m)}}
+    for(const m of[tr,c1,c2]){m.castShadow=true;m.customDepthMaterial=cutDepth();tScene.add(m)}}
   // collision grid for the footprints
   RG.polys.forEach((P,i)=>{let a0=1e9,b0=1e9,a1=-1e9,b1=-1e9;for(const p of P){a0=Math.min(a0,p[0]);a1=Math.max(a1,p[0]);b0=Math.min(b0,p[1]);b1=Math.max(b1,p[1])}
     for(let cx=Math.floor((a0-1)/RG.cell);cx<=Math.floor((a1+1)/RG.cell);cx++)for(let cz=Math.floor((b0-1)/RG.cell);cz<=Math.floor((b1+1)/RG.cell);cz++){const k=cx+','+cz;(RG.m.get(k)||RG.m.set(k,[]).get(k)).push(i)}});
@@ -2644,7 +2649,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208071601';
+const BUILD='20261208072412';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
