@@ -1626,19 +1626,18 @@ function rnd01(){try{const u=new Uint32Array(1);crypto.getRandomValues(u);return
 function pickRandom(c){const o=cards[1-c.i];let pool=ROSTER.filter(e=>!o||o.rand||e!==o.entry);
   const fresh=pool.filter(e=>e.id!==c.lastRand);if(fresh.length)pool=fresh;      // never the same fighter twice in a row
   const e=pool[rnd01()*pool.length|0]||ROSTER[0];c.lastRand=e.id;return e}
-/* Random stays a mystery until FIGHT: the stage shows a black shadow that keeps changing shape between the fighters, with a glowing "?" */
-const SHADOWS={};let silTick=0;
+/* Random stays a mystery until FIGHT: the stage shows a black cat shadow with a glowing "?" */
+const SHADOWS={};
 async function silModel(e){if(SHADOWS[e.id])return SHADOWS[e.id];const d=await charData(e);e._thumb=e._thumb||d.thumb;
   const m=d.make?d.make():cloneSkinned(d.model),dark=new THREE.MeshBasicMaterial({color:0x050407});
   m.traverse(o=>{if(!o.isMesh)return;if(o.userData.shell){o.visible=false;return}o.material=o.isSkinnedMesh?Object.assign(dark.clone(),{skinning:true}):dark;o.castShadow=false});
   return SHADOWS[e.id]=m}
 const QTEX=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.font='bold 104px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
   x.shadowColor='#ffd166';x.shadowBlur=18;x.fillStyle='#ffd166';x.fillText('?',64,70);return new THREE.CanvasTexture(cv)})();
-async function showShadow(c){if(!c.rand||c.entry)return;const k=(c.silK=(c.silK||0)+1)%ROSTER.length,e=ROSTER[k],m=await silModel(e);if(!c.rand||c.entry)return;
+async function showShadow(c){if(!c.rand||c.entry)return;const e=ROSTER.find(x=>/owow/i.test(x.name))||ROSTER[0],m=await silModel(e);if(!c.rand||c.entry)return;
   const f=G.F[c.i],base=c.an||cards[1-c.i].an;if(!base)return;
   f.build({...base,kit:0,model:m,yaw:0,por:RAND_THUMB,name:'???',hk:1});
   const q=new THREE.Sprite(new THREE.SpriteMaterial({map:QTEX,transparent:true,depthWrite:false}));q.scale.set(.7,.7,1);q.position.y=f.hh+.45;q.userData.q=1;f.rig.add(q);c.q=q}
-setInterval(()=>{if(G.mode!=='select')return;silTick++;cards.forEach(c=>{if(c.rand&&!c.entry)showShadow(c)})},900);
 function shadowUI(c){c.nameEl.value='???';c.el.querySelector('.style').textContent='A random fighter, revealed when the fight starts';
   c.el.querySelector('.stats').innerHTML=Object.keys(SNAME).map(k=>`<span>${SNAME[k]}</span><i><b style="width:0"></b></i><span class="v">?</span>`).join('');
   c.el.querySelector('.note').textContent='';c.el.querySelector('.del').classList.add('hide');c.status('')}
@@ -1801,7 +1800,7 @@ function tick(){
       if(G.endT===70)G.F.forEach(f=>{if(f.state!=='ko'&&f.hp>0&&G.F[1-f.i].state==='ko'){f.state='win';f.t=0}});
       if(G.endT===330)afterRound()}
     else if(G.mode!=='over'||true){if(G.mode==='over')for(const f of G.F)if(f.champ){if(f.state!=='win'){f.state='win';f.t=64}f.t++}
-      for(const f of G.F)if(f.state!=='win'&&f.state!=='ko')f.phys();if(G.mode==='select'){a.face=1;b.face=-1}}
+      for(const f of G.F)if(f.state!=='win'&&f.state!=='ko')f.phys();if(G.mode==='select'){a.face=1;b.face=-1;const gap=VW()<=860?.62:1.3;a.x+=(-gap-a.x)*.2;b.x+=(gap-b.x)*.2}}   // phones: the cards cover the sides, so the two fighters stand close together in the middle
   }
   // push apart
   // body boxes: fighters can't overlap (jumping over is still allowed when one is clearly above the other's head)
@@ -2076,7 +2075,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208001806';
+const BUILD='20261208002228';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
