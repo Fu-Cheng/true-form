@@ -254,6 +254,7 @@ body.viewing #fsBtn{display:none!important}
 #townUI{position:fixed;inset:0;pointer-events:none;z-index:6}
 body:not(.intown) #twTime,body:not(.intown) #twWx,body:not(.intown) #twBike,body:not(.intown) #twCredit{display:none!important}
 #twTime{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 26px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}html.rot #twTime{top:38px;left:12px}body.twui #twTime{display:none}#twWx{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 118px);top:calc(max(12px,env(safe-area-inset-top)) + 26px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}html.rot #twWx{top:38px;left:130px}body.twui #twWx{display:none}
+#twCompass{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 62px);width:40px;height:40px;border-radius:50%;pointer-events:auto;background:rgba(18,16,24,.6);border:1px solid rgba(255,255,255,.4);color:#fff;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}#twCompass span{display:block;font:900 15px sans-serif;color:#ff5a4e;transition:transform .1s linear}#twCompass span:before{content:'▲';display:block;font-size:10px;line-height:8px;text-align:center}body:not(.intown) #twCompass,body.twui #twCompass{display:none}
 #twBike{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 210px);width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(18,16,24,.6);color:#fff;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;line-height:1;cursor:pointer;touch-action:none}#twBike small{font-size:10px;opacity:.7;margin-top:2px}html.rot #twBike{right:16px;bottom:142px;width:50px;height:50px;font-size:22px}@media (max-height:500px){#twBike{bottom:calc(env(safe-area-inset-bottom) + 142px);width:50px;height:50px;font-size:22px}}body.riding #twBike{background:rgba(255,210,63,.85);border-color:#fff}body.twui #twBike{display:none}
 #townUI .tw-on{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));pointer-events:auto;background:rgba(18,16,24,.72);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;min-width:150px;max-width:220px;color:#fff;font-size:14px}
 html.rot #townUI .tw-on{top:12px;right:12px}
@@ -2385,6 +2386,10 @@ async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view'&&!TOWN.fight)ret
 function townFrame(dt){const me=TOWN.me;if(!me)return;
   let dx=0,dz=0;const K=c=>keys.has(c);
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
+  // follow view (like a map app's navigation mode): up walks the way you face, left/right turn you and the camera with you
+  const fol=TOWN.real&&camFollow();if(TOWN.hd==null)TOWN.hd=Math.PI;
+  if(fol&&!TOWN.ui&&(dx||dz)){const tr=(me.userData.ride?1.7:2.3)*dt;TOWN.hd-=dx*tr*(dz>0?-1:1);const f=dz?-dz:0;
+    if(f){dx=Math.sin(TOWN.hd)*f;dz=Math.cos(TOWN.hd)*f}else{dx=dz=0;let d=TOWN.hd-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14)}}
   const yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;
   document.body.classList.toggle('twui',!!TOWN.ui&&TOWN.ui.k!=='menu');
   if(TOWN.ui){TOWN.navX=dx;TOWN.navZ=dz;dx=dz=0}
@@ -2419,8 +2424,12 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     if(TOWN.inv&&now-TOWN.inv.t>20000){townSay('No answer from '+TOWN.inv.n+'.',1);TOWN.inv=null;delete TOWN.ex.ch;townSend(true)}}
   townSend();
   const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=TOWN.real?(narrow?50:44):(narrow?44:38);tCam.updateProjectionMatrix();
-  const want=TOWN.real?new THREE.Vector3(p.x,narrow?13:14,p.z+(narrow?16:18)):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*6):1);TOWN.camInit=1;if(TOWN.real)tCam.lookAt(p.x,narrow?-1.5:.2,p.z-20);else tCam.lookAt(p.x,.8,p.z-.5);
-  if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&l.position.z<p.z+3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,TOWN.CUT?p.z:1e6);TOWN.occ.uC.value.copy(tCam.position)}{const S=TOWN.sun,c=S.shadow.camera,T=(c.right-c.left)/S.shadow.mapSize.x,O=TOWN.sunOff||new THREE.Vector3(12,26,10),B=(TOWN.sb&&TOWN.sb.k===O.x+','+O.y)?TOWN.sb:(TOWN.sb=(()=>{const d=O.clone().normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),d).normalize();return{k:O.x+','+O.y,d,r,u:new THREE.Vector3().crossVectors(d,r)}})()),P=new THREE.Vector3(p.x,0,p.z),Q=new THREE.Vector3().addScaledVector(B.r,Math.round(P.dot(B.r)/T)*T).addScaledVector(B.u,Math.round(P.dot(B.u)/T)*T).addScaledVector(B.d,P.dot(B.d));S.target.position.copy(Q);S.position.copy(Q).add(O)}
+  const h=fol?TOWN.hd:Math.PI,fx=Math.sin(h),fz=Math.cos(h);TOWN.fx=fx;TOWN.fz=fz;
+  const want=TOWN.real?(fol?new THREE.Vector3(p.x-fx*(narrow?10:11),narrow?6.5:7,p.z-fz*(narrow?10:11)):new THREE.Vector3(p.x,narrow?13:14,p.z+(narrow?16:18))):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));
+  tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*(fol?9:6)):1);TOWN.camInit=1;
+  if(fol)tCam.lookAt(p.x+fx*14,narrow?.6:1.2,p.z+fz*14);else if(TOWN.real)tCam.lookAt(p.x,narrow?-1.5:.2,p.z-20);else tCam.lookAt(p.x,.8,p.z-.5);
+  {const c=document.getElementById('twCompass');if(c){c.style.display=TOWN.real?'':'none';c.firstChild.style.transform='rotate('+(fol?(h-Math.PI):0)+'rad)'}}
+  if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&((l.position.x-p.x)*(TOWN.fx||0)+(l.position.z-p.z)*(TOWN.fz==null?-1:TOWN.fz))>-3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,TOWN.CUT?p.z:1e6);TOWN.occ.uC.value.copy(tCam.position)}{const S=TOWN.sun,c=S.shadow.camera,T=(c.right-c.left)/S.shadow.mapSize.x,O=TOWN.sunOff||new THREE.Vector3(12,26,10),B=(TOWN.sb&&TOWN.sb.k===O.x+','+O.y)?TOWN.sb:(TOWN.sb=(()=>{const d=O.clone().normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),d).normalize();return{k:O.x+','+O.y,d,r,u:new THREE.Vector3().crossVectors(d,r)}})()),P=new THREE.Vector3(p.x,0,p.z),Q=new THREE.Vector3().addScaledVector(B.r,Math.round(P.dot(B.r)/T)*T).addScaledVector(B.u,Math.round(P.dot(B.u)/T)*T).addScaledVector(B.d,P.dot(B.d));S.target.position.copy(Q);S.position.copy(Q).add(O)}
   tilesTick(p);todTick();{const W=TOWN.wxW||{};rainTick(dt,p,W);if(W.storm){TOWN.flash=Math.max(0,(TOWN.flash||0)-dt*3);if(Math.random()<dt*.12)TOWN.flash=1;TOWN.hemi.intensity=TOWN.hemiBase+TOWN.flash*1.4}else if(TOWN.flash){TOWN.flash=0;TOWN.hemi.intensity=TOWN.hemiBase}}fadeTick(dt,p);R.render(tScene,tCam)}
 const tRay=new THREE.Raycaster(),tPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function townPick(x,y){tRay.setFromCamera({x:x/VW()*2-1,y:-(y/VH())*2+1},tCam);const v=new THREE.Vector3();return tRay.ray.intersectPlane(tPl,v)?{x:v.x,z:v.z}:null}
@@ -2627,9 +2636,12 @@ function placeMRT(){const M=TOWN.mrt;if(!M)return;for(const e of M.exits){const 
 function makeGymSign(){let g;
   if(TOWN.gymSignG){g=TOWN.gymSignG.clone(true);g.traverse(o=>{if(o.isMesh){const M=o.material;o.material=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:M.emissive,emissiveMap:M.emissiveMap});o.castShadow=true}});return g}
   g=new THREE.Group();for(const sx of[-.75,.75])tAdd(new THREE.BoxGeometry(.14,2.6,.14),'#3b2a2a',sx,1.3,0,{to:g});
-  const tx=tLabel('道館',{bg:'#22202a',col:'#ffd23f',stroke:false,font:'900 96px "Noto Sans TC",sans-serif',w:256,h:128});
+  const tx=tLabel('GYM',{bg:'#22202a',col:'#ffd23f',stroke:false,font:'900 96px "Noto Sans TC",sans-serif',w:256,h:128});
   for(const r of[0,Math.PI]){const b=new THREE.Mesh(new THREE.PlaneGeometry(1.8,.9),new THREE.MeshBasicMaterial({map:tx}));b.position.set(0,2.15,r?-.06:.06);b.rotation.y=r;g.add(b)}
   tAdd(new THREE.BoxGeometry(1.95,.12,.16),'#c9473d',0,2.66,0,{to:g});return g}
+/* camera mode: 'follow' (default, the view turns with you) or 'north' (north always up); the compass button switches */
+function camFollow(){return (localStorage.getItem('pfCam')||'follow')==='follow'}
+function camToggle(){localStorage.setItem('pfCam',camFollow()?'north':'follow');TOWN.camInit=1}
 function modFor(b){const C=TOWN.mods.filter(m=>!m.b&&inPoly(b.p,m.x,m.z));if(C.length<2)return C[0];const A=Math.abs(polyArea(b.p)),d=m=>(m.poly?Math.abs(Math.abs(polyArea(m.poly))-A):1e6)+Math.abs((m.h||0)-(b.h||0))*.01;return C.sort((u,v)=>d(u)-d(v))[0]}   // several models over one spot (101 tower + mall): footprint size, then height, decides
 function placeMod(m){const R=new THREE.Group();R.position.set(m.x,0,m.z);R.rotation.y=m.rot||0;R.add(m.scene);
   m.scene.traverse(o=>{if(!o.isMesh)return;const M=o.material;const t=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:M.emissive,emissiveMap:M.emissiveMap,transparent:M.transparent,opacity:M.opacity});
@@ -2702,7 +2714,7 @@ function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group
     const {mx,mz,nx,nz}=best;
     const ry=Math.atan2(nx,nz),f=new THREE.Group();f.position.set(mx,0,mz);f.rotation.y=ry;G.add(f);
     tAdd(new THREE.BoxGeometry(3.2,3.4,.3),'#3b2a2a',0,1.7,.1,{to:f,ns:1});tAdd(new THREE.BoxGeometry(4,.4,.8),'#c9473d',0,3.6,.3,{to:f});
-    const sg=makeGymSign();sg.scale.setScalar(1.5);sg.position.set(3.3,0,2.1);sg.rotation.y=-.35;f.add(sg);   // the 道館 sign stands by the door; the building keeps its real name
+    const sg=makeGymSign();sg.scale.setScalar(1.5);sg.position.set(3.3,0,2.1);sg.rotation.y=-.35;f.add(sg);   // the GYM sign stands by the door; the building keeps its real name
     const mat=new THREE.Mesh(new THREE.PlaneGeometry(3.4,1.8),new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.55}));mat.rotation.x=-Math.PI/2;mat.position.set(0,.07,1.3);f.add(mat);TOWN.mat=mat;
     TOWN.door={x:mx+nx*1.3,z:mz+nz*1.3,nx,nz};TOWN.spawn={x:mx+nx*4.2,z:mz+nz*4.2,r0:.8,r1:2.8}}
   // Taipei 101: podium plus the stacked tower, in toon colours
@@ -2747,6 +2759,7 @@ function buildRealTown(D){TOWN.real=true;TOWN.labs=[];const [x0,z0,x1,z1]=D.boun
   if(!TOWN.door){TOWN.door={x:0,z:40,nx:0,nz:1};TOWN.spawn={x:0,z:45,r0:1,r1:4}}
   // the OpenStreetMap credit the licence asks for
   const cr=document.createElement('div');cr.id='twCredit';cr.textContent='Map data © OpenStreetMap contributors';$('#townUI').appendChild(cr);
+  if(!$('#twCompass')){const c=document.createElement('button');c.id='twCompass';c.type='button';c.title='View: follow / north up';c.innerHTML='<span>N</span>';c.onclick=e=>{e.stopPropagation();camToggle()};c.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});$('#townUI').appendChild(c)}
   if(!$('#twBike')){const bb=document.createElement('button');bb.id='twBike';bb.type='button';bb.innerHTML='<span>🚲</span><small>B</small>';bb.title='Ride a bike (B)';bb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();TOWN.bikeTap=true});$('#townUI').appendChild(bb)}
   if(!$('#twTime')){const tb=document.createElement('button');tb.id='twTime';tb.type='button';tb.title='Time of day';tb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();TOWN.todI=(TOWN.todI+1)%5;localStorage.setItem('pfTime',TOWN.todI);TOWN.todDirty=true;todTick()});$('#townUI').appendChild(tb)}
   if(!$('#twWx')){const wb=document.createElement('button');wb.id='twWx';wb.type='button';wb.title='Weather';wb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();TOWN.wxI=(TOWN.wxI+1)%5;localStorage.setItem('pfWx',TOWN.wxI);TOWN.todDirty=true;todTick()});$('#townUI').appendChild(wb);wxFetch();setInterval(wxFetch,6e5)}}
@@ -2763,7 +2776,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208125343';
+const BUILD='20261208125653';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
