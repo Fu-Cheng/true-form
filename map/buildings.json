@@ -1,1 +1,34 @@
-{"use": ["att4fun", "breeze-nanshan", "fe-a13", "grand-hyatt", "intl-trade-bldg", "nanshan-plaza", "skm-a11", "skm-a9", "sky-tower", "taipei101", "ticc", "twtc-hall1", "vieshow-a16"], "props": {"bike": "models/props/bike.json"}}
+{
+ "use": [
+  "att4fun",
+  "breeze-nanshan",
+  "fe-a13",
+  "grand-hyatt",
+  "intl-trade-bldg",
+  "nanshan-plaza",
+  "skm-a11",
+  "skm-a9",
+  "sky-tower",
+  "taipei101",
+  "ticc",
+  "twtc-hall1",
+  "vieshow-a16",
+  "taipei-dome",
+  "sys-memorial-hall",
+  "city-hall",
+  "taipei-arena",
+  "songshan-station",
+  "breeze-center",
+  "new-horizon",
+  "cathay-financial",
+  "fubon-a25",
+  "fe-garden-city",
+  "heping-gym",
+  "cathay-landmark",
+  "skm-a8"
+ ],
+ "props": {
+  "bike": "models/props/bike.json"
+ },
+ "mrt": "models/buildings/mrt-exits.json"
+}
