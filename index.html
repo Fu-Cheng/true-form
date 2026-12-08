@@ -2390,7 +2390,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   const fol=TOWN.real&&camFollow();if(TOWN.hd==null)TOWN.hd=Math.PI;
   if(TOWN.real&&!TOWN.ui){const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q){if(!camFollow())camToggle();TOWN.hd+=q*2*dt}}   // Q / E turn the view (a drag on the screen does too)
   if(fol&&!TOWN.ui&&(dx||dz)){const h=TOWN.hd,fx=Math.sin(h),fz=Math.cos(h),wx=-fz*dx-fx*dz,wz=fx*dx-fz*dz;   // the stick is read relative to the screen
-    dx=wx;dz=wz;let d=Math.atan2(wx,wz)-h;d=Math.atan2(Math.sin(d),Math.cos(d));if(Math.abs(d)<1)TOWN.hd+=d*Math.min(1,dt*.8)}   // controls work as before (push = that way on screen); the view only drifts round behind you when you head roughly forward, so it never spins
+    dx=wx;dz=wz;}   // the view turns only when you swipe / drag / press Q E (FC)   // controls work as before (push = that way on screen); the view only drifts round behind you when you head roughly forward, so it never spins
   const yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;
   document.body.classList.toggle('twui',!!TOWN.ui&&TOWN.ui.k!=='menu');
   if(TOWN.ui){TOWN.navX=dx;TOWN.navZ=dz;dx=dz=0}
@@ -2781,7 +2781,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208131328';
+const BUILD='20261208131730';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
