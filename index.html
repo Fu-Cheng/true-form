@@ -1622,8 +1622,30 @@ function syncSeg(){const el=cards[1].el,m=G.net?'net':G.cpu?'cpu':'pvp';el.query
 const RAND_THUMB=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=96;const x=cv.getContext('2d');x.fillStyle='#2a1d22';x.fillRect(0,0,96,96);
   x.fillStyle='#ffd166';x.font='bold 62px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('?',48,52);return cv})();
 const takenBy=c=>{const o=cards[1-c.i];return o&&!o.rand&&o.entry?o.entry:null};
-function pickRandom(c){const o=cards[1-c.i],pool=ROSTER.filter(e=>!o||e!==o.entry);return pool[Math.random()*pool.length|0]||ROSTER[0]}
-async function chooseRandom(c){c.rand=true;await choose(c,pickRandom(c),{rand:true})}
+function rnd01(){try{const u=new Uint32Array(1);crypto.getRandomValues(u);return u[0]/4294967296}catch(e){return Math.random()}}
+function pickRandom(c){const o=cards[1-c.i];let pool=ROSTER.filter(e=>!o||o.rand||e!==o.entry);
+  const fresh=pool.filter(e=>e.id!==c.lastRand);if(fresh.length)pool=fresh;      // never the same fighter twice in a row
+  const e=pool[rnd01()*pool.length|0]||ROSTER[0];c.lastRand=e.id;return e}
+/* Random stays a mystery until FIGHT: the stage shows a black shadow that keeps changing shape between the fighters, with a glowing "?" */
+const SHADOWS={};let silTick=0;
+async function silModel(e){if(SHADOWS[e.id])return SHADOWS[e.id];const d=await charData(e);e._thumb=e._thumb||d.thumb;
+  const m=d.make?d.make():cloneSkinned(d.model),dark=new THREE.MeshBasicMaterial({color:0x050407});
+  m.traverse(o=>{if(!o.isMesh)return;if(o.userData.shell){o.visible=false;return}o.material=o.isSkinnedMesh?Object.assign(dark.clone(),{skinning:true}):dark;o.castShadow=false});
+  return SHADOWS[e.id]=m}
+const QTEX=(()=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.font='bold 104px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.shadowColor='#ffd166';x.shadowBlur=18;x.fillStyle='#ffd166';x.fillText('?',64,70);return new THREE.CanvasTexture(cv)})();
+async function showShadow(c){if(!c.rand||c.entry)return;const k=(c.silK=(c.silK||0)+1)%ROSTER.length,e=ROSTER[k],m=await silModel(e);if(!c.rand||c.entry)return;
+  const f=G.F[c.i],base=c.an||cards[1-c.i].an;if(!base)return;
+  f.build({...base,kit:0,model:m,yaw:0,por:RAND_THUMB,name:'???',hk:1});
+  const q=new THREE.Sprite(new THREE.SpriteMaterial({map:QTEX,transparent:true,depthWrite:false}));q.scale.set(.7,.7,1);q.position.y=f.hh+.45;q.userData.q=1;f.rig.add(q);c.q=q}
+setInterval(()=>{if(G.mode!=='select')return;silTick++;cards.forEach(c=>{if(c.rand&&!c.entry)showShadow(c)})},900);
+function shadowUI(c){c.nameEl.value='???';c.el.querySelector('.style').textContent='A random fighter, revealed when the fight starts';
+  c.el.querySelector('.stats').innerHTML=Object.keys(SNAME).map(k=>`<span>${SNAME[k]}</span><i><b style="width:0"></b></i><span class="v">?</span>`).join('');
+  c.el.querySelector('.note').textContent='';c.el.querySelector('.del').classList.add('hide');c.status('')}
+async function chooseRandom(c){
+  if(G.net){c.rand=true;await choose(c,pickRandom(c),{rand:true});return}   // online: both screens must agree, so pick right away
+  c.rand=true;c.entry=null;c.sel=null;drawRoster();shadowUI(c);await showShadow(c)}
+async function revealRandom(){for(const c of cards)if(c.rand&&!c.entry){await choose(c,pickRandom(c),{rand:true,force:1})}}
 function drawRoster(){
   cards.forEach(c=>{const r=c.el.querySelector('.roster');r.innerHTML='';const tk=takenBy(c);
     {const b=document.createElement('button');b.type='button';b.className='pick rnd';b.setAttribute('role','option');b.setAttribute('aria-selected',!!c.rand);b.title='Random';
@@ -1636,7 +1658,7 @@ function drawRoster(){
 }
 async function choose(c,e,o){o=o||{};
   if(!o.force&&e===takenBy(c))return;            // the other side got this one first
-  c.rand=!!o.rand;const other=cards[1-c.i];
+  c.rand=!!o.rand;const other=cards[1-c.i];c.q=null;
   c.sel=e.id;drawRoster();c.status('Loading fighter…');
   const bump=other&&other.rand&&other.entry===e&&!o.force;   // a random pick never blocks: it moves on
   try{const d=await charData(e);e._thumb=d.thumb;c.data=d;c.entry=e;if(bump)chooseRandom(other);if(!c.named||e.sample!==undefined)c.named=false;
@@ -1726,10 +1748,10 @@ function afterRound(){
   if(W[0]>=2||W[1]>=2){const w=W[0]===W[1]?-1:W[0]>W[1]?0:1;G.mode='over';if(w>=0)G.F[w].champ=1;say(w<0?'DRAW':G.F[w].cfg.name,w<0?'Both fighters won two rounds':'wins the match!');banner.classList.add('top');banner.classList.toggle('short',VH()<520);show('#pauseBtn',0);$('#fsBtn').classList.add('hide');show('#endUI',1);show('#touch',0);$('#again').focus()}
   else{G.round++;startRound()}
 }
-function toSelect(){G.mode='select';music('select');NET.live=false;G.paused=false;show('#pauseUI',0);show('#endUI',0);show('#hud',0);show('#pauseBtn',0);show('#touch',0);show('#select',1);banner.textContent='';fsUI();
+function toSelect(){G.mode='select';if(!G.net)cards.forEach(c=>{if(c.rand)setTimeout(()=>chooseRandom(c),0)});music('select');NET.live=false;G.paused=false;show('#pauseUI',0);show('#endUI',0);show('#hud',0);show('#pauseBtn',0);show('#touch',0);show('#select',1);banner.textContent='';fsUI();
   G.projs.forEach(p=>scene.remove(p.g));G.projs=[];G.F[0].reset(-1.3);G.F[1].reset(1.3)}
 function togglePause(){if(G.mode==='over'||NET.role)return;G.paused=!G.paused;show('#pauseUI',G.paused);if(G.paused)$('#resume').focus()}
-$('#go').addEventListener('click',()=>{if(NET.role==='guest')return;if(G.net&&!NET.role){$('#netMsg').textContent='Create a room first, or enter the code your friend gave you.';return}if(NET.role==='host'){if(!NET.peer){$('#netMsg').textContent="Your opponent hasn't joined yet.";return}netGo();return}startMatch()});
+$('#go').addEventListener('click',()=>{if(NET.role==='guest')return;if(G.net&&!NET.role){$('#netMsg').textContent='Create a room first, or enter the code your friend gave you.';return}if(NET.role==='host'){if(!NET.peer){$('#netMsg').textContent="Your opponent hasn't joined yet.";return}netGo();return}revealRandom().then(startMatch)});
 $('#again').addEventListener('click',()=>{if(NET.role==='guest')return;show('#endUI',0);if(NET.role==='host'){if(NET.peer)netGo();else toSelect();return}startMatch()});
 $('#resume').addEventListener('click',togglePause);
 /* phones: no zoom on rapid taps, full screen + landscape */
@@ -2054,7 +2076,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208000341';
+const BUILD='20261208001806';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
