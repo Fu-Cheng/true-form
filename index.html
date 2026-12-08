@@ -2419,11 +2419,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=TOWN.real?(narrow?50:44):(narrow?44:38);tCam.updateProjectionMatrix();
   const want=TOWN.real?new THREE.Vector3(p.x,narrow?13:14,p.z+(narrow?16:18)):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*6):1);TOWN.camInit=1;if(TOWN.real)tCam.lookAt(p.x,narrow?-1.5:.2,p.z-20);else tCam.lookAt(p.x,.8,p.z-.5);
   if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&l.position.z<p.z+3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,TOWN.CUT?p.z:1e6);TOWN.occ.uC.value.copy(tCam.position)}{const S=TOWN.sun,c=S.shadow.camera,T=(c.right-c.left)/S.shadow.mapSize.x,B=TOWN.sb||(TOWN.sb=(()=>{const d=new THREE.Vector3(12,26,10).normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),d).normalize();return{d,r,u:new THREE.Vector3().crossVectors(d,r)}})()),P=new THREE.Vector3(p.x,0,p.z),Q=new THREE.Vector3().addScaledVector(B.r,Math.round(P.dot(B.r)/T)*T).addScaledVector(B.u,Math.round(P.dot(B.u)/T)*T).addScaledVector(B.d,P.dot(B.d));S.target.position.copy(Q);S.position.copy(Q).add(new THREE.Vector3(12,26,10))}
-  R.render(tScene,tCam);
-  // where a building hides you, your silhouette shows through it (buildings are no longer cut away)
-  if(TOWN.real&&!TOWN.CUT){const sil=TOWN.sil||(TOWN.sil=(()=>{const q=new THREE.Scene();q.overrideMaterial=new THREE.MeshBasicMaterial({color:'#ffd23f',transparent:true,opacity:.6,depthFunc:THREE.GreaterDepth,depthWrite:false});return q})());
-    const hid=[];me.traverse(o=>{if(o.visible&&(o.isSprite||(o.isMesh&&o.material&&o.material.isMeshBasicMaterial))){o.visible=false;hid.push(o)}});
-    sil.add(me);const ac=R.autoClear;R.autoClear=false;R.render(sil,tCam);R.autoClear=ac;tScene.add(me);for(const o of hid)o.visible=true}}
+  fadeTick(dt,p);R.render(tScene,tCam)}
 const tRay=new THREE.Raycaster(),tPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function townPick(x,y){tRay.setFromCamera({x:x/VW()*2-1,y:-(y/VH())*2+1},tCam);const v=new THREE.Vector3();return tRay.ray.intersectPlane(tPl,v)?{x:v.x,z:v.z}:null}
 {const lp=e=>ROT.on?{x:e.clientY,y:(ROT.w||innerWidth)-e.clientX}:{x:e.clientX,y:e.clientY};
@@ -2563,11 +2559,18 @@ TOWN.mapP=fetch('map/xinyi.json').then(r=>r.ok?r.json():null).then(d=>{TOWN.map=
 TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(d&&d.props&&d.props.bike&&gltf)await new Promise(ok=>gltf.load(d.props.bike,g=>{TOWN.bikeG=g.scene;ok()},undefined,()=>ok()));if(!d||!d.use||!d.use.length||!gltf)return;const alt=new URLSearchParams(location.search).get('b101');if(alt)d.use=d.use.map(u=>u==='taipei101'?'taipei101-'+alt:u);const dir=d.dir||'models/buildings/',ix=await (await fetch(dir+'index.json')).json();
   await Promise.all(ix.buildings.filter(m=>d.use.includes(m.id)).map(m=>new Promise(ok=>gltf.load(dir+m.file,g=>{m.scene=g.scene;TOWN.mods.push(m);ok()},undefined,()=>{console.warn('building model failed',m.file);ok()}))))}).catch(e=>console.warn('building list',e.message));
 TOWN.RIDE=12;TOWN.mapP=Promise.all([TOWN.mapP,TOWN.modP]);
+/* buildings between the camera and you fade out (and back in) as a whole, so you are never hidden and nothing flickers */
+TOWN.fade=[];function fadeable(o){const mats=[];o.traverse(q=>{if(q.isMesh){q.material=q.material.clone();mats.push(q.material);q.userData.fadeOf=o}});TOWN.fade.push({o,mats,a:1,hold:0});return o}
+const fRay=new THREE.Raycaster();
+function fadeTick(dt,p){const F=TOWN.fade;if(!F.length)return;const hit=new Set(),objs=F.map(f=>f.o);
+  for(const y of[.3,1.2,2.2]){const t=new THREE.Vector3(p.x,y,p.z),d=t.clone().sub(tCam.position),L=d.length();fRay.set(tCam.position,d.normalize());fRay.far=L-.4;for(const h of fRay.intersectObjects(objs,true)){const f=h.object.userData.fadeOf;if(f)hit.add(f)}}
+  for(const f of F){if(hit.has(f.o))f.hold=.6;else f.hold-=dt;const want=f.hold>0?.12:1;if(f.a===want)continue;f.a=want<f.a?Math.max(want,f.a-dt*3):Math.min(want,f.a+dt*2);
+    const tr=f.a<.999;for(const m of f.mats){if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true}m.opacity=f.a;m.depthWrite=f.a>.6;m.side=tr?THREE.FrontSide:THREE.DoubleSide}f.o.traverse(q=>{if(q.isMesh)q.castShadow=f.a>.6})}}
 function modFor(b){return TOWN.mods.find(m=>!m.b&&inPoly(b.p,m.x,m.z))}
 function placeMod(m){const R=new THREE.Group();R.position.set(m.x,0,m.z);R.rotation.y=m.rot||0;R.add(m.scene);
   m.scene.traverse(o=>{if(!o.isMesh)return;const M=o.material;const t=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:M.emissive,emissiveMap:M.emissiveMap,transparent:M.transparent,opacity:M.opacity});
-    o.material=occluding(t);o.customDepthMaterial=cutDepth();o.castShadow=o.receiveShadow=true});
-  tScene.add(R);return R}
+    o.material=t;o.castShadow=o.receiveShadow=true});
+  fadeable(R);tScene.add(R);return R}
 function townSpawn(me,S){const rnd=()=>rnd01();for(let i=0;i<60;i++){const a=rnd()*Math.PI*2,r=S.r0+(S.r1-S.r0)*rnd()+i*.05,x=S.x+Math.sin(a)*r,z=S.z+Math.cos(a)*r;if(!tBlocked(x,z,.5)){me.position.set(x,0,z);return}}me.position.set(S.x,0,S.z)}
 function polyArea(P){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p[0]*q[1]-q[0]*p[1]}return a/2}
 function inPoly(P,x,z){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
@@ -2626,13 +2629,13 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
     let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const k=PAL[b.k]||PAL[4],h=hMap(b.h);
     const g=new THREE.ExtrudeGeometry(sh,{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);
-    const c=new THREE.Color(k[0][(rnd()*k[0].length)|0]).offsetHSL(0,0,(rnd()-.5)*.05);bl.push(paint(g,c,new THREE.Color(k[1][(rnd()*k[1].length)|0]).offsetHSL(0,0,(rnd()-.5)*.06)));
+    const c=new THREE.Color(k[0][(rnd()*k[0].length)|0]).offsetHSL(0,0,(rnd()-.5)*.05);bl.push(fadeable(new THREE.Mesh(paint(g,c,new THREE.Color(k[1][(rnd()*k[1].length)|0]).offsetHSL(0,0,(rnd()-.5)*.06)),vm.clone())));
     RG.polys.push(P)}
-  const bm=new THREE.Mesh(mergeGeos(bl),occluding(vm));bm.customDepthMaterial=cutDepth();bm.castShadow=bm.receiveShadow=true;tScene.add(bm);
+  for(const m of bl){m.castShadow=m.receiveShadow=true;tScene.add(m)}
   // the gym: the convention centre, in gym colours with a door toward Taipei 101
   if(gym){let P=gym.p;if(polyArea(P)<0)P=P.slice().reverse();RG.polys.push(P);
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:hMap(gym.h),bevelEnabled:false});g.rotateX(-Math.PI/2);
-    if(!gym.mod){const gm=new THREE.Mesh(mergeGeos([paint(g,'#f4efe4','#c9473d')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));TOWN.occM2=gm;gm.customDepthMaterial=cutDepth();gm.castShadow=gm.receiveShadow=true;tScene.add(gm)}
+    if(!gym.mod){const gm=new THREE.Mesh(mergeGeos([paint(g,'#f4efe4','#c9473d')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));TOWN.occM2=gm;fadeable(gm);gm.castShadow=gm.receiveShadow=true;tScene.add(gm)}
     let best=null;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<2.5)continue;const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;let nx=(b[1]-a[1])/L,nz=-(b[0]-a[0])/L;if(inPoly(P,mx+nx*.5,mz+nz*.5)){nx=-nx;nz=-nz}const s=-nz*40-L*.3+Math.hypot(mx,mz)*.1;if(!best||s<best.s)best={a,b,L,mx,mz,s,nx,nz}}   // prefer a long wall facing the camera (south)
     const {mx,mz,nx,nz}=best;
     const ry=Math.atan2(nx,nz),f=new THREE.Group();f.position.set(mx,0,mz);f.rotation.y=ry;tScene.add(f);
@@ -2643,7 +2646,7 @@ function buildRealTown(D){TOWN.real=true;const rnd=tSeed(11),[x0,z0,x1,z1]=D.bou
   // Taipei 101: podium plus the stacked tower, in toon colours
   if(t101){let P=t101.p;if(polyArea(P)<0)P=P.slice().reverse();RG.polys.push(P);
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const g=new THREE.ExtrudeGeometry(sh,{depth:1.4,bevelEnabled:false});g.rotateX(-Math.PI/2);
-    const pm=new THREE.Mesh(mergeGeos([paint(g,'#cfe0e6','#8fb0b8')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));pm.customDepthMaterial=cutDepth();pm.castShadow=pm.receiveShadow=true;tScene.add(pm);
+    const pm=new THREE.Mesh(mergeGeos([paint(g,'#cfe0e6','#8fb0b8')]),occluding(new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad})));fadeable(pm);pm.castShadow=pm.receiveShadow=true;tScene.add(pm);
     let cx=0,cz=0;for(const p of P){cx+=p[0];cz+=p[1]}cx/=P.length;cz/=P.length;
     const T=new THREE.Group();T.position.set(cx,0,cz);T.rotation.y=.2;T.scale.set(.36,.068,.36);tScene.add(T);
     const fr=(rb,rt,h,y,c)=>{const g=new THREE.CylinderGeometry(rt*Math.SQRT2,rb*Math.SQRT2,h,4,1);g.rotateY(Math.PI/4);return tAdd(g,c,0,y+h/2,0,{to:T})};
@@ -2688,7 +2691,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208080714';
+const BUILD='20261208081458';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
