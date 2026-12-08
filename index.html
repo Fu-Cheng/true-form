@@ -267,7 +267,7 @@ html.rot #townUI .tw-on{top:12px;right:12px}
 .twBox button{min-height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:800 16px "Noto Sans TC"}
 .twBox button.on,.twBox button[type=submit],#twYes2{background:var(--gold);color:#140f12;border-color:transparent}.twBox button.x{opacity:.8;font-size:13px;min-height:34px}.twBox kbd{font-size:11px;opacity:.7;margin-left:4px}
 #twTalkF{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));width:min(360px,62%);display:flex;flex-direction:column;pointer-events:auto;background:#8cabd9;border-radius:16px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:3}
-#twTalkF.hide{display:none}body.chatup #twTalkF{position:fixed;inset:0;width:auto;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:#8cabd9;z-index:50}body.chatup.kb #twTalkF{padding-bottom:0}body:has(#twTalkF:not(.hide)) #fsBtn{display:none!important}#twMsgs{min-height:0;overscroll-behavior:contain}body.chatup #touch,body.chatup .tw-on,body.chatup #twCredit{position:fixed;z-index:3;right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));font:600 10px/1.2 system-ui,sans-serif;color:rgba(20,30,40,.7);background:rgba(255,255,255,.55);padding:2px 6px;border-radius:6px;pointer-events:none}
+#twTalkF.hide{display:none}body.chatup #twTalkF{position:fixed;inset:0;width:auto;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);background:#8cabd9;z-index:50}body.chatup.kb #twTalkF{padding-bottom:0}body.chatup #fsBtn{display:none!important}#twMsgs{min-height:0;overscroll-behavior:contain}body.chatup #touch,body.chatup .tw-on,body.chatup #twCredit{position:fixed;z-index:3;right:max(8px,env(safe-area-inset-right));bottom:max(6px,env(safe-area-inset-bottom));font:600 10px/1.2 system-ui,sans-serif;color:rgba(20,30,40,.7);background:rgba(255,255,255,.55);padding:2px 6px;border-radius:6px;pointer-events:none}
 #twLog{display:none!important}html.rot #twTalkF{top:12px;bottom:12px;right:12px}
 #twTalkF header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#2c3e57;color:#fff}#twTalkF header b{font:800 17px "Noto Sans TC"}#twTalkX{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;font-size:16px}
 #twMsgs{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px}#twMsgs .empty{margin:auto;color:#fff;opacity:.85;font-size:14px}#twMsgs .sysm{align-self:center;margin:2px 0;padding:3px 10px;border-radius:10px;background:rgba(0,0,0,.18);color:#fff;font-size:12px}#twTalkF .in button:disabled,#twTalkF .in input:disabled{opacity:.5}
@@ -2787,7 +2787,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208142018';
+const BUILD='20261208142226';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
