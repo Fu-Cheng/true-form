@@ -2016,7 +2016,7 @@ function netStats(dt){
   NET.fps=Math.round(NET.fpsN/sec);NET.fpsN=0;NET.rate=Math.round(NET.upd/sec);NET.upd=0;
   if(!NET.live){el.classList.add('hide');return}
   el.classList.remove('hide');
-  el.textContent='Ping '+Math.round(NET.rtt)+' ms · Updates '+NET.rate+'/s · '+NET.fps+' fps · Rollback '+NET.rb+' frames'+(NET.fixes?' · Fixes '+NET.fixes:'')+(NET.base&&NET.base.direct?(NET.base.direct()?' · Direct':' · Relay'):'');
+  el.textContent='Ping '+Math.round(NET.rtt)+' ms · Updates '+NET.rate+'/s · '+NET.fps+' fps · Rollback '+NET.rb+' frames'+(NET.fixes?' · Fixes '+NET.fixes:'')+(NET.base&&NET.base.direct?(NET.base.direct()?' · Direct':' · Via server'+(NET.base.ice?' ('+NET.base.ice+(NET.base.tries&&NET.base.tries()?' ×'+NET.base.tries():'')+')':'')):'');
 }
 function startNet(mi,fxv){
   Object.assign(NET,{mi,seenMi:mi,live:true,N:0,me:NET.role==='host'?0:1,loc:[],rem:[],used:[],hist:[],rKnown:-1,rLast:0,rN:0,rAdv:0,rollTo:Infinity,played:new Set(),rb:0,rbMax:0,fixes:0,stall:0,chk:null,chkF:-1,peerWasLive:false});
@@ -2516,9 +2516,9 @@ function mqttRoom(){return{join:(name,role)=>new Promise((ok,no)=>{
   c.on('connect',()=>{c.subscribe(T+'+');dirty=true;if(!opened){opened=true;ok(room)}});
   setTimeout(()=>{if(!opened){opened=true;try{c.end(true)}catch(e){}no('timeout')}},9000);
   const iceDone=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,2500);pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
-  const mkPC=()=>{try{pc&&pc.close()}catch(e){}const dflt=window.peerjs&&peerjs.util&&peerjs.util.defaultConfig;pc=new RTCPeerConnection(dflt&&dflt.iceServers?{iceServers:dflt.iceServers}:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}]});return pc};
+  const mkPC=()=>{try{pc&&pc.close()}catch(e){}const dflt=window.peerjs&&peerjs.util&&peerjs.util.defaultConfig,ice=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302','stun:stun.cloudflare.com:3478','stun:global.stun.twilio.com:3478']}].concat((dflt&&dflt.iceServers||[]).filter(x=>String(x.urls).indexOf('turn')>=0),window.TOWN_TURN||[]);pc=new RTCPeerConnection({iceServers:ice,iceCandidatePoolSize:2});pc.oniceconnectionstatechange=()=>{room.ice=pc.iceConnectionState;if(pc.iceConnectionState==='failed'||pc.iceConnectionState==='disconnected')dc=null};return pc};
   const useDC=ch=>{ch.onopen=()=>{dc=ch;dirty=true};if(ch.readyState==='open'){dc=ch;dirty=true}ch.onclose=()=>{if(dc===ch)dc=null};ch.onmessage=e=>{try{got(JSON.parse(e.data))}catch(x){}}};
-  async function link(){if(dead||!window.RTCPeerConnection)return;try{const p=mkPC();useDC(p.createDataChannel('tf',{ordered:false,maxRetransmits:0}));
+  async function link(){if(dead||!window.RTCPeerConnection)return;lastTry=Date.now();try{const p=mkPC();useDC(p.createDataChannel('tf',{ordered:false,maxRetransmits:0}));
     await p.setLocalDescription(await p.createOffer());await iceDone(p);if(!dead)c.publish(T+'sig-'+them,JSON.stringify({sdp:p.localDescription}))}catch(e){}}
   async function onSig(d){if(dead||!d||!d.sdp||!window.RTCPeerConnection)return;try{
     if(d.sdp.type==='offer'&&role==='host'){const p=mkPC();p.ondatachannel=e=>useDC(e.channel);await p.setRemoteDescription(d.sdp);await p.setLocalDescription(await p.createAnswer());await iceDone(p);if(!dead)c.publish(T+'sig-'+them,JSON.stringify({sdp:p.localDescription}))}
@@ -2531,11 +2531,12 @@ function mqttRoom(){return{join:(name,role)=>new Promise((ok,no)=>{
   const tm=setInterval(()=>{if(!dirty)return;dirty=false;const msg=JSON.stringify({q:++seq,p:pres});
     if(dc&&dc.readyState==='open'){try{dc.send(msg)}catch(e){}if(Date.now()-lastBroker<1000)return}   // direct link: the broker only gets a heartbeat
     if(c.connected){c.publish(T+role,msg);lastBroker=Date.now()}},16);
-  const hb=setInterval(()=>{dirty=true;if(other&&Date.now()-lastRx>7000){other=null;emit()}},1000);
+  let tries=0,lastTry=0;const hb=setInterval(()=>{dirty=true;if(other&&Date.now()-lastRx>7000){other=null;emit()}
+    if(role==='guest'&&other&&!(dc&&dc.readyState==='open')&&tries<6&&Date.now()-lastTry>5000){tries++;lastTry=Date.now();link()}},1000);
   const room={name,presence:async patch=>{for(const k in patch){if(patch[k]===null)delete pres[k];else pres[k]=patch[k]}dirty=true},
     peers:()=>other?[meP,other]:[meP],
     onPeers:(h,onErr)=>{hs.push(h);setTimeout(()=>{if(!dead&&(other||role==='host'))emit()},0);if(role==='guest')setTimeout(()=>{if(!other&&!dead)emit()},6000);return()=>{const i=hs.indexOf(h);if(i>=0)hs.splice(i,1)}},
-    connected:()=>c.connected,direct:()=>!!(dc&&dc.readyState==='open'),
+    connected:()=>c.connected,direct:()=>!!(dc&&dc.readyState==='open'),ice:'',tries:()=>tries,
     leave:async()=>{dead=true;clearInterval(tm);clearInterval(hb);try{dc&&dc.close();pc&&pc.close()}catch(e){}try{c.publish(T+role,'');setTimeout(()=>c.end(),300)}catch(e){}},
     emit:async()=>{},on:()=>()=>{}};
 })}}
@@ -2730,7 +2731,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208084807';
+const BUILD='20261208090310';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
