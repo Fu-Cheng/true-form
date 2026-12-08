@@ -254,6 +254,7 @@ body.viewing #fsBtn{display:none!important}
 #townUI{position:fixed;inset:0;pointer-events:none;z-index:6}
 body:not(.intown) #twTime,body:not(.intown) #twWx,body:not(.intown) #twBike,body:not(.intown) #twCredit{display:none!important}
 #twTime{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 26px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}html.rot #twTime{top:38px;left:12px}body.twui #twTime{display:none}#twWx{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 118px);top:calc(max(12px,env(safe-area-inset-top)) + 26px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}html.rot #twWx{top:38px;left:130px}body.twui #twWx{display:none}
+#twFollow{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(18,40,60,.82);color:#fff;border:1px solid #36c3ff;border-radius:16px;padding:5px 6px 5px 12px;font:700 13px sans-serif;pointer-events:auto;z-index:6}#twFollow.hide{display:none}#twFollow button{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:13px;cursor:pointer}body:not(.intown) #twFollow{display:none}
 #twCompass{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 62px);width:40px;height:40px;border-radius:50%;pointer-events:auto;background:rgba(18,16,24,.6);border:1px solid rgba(255,255,255,.4);color:#fff;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}#twCompass span{display:block;font:900 15px sans-serif;color:#ff5a4e;transition:transform .1s linear}#twCompass span:before{content:'▲';display:block;font-size:10px;line-height:8px;text-align:center}body:not(.intown) #twCompass,body.twui #twCompass{display:none}
 #twBike{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 210px);width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(18,16,24,.6);color:#fff;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;line-height:1;cursor:pointer;touch-action:none}#twBike small{font-size:10px;opacity:.7;margin-top:2px}html.rot #twBike{right:16px;bottom:142px;width:50px;height:50px;font-size:22px}@media (max-height:500px){#twBike{bottom:calc(env(safe-area-inset-bottom) + 142px);width:50px;height:50px;font-size:22px}}body.riding #twBike{background:rgba(255,210,63,.85);border-color:#fff}body.twui #twBike{display:none}
 #townUI .tw-on{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));pointer-events:auto;background:rgba(18,16,24,.72);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;min-width:150px;max-width:220px;color:#fff;font-size:14px}
@@ -2384,7 +2385,7 @@ function enterTown(at){buildTown();if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name)
   ['#select','#viewUI','#pauseUI','#endUI','#hud','#toTown'].forEach(s=>{const e=$(s);if(e)show(s,0)});show('#townUI',1);$('#twMe').textContent=TOWN.name;
   document.body.classList.add('intown');show('#touch',matchMedia('(pointer:coarse)').matches);TOWN.askOff=true;TOWN.pY=TOWN.pN=true;music('select');townNetStart();townList();townSend(true)}
 function townAsk(on){if(TOWN.asking===on)return;TOWN.asking=on;show('#twAsk',on)}
-function enterGym(){if(G.mode!=='town')return;TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.ui=null;document.body.classList.remove('twui','chatup');ROT.noRot=false;TOWN.inGym=true;townSend(true);TOWN.fade=1;
+function enterGym(){if(G.mode!=='town')return;followStop();TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.ui=null;document.body.classList.remove('twui','chatup');ROT.noRot=false;TOWN.inGym=true;townSend(true);TOWN.fade=1;
   G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect()}
 async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view'&&!TOWN.fight)return;if(G.mode==='view')closeViewer();const f=TOWN.fight;TOWN.fight=null;if(NET.role)await netLeave();NET.alt=null;document.body.classList.remove('townfight');if(f)G.net=false,G.cpu=true,syncSeg();enterTown('gym')}
 function townFrame(dt){const me=TOWN.me;if(!me)return;
@@ -2413,7 +2414,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     if(d<.01){ex=Math.sin(nameHash(TOWN.name));ez=Math.cos(nameHash(TOWN.name));d=.01}
     if(moving&&(dx*-ex+dz*-ez)/d>.3)continue;   // I am the one pushing
     const k=(R2-d)*Math.min(1,dt*20),nx=me.position.x+ex/d*k,nz=me.position.z+ez/d*k;if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}}
-  animChibi(me,moving,dt);
+  animChibi(me,moving,dt);followTick(dt);
   // the gym door
   const D=TOWN.door,atDoor=D.nx!=null?Math.hypot(me.position.x-D.x,me.position.z-D.z)<2.6:Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
   if(TOWN.ui){townUIKeys(yesP,noP,dx,dz);}
@@ -2469,12 +2470,13 @@ function townClose(){if(TOWN.ui&&TOWN.ui.k==='talk')chatEnd(TOWN.ui.o.u,true);if
 function townMenu(o){TOWN.ui={k:'menu',o,sel:0};$('#twMenuN').textContent=o.n;show('#twMenu',1);townMenuSel()}
 function townMenuSel(){const b=[...document.querySelectorAll('#twMenu [data-a]')];b.forEach((x,i)=>x.classList.toggle('on',i===TOWN.ui.sel))}
 function townUIKeys(yesP,noP){const u=TOWN.ui;if(!u)return;
-  if(u.k==='menu'){const nz=TOWN.navZ||0,nx=TOWN.navX||0,v=nz||nx;if(v&&!TOWN.navHeld){u.sel=clamp(u.sel+(v>0?1:-1),0,2);townMenuSel()}TOWN.navHeld=!!v;
-    if(yesP)townPick2(['talk','chat','fight'][u.sel]);else if(noP)townClose()}
-  else if(u.k==='inv'||u.k==='tinv'){if(yesP)townAccept();else if(noP)townDecline()}
+  if(u.k==='menu'){const nz=TOWN.navZ||0,nx=TOWN.navX||0,v=nz||nx;if(v&&!TOWN.navHeld){u.sel=clamp(u.sel+(v>0?1:-1),0,3);townMenuSel()}TOWN.navHeld=!!v;
+    if(yesP)townPick2(['talk','chat','fight','follow'][u.sel]);else if(noP)townClose()}
+  else if(u.k==='inv'||u.k==='tinv'||u.k==='finv'){if(yesP)townAccept();else if(noP)townDecline()}
   else if(u.k==='talk'||u.k==='shout'){if(noP&&document.activeElement!==$('#twSay')&&document.activeElement!==$('#twShoutI'))townClose()}}
 function townPick2(a){const o=TOWN.ui&&TOWN.ui.o;if(!o)return;
   if(a==='chat'){show('#twMenu',0);townChat(o);return}
+  if(a==='follow'){TOWN.ex.fm={to:o.u,i:++TOWN.seq};townSend(true);townClose();townSay('Asked '+o.n+' to follow you…',1);clearTimeout(TOWN.fmT);TOWN.fmT=setTimeout(()=>{delete TOWN.ex.fm;townSend(true)},20000);return}
   if(a==='talk'){TOWN.ui={k:'shout',o};chatUpright(true);show('#twMenu',0);show('#twShout',1);const i=$('#twShoutI');i.value='';setTimeout(()=>i.focus(),30);return}
   // fight: invite them; when they accept, both go to the gym's online room
   const code=newCode();TOWN.inv={to:o.u,c:code,n:o.n,t:performance.now()};TOWN.ex.ch={to:o.u,c:code,i:++TOWN.seq};townSend(true);townClose();townSay('Challenge sent to '+o.n+'…',1)}
@@ -2515,15 +2517,21 @@ function townSocial(o,p){o.u=typeof p.u==='string'?p.u.slice(0,12):'';
   if(mine(p.ta,'taI')){const c=chatOf(o.u,o.n);if(c.pending){c.pending=0;c.ok=1;chatSys(o.u,o.n,o.n+' joined the chat');const i=$('#twSay');if(TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u)setTimeout(()=>i.focus(),30)}}
   if(mine(p.tx,'txI')){const c=TOWN.chats[o.u];if(c&&(c.ok||c.pending)){const open=TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u;chatEnd(o.u,false);if(open){TOWN.ui=null;townClose()}townLog('',o.n+' left the chat')}}
   if(mine(p.td,'tdI')){const c=chatOf(o.u,o.n);if(c.pending){c.pending=0;chatSys(o.u,o.n,o.n+' declined the chat')}}
+  // follow me: they ask me to follow them; I see a route to them until I stop or they leave
+  if(mine(p.fm,'fmI')&&G.mode==='town'&&(!TOWN.ui||TOWN.ui.k==='menu')){townClose();TOWN.ui={k:'finv',o};$('#twInvN').textContent=o.n+' wants you to follow them';$('#twYes2').innerHTML='Follow <kbd>P</kbd>';$('#twNo2').innerHTML='No thanks <kbd>K</kbd>';show('#twInv',1)}
+  if(mine(p.fa,'faI')){townSay(o.n+' is following you',1);delete TOWN.ex.fm;townSend(true)}
+  if(mine(p.fd,'fdI')){townSay(o.n+' said no this time.',1);delete TOWN.ex.fm;townSend(true)}
   chatGet(o,Array.isArray(p.say)?p.say:[]);
   const ch=p.ch;if(ch&&typeof ch==='object'&&ch.to===TOWN.uid&&ch.i!==o.chI){o.chI=ch.i;
     if(/^[A-Z0-9]{4}$/.test(ch.c||'')&&G.mode==='town'&&(!TOWN.ui||TOWN.ui.k!=='inv')){townClose();TOWN.ui={k:'inv',o,c:ch.c};$('#twInvN').textContent=o.n+' wants to fight you!';$('#twYes2').innerHTML='Fight <kbd>P</kbd>';$('#twNo2').innerHTML='No thanks <kbd>K</kbd>';show('#twMenu',0);show('#twTalkF',0);show('#twInv',1)}}
   else if(!ch)o.chI=null;
   const ac=p.ac;if(ac&&typeof ac==='object'&&ac.to===TOWN.uid&&TOWN.inv&&ac.c===TOWN.inv.c&&o.u===TOWN.inv.to){const code=TOWN.inv.c;TOWN.inv=null;delete TOWN.ex.ch;townSay(o.n+' accepted!',1);townFight('host',code)}
   const dc=p.dc;if(dc&&typeof dc==='object'&&dc.to===TOWN.uid&&TOWN.inv&&dc.c===TOWN.inv.c){TOWN.inv=null;delete TOWN.ex.ch;townSend(true);townSay(o.n+' said no this time.',1)}}
-function townAccept(){const u=TOWN.ui;if(u&&u.k==='tinv'){const c=chatOf(u.o.u,u.o.n);c.ok=1;c.pending=0;TOWN.ex.ta={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();townChat(u.o);return}
+function townAccept(){const u=TOWN.ui;if(u&&u.k==='finv'){TOWN.ex.fa={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();followStart(u.o);return}
+  if(u&&u.k==='tinv'){const c=chatOf(u.o.u,u.o.n);c.ok=1;c.pending=0;TOWN.ex.ta={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();townChat(u.o);return}
   if(!u||u.k!=='inv')return;TOWN.ex.ac={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();const c=u.c;setTimeout(()=>{delete TOWN.ex.ac},8000);townFight('guest',c)}
-function townDecline(){const u=TOWN.ui;if(u&&u.k==='tinv'){TOWN.ex.td={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();return}
+function townDecline(){const u=TOWN.ui;if(u&&u.k==='finv'){TOWN.ex.fd={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();return}
+  if(u&&u.k==='tinv'){TOWN.ex.td={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();return}
   if(!u||u.k!=='inv')return;TOWN.ex.dc={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();setTimeout(()=>{delete TOWN.ex.dc},8000)}
 /* fights started in town: both players go straight into one online room (no code to type); when either leaves, both go back to town */
 function mqttRoom(){return{join:(name,role)=>new Promise((ok,no)=>{
@@ -2656,6 +2664,35 @@ function makeGymSign(){let g;
 /* camera mode: 'follow' (default, the view turns with you) or 'north' (north always up); the compass button switches */
 function camFollow(){return (localStorage.getItem('pfCam')||'follow')==='follow'}
 function camToggle(){localStorage.setItem('pfCam',camFollow()?'north':'follow');TOWN.camInit=1}
+/* ---- follow me: a route on the ground from me to the player I follow, around buildings (grid A* over the loaded map, then straightened) ---- */
+function followStart(o){TOWN.follow={u:o.u,n:o.n,t:0,path:null};let b=$('#twFollow');if(!b){b=document.createElement('div');b.id='twFollow';b.innerHTML='<span></span><button type="button" aria-label="Stop following">✕</button>';b.querySelector('button').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();followStop()});$('#townUI').appendChild(b)}show('#twFollow',1);townSay('Following '+o.n,1)}
+function followStop(){TOWN.follow=null;if(document.querySelector('#twFollow'))show('#twFollow',0);if(TOWN.fRoute){tScene.remove(TOWN.fRoute);TOWN.fRoute.geometry.dispose();TOWN.fRoute=null}if(TOWN.fMark)TOWN.fMark.visible=false}
+function followPath(ax,az,bx,bz){const span=Math.max(Math.abs(bx-ax),Math.abs(bz-az))+40,C=Math.max(1.5,span/150),x0=Math.min(ax,bx)-20,z0=Math.min(az,bz)-20,W=Math.ceil((Math.abs(bx-ax)+40)/C)+1,H=Math.ceil((Math.abs(bz-az)+40)/C)+1;
+  const blk=new Int8Array(W*H),isB=i=>{if(!blk[i]){const x=x0+(i%W)*C,z=z0+((i/W)|0)*C;blk[i]=tBlocked(x,z,.45)?2:1}return blk[i]===2};
+  const cell=(x,z)=>clamp(Math.round((z-z0)/C),0,H-1)*W+clamp(Math.round((x-x0)/C),0,W-1),s0=cell(ax,az),g0=cell(bx,bz),gx=g0%W,gz=(g0/W)|0;
+  const G2=new Float32Array(W*H).fill(1e9),from=new Int32Array(W*H).fill(-1),hp=[],push=(i,f)=>{hp.push([f,i]);let k=hp.length-1;while(k){const q=(k-1)>>1;if(hp[q][0]<=hp[k][0])break;[hp[q],hp[k]]=[hp[k],hp[q]];k=q}},
+    pop=()=>{const t=hp[0],l=hp.pop();if(hp.length){hp[0]=l;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<hp.length&&hp[a][0]<hp[m][0])m=a;if(b<hp.length&&hp[b][0]<hp[m][0])m=b;if(m===k)break;[hp[m],hp[k]]=[hp[k],hp[m]];k=m}}return t};
+  const hz=i=>Math.hypot((i%W)-gx,((i/W)|0)-gz);G2[s0]=0;push(s0,hz(s0));let n=0,end=-1;
+  while(hp.length&&n++<60000){const[,i]=pop();if(i===g0){end=i;break}const ix=i%W,iz=(i/W)|0;
+    for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const jx=ix+dx,jz=iz+dz;if(jx<0||jz<0||jx>=W||jz>=H)continue;const j=jz*W+jx;if(j!==g0&&isB(j))continue;if(dx&&dz&&(isB(iz*W+jx)||isB(jz*W+ix)))continue;
+      const g=G2[i]+(dx&&dz?1.414:1);if(g<G2[j]){G2[j]=g;from[j]=i;push(j,g+hz(j))}}}
+  if(end<0)return[[ax,az],[bx,bz]];const P=[];for(let i=end;i>=0;i=from[i])P.push([x0+(i%W)*C,z0+((i/W)|0)*C]);P.reverse();P[0]=[ax,az];P[P.length-1]=[bx,bz];
+  const see=(a,b)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(L/.8);for(let k=1;k<n;k++){const t=k/n;if(tBlocked(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,.4))return false}return true};
+  const out=[P[0]];let i=0;while(i<P.length-1){let j=P.length-1;while(j>i+1&&!see(P[i],P[j]))j--;out.push(P[j]);i=j}return out}
+function followTick(dt){const F=TOWN.follow;if(!F)return;let o=null;for(const q of TOWN.others.values())if(q.u===F.u){o=q;break}
+  if(!o||o.g){if(!o){townSay(F.n+' left the town',1);followStop();return}}
+  const me=TOWN.me.position,tx=o.av.position.x,tz=o.av.position.z,d=Math.hypot(tx-me.x,tz-me.z);
+  const lab=$('#twFollow span');if(lab)lab.textContent=d<3?'With '+F.n:'Following '+F.n+' · '+Math.round(d*4)+' m';
+  if(!TOWN.fMark){const m=new THREE.Mesh(new THREE.ConeGeometry(.45,.9,12),new THREE.MeshBasicMaterial({color:'#36c3ff'}));m.rotation.x=Math.PI;tScene.add(m);TOWN.fMark=m}
+  TOWN.fMark.visible=true;TOWN.fMark.position.set(tx,3.4+.25*Math.sin(performance.now()/250),tz);
+  F.t-=dt;const moved=F.lx==null||Math.hypot(tx-F.lx,tz-F.lz)>2||Math.hypot(me.x-F.mx,me.z-F.mz)>3;
+  if(d<3){if(TOWN.fRoute)TOWN.fRoute.visible=false;return}
+  if(F.t<=0&&moved||!F.path){F.t=.8;F.lx=tx;F.lz=tz;F.mx=me.x;F.mz=me.z;F.path=followPath(me.x,me.z,tx,tz);
+    const P=F.path,pos=[],idx=[];let k=0;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*.28,nz=(b[0]-a[0])/L*.28;
+      pos.push(a[0]+nx,.09,a[1]+nz,a[0]-nx,.09,a[1]-nz,b[0]-nx,.09,b[1]-nz,b[0]+nx,.09,b[1]+nz);idx.push(k,k+2,k+1,k,k+3,k+2);k+=4}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+    if(TOWN.fRoute){TOWN.fRoute.geometry.dispose();TOWN.fRoute.geometry=g}else{TOWN.fRoute=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));TOWN.fRoute.renderOrder=3;tScene.add(TOWN.fRoute)}}
+  TOWN.fRoute.visible=true;TOWN.fRoute.material.opacity=.6+.3*Math.sin(performance.now()/300)}
 function modFor(b){const C=TOWN.mods.filter(m=>!m.b&&inPoly(b.p,m.x,m.z));if(C.length<2)return C[0];const A=Math.abs(polyArea(b.p)),d=m=>(m.poly?Math.abs(Math.abs(polyArea(m.poly))-A):1e6)+Math.abs((m.h||0)-(b.h||0))*.01;return C.sort((u,v)=>d(u)-d(v))[0]}   // several models over one spot (101 tower + mall): footprint size, then height, decides
 function placeMod(m){const R=new THREE.Group();R.position.set(m.x,0,m.z);R.rotation.y=m.rot||0;R.add(m.scene);
   m.scene.traverse(o=>{if(!o.isMesh)return;const M=o.material;const t=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:M.emissive,emissiveMap:M.emissiveMap,transparent:M.transparent,opacity:M.opacity});
@@ -2773,6 +2810,7 @@ function buildRealTown(D){TOWN.real=true;TOWN.labs=[];const [x0,z0,x1,z1]=D.boun
   if(!TOWN.door){TOWN.door={x:0,z:40,nx:0,nz:1};TOWN.spawn={x:0,z:45,r0:1,r1:4}}
   // the OpenStreetMap credit the licence asks for
   const cr=document.createElement('div');cr.id='twCredit';cr.textContent='Map data © OpenStreetMap contributors';$('#townUI').appendChild(cr);
+  {const M=$('#twMenu');if(M&&!M.querySelector('[data-a=follow]')){const b=document.createElement('button');b.type='button';b.dataset.a='follow';b.textContent='Follow me';M.insertBefore(b,$('#twMenuX'))}}
   if(!$('#twCompass')){const c=document.createElement('button');c.id='twCompass';c.type='button';c.title='View: follow / north up';c.innerHTML='<span>N</span>';c.onclick=e=>{e.stopPropagation();camToggle()};c.addEventListener('touchstart',e=>e.stopPropagation(),{passive:true});$('#townUI').appendChild(c)}
   if(!$('#twBike')){const bb=document.createElement('button');bb.id='twBike';bb.type='button';bb.innerHTML='<span>🚲</span><small>B</small>';bb.title='Ride a bike (B)';bb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();TOWN.bikeTap=true});$('#townUI').appendChild(bb)}
   if(!$('#twTime')){const tb=document.createElement('button');tb.id='twTime';tb.type='button';tb.title='Time of day';tb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();TOWN.todI=(TOWN.todI+1)%5;localStorage.setItem('pfTime',TOWN.todI);TOWN.todDirty=true;todTick()});$('#townUI').appendChild(tb)}
@@ -2790,7 +2828,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208144254';
+const BUILD='20261208172102';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
