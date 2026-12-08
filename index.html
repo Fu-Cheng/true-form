@@ -2156,7 +2156,8 @@ addEventListener('resize',resize);resize();
 let last=performance.now(),acc=0;
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  if(G.mode==='town'){netSend();townFrame(dt);requestAnimationFrame(frame);return}
+  {const pr=Math.min(devicePixelRatio||1,G.mode==='town'&&VW()<=1000?1.5:2);if(R.getPixelRatio()!==pr){R.setPixelRatio(pr);resize()}}   // phones draw the town a little less sharp (battery)
+  if(G.mode==='town'){TOWN.ta=(TOWN.ta||0)+dt;if(TOWN.ta>=1/32){netSend();townFrame(Math.min(.07,TOWN.ta));TOWN.ta=0}requestAnimationFrame(frame);return}   // the town runs at 30 fps, fights stay at 60
   if(!G.paused){acc+=dt*(G.slow>0?.4:1);
     while(acc>=1/60){acc-=1/60;if(NET.live){netStep();continue}if(G.slow>0)G.slow--;if(G.freeze>0){G.freeze--;continue}tick()}}
   netSend();netStats(dt);
@@ -2595,8 +2596,10 @@ TOWN.RIDE=12;TOWN.mapP=Promise.all([TOWN.mapP,TOWN.modP]);
 /* buildings between the camera and you fade out (and back in) as a whole, so you are never hidden and nothing flickers */
 TOWN.fadeL=[];function fadeable(o){const mats=[];o.traverse(q=>{if(q.isMesh){q.material=q.material.clone();mats.push(q.material);q.userData.fadeOf=o}});TOWN.fadeL.push({o,mats,a:1,hold:0});return o}
 const fRay=new THREE.Raycaster();
-function fadeTick(dt,p){const F=TOWN.fadeL;if(!F.length)return;const hit=new Set(),objs=F.map(f=>f.o);
-  for(const y of[.3,1.2,2.2]){const t=new THREE.Vector3(p.x,y,p.z),d=t.clone().sub(tCam.position),L=d.length();fRay.set(tCam.position,d.normalize());fRay.far=L-.4;for(const h of fRay.intersectObjects(objs,true)){const f=h.object.userData.fadeOf;if(f)hit.add(f)}}
+function fadeTick(dt,p){const F=TOWN.fadeL;if(!F.length)return;TOWN.fN=(TOWN.fN||0)+1;let hit=TOWN.fHit||new Set();
+  if(TOWN.fN%3===0){hit=new Set();const cx=(tCam.position.x+p.x)/2,cz=(tCam.position.z+p.z)/2,half=Math.hypot(tCam.position.x-p.x,tCam.position.z-p.z)/2+2,objs=[];   // only buildings near the camera-to-you line, a few times a second (saves battery)
+    for(const f of F){if(!f.c){const b=new THREE.Box3().setFromObject(f.o),c=b.getCenter(new THREE.Vector3());f.c=c;f.r=Math.hypot(b.max.x-b.min.x,b.max.z-b.min.z)/2}if(Math.hypot(f.c.x-cx,f.c.z-cz)<half+f.r)objs.push(f.o)}
+    if(objs.length)for(const y of[.3,1.2,2.2]){const t=new THREE.Vector3(p.x,y,p.z),d=t.clone().sub(tCam.position),L=d.length();fRay.set(tCam.position,d.normalize());fRay.far=L-.4;for(const h of fRay.intersectObjects(objs,true)){const f=h.object.userData.fadeOf;if(f)hit.add(f)}}TOWN.fHit=hit}
   for(const f of F){if(hit.has(f.o))f.hold=.6;else f.hold-=dt;const want=f.hold>0?.12:1;if(f.a===want)continue;f.a=want<f.a?Math.max(want,f.a-dt*3):Math.min(want,f.a+dt*2);
     const tr=f.a<.999;for(const m of f.mats){if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true}m.opacity=f.a;m.depthWrite=f.a>.6;m.side=tr?THREE.FrontSide:THREE.DoubleSide}f.o.traverse(q=>{if(q.isMesh)q.castShadow=f.a>.6})}}
 /* time of day: follows the real clock in Taipei (everyone in the town sees the same sky); the sun/moon button picks a fixed time instead */
@@ -2755,7 +2758,7 @@ function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group
 function buildRealTown(D){TOWN.real=true;TOWN.labs=[];const [x0,z0,x1,z1]=D.bounds;TOWN.bnd=[x0-6,z0-6,x1+6,z1+6];
   tScene.background=new THREE.Color('#9fdcff');tScene.fog=new THREE.Fog('#bfe6ff',70,230);
   TOWN.hemi=new THREE.HemisphereLight('#ffffff','#7d8a6a',.5);tScene.add(TOWN.hemi);
-  const sun=new THREE.DirectionalLight('#fff4dc',.8);sun.position.set(12,26,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  const sun=new THREE.DirectionalLight('#fff4dc',.8);sun.position.set(12,26,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
   Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:1,far:200});sun.shadow.bias=-.0008;tScene.add(sun,sun.target);TOWN.sun=sun;
   const gr=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0+400,z1-z0+400),new THREE.MeshLambertMaterial({color:'#c3cdb8'}));gr.rotation.x=-Math.PI/2;gr.position.set((x0+x1)/2,0,(z0+z1)/2);gr.receiveShadow=true;tScene.add(gr);
   for(const m of TOWN.mods)m.b=null;
@@ -2781,7 +2784,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208131730';
+const BUILD='20261208140101';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
