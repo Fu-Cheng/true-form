@@ -2013,6 +2013,8 @@ function netSend(){
   NET.base.presence(msg).catch(()=>{});
 }
 function netStats(dt){
+  // the link went quiet mid-match (phone slept, network switched): try to reconnect for a while, then end the match instead of freezing
+  if(NET.live&&NET.rxT){const q=performance.now()-NET.rxT;if(q>2500)netMsg('Connection lost, reconnecting…');if(q>12000){NET.rxT=0;NET.live=false;netQuit('Lost connection to your opponent')}}
   NET.fpsN++;const now=performance.now();if(now-(NET.statT||0)<500)return;
   const el=$('#netStat');const sec=(now-(NET.statT||now))/1000||.5;NET.statT=now;
   NET.fps=Math.round(NET.fpsN/sec);NET.fpsN=0;NET.rate=Math.round(NET.upd/sec);NET.upd=0;
@@ -2061,7 +2063,7 @@ function onPeers(ch){
     else netMsg(NET.role==='host'?'Room code '+NET.code+': give it to your friend and wait for them to join…':"Can't find this room's host. Check the code.");return}
   if(!NET.peer){NET.peer=p.peer;
     netMsg(NET.role==='host'?'Your opponent is here! Pick fighters, then press FIGHT!':'Connected. Waiting for the host to press FIGHT! You control the right fighter with WASD or the arrow keys + J K L.');netMine()}
-  const pr=p.presence;NET.upd++;
+  const pr=p.presence;NET.upd++;NET.rxT=performance.now();
   if(Number.isFinite(+pr.pt))NET.pe=+pr.pt;
   if(Number.isFinite(+pr.pe)&&+pr.pe>0){const r=performance.now()-pr.pe;if(r>=0&&r<5000)NET.rtt=NET.rtt?NET.rtt*.8+r*.2:r}
   mirror(pr);
@@ -2112,7 +2114,7 @@ function p2pRoom(){
       c.on('open',()=>{dirty=true;flush()});
       c.on('data',d=>{if(!d||typeof d!=='object'||!(d.q>rseq)||!d.p||typeof d.p!=='object')return;rseq=d.q;
         other={peer:c.peer,by:null,isMe:false,sameTab:false,kind:'viewer',guest:false,presence:d.p,updatedAt:Date.now()};emit()});
-      const gone=()=>{if(conn!==c)return;conn=null;other=null;rseq=-1;emit()};
+      const gone=()=>{if(conn!==c)return;conn=null;other=null;rseq=-1;emit();if(role==='guest'&&!dead&&opened)setTimeout(()=>{if(!dead&&!conn)attach(peer.connect(PFX+code,{reliable:false,serialization:'json'}))},1000)};   // a dropped link: the guest dials the host again
       c.on('close',gone);c.on('error',gone);
     };
     const peer=role==='host'?new Peer(PFX+code,{debug:0}):new Peer({debug:0});
@@ -2382,7 +2384,7 @@ function enterTown(at){buildTown();if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name)
   ['#select','#viewUI','#pauseUI','#endUI','#hud','#toTown'].forEach(s=>{const e=$(s);if(e)show(s,0)});show('#townUI',1);$('#twMe').textContent=TOWN.name;
   document.body.classList.add('intown');show('#touch',matchMedia('(pointer:coarse)').matches);TOWN.askOff=true;TOWN.pY=TOWN.pN=true;music('select');townNetStart();townList();townSend(true)}
 function townAsk(on){if(TOWN.asking===on)return;TOWN.asking=on;show('#twAsk',on)}
-function enterGym(){if(G.mode!=='town')return;TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.inGym=true;townSend(true);TOWN.fade=1;
+function enterGym(){if(G.mode!=='town')return;TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.ui=null;document.body.classList.remove('twui','chatup');ROT.noRot=false;TOWN.inGym=true;townSend(true);TOWN.fade=1;
   G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect()}
 async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view'&&!TOWN.fight)return;if(G.mode==='view')closeViewer();const f=TOWN.fight;TOWN.fight=null;if(NET.role)await netLeave();NET.alt=null;document.body.classList.remove('townfight');if(f)G.net=false,G.cpu=true,syncSeg();enterTown('gym')}
 function townFrame(dt){const me=TOWN.me;if(!me)return;
@@ -2788,7 +2790,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208143208';
+const BUILD='20261208144254';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
