@@ -2267,6 +2267,9 @@ function makeChibi(name){const h=nameHash(name||'?'),g=new THREE.Group(),P=k=>(h
   g.scale.setScalar(1.25);tScene.add(g);return g}
 function animChibi(g,moving,dt){const u=g.userData;u.ph+=dt*(moving?11:0);if(!moving)u.ph*=.8;const s=Math.sin(u.ph);
   u.lL.rotation.x=s*.7;u.lR.rotation.x=-s*.7;u.aL.rotation.x=-s*.8;u.aR.rotation.x=s*.8;u.body.position.y=moving?Math.abs(Math.cos(u.ph))*.06:Math.sin(performance.now()/400)*.012;u.head.rotation.z=moving?s*.05:0}
+const PR=1.1;   // two players' centres never get closer than this (big chibi heads)
+function tBumps(x,z){if(!TOWN.me)return false;const ox=TOWN.me.position.x,oz=TOWN.me.position.z;
+  for(const o of TOWN.others.values()){if(o.g||!o.av.visible)continue;const a=o.av.position,d=Math.hypot(a.x-x,a.z-z);if(d<PR&&d<Math.hypot(a.x-ox,a.z-oz))return true}return false}
 function tBlocked(x,z,r){for(const c of tCol){if(c.r){if(Math.hypot(c.x-x,c.z-z)<c.r+r)return true}else if(Math.abs(c.x-x)<c.hw+r&&Math.abs(c.z-z)<c.hd+r)return true}return Math.abs(x)>27||Math.abs(z)>27}
 /* online: who is in town (claude.ai: the page's live room; elsewhere: one browser acts as the hub over WebRTC) */
 function townART(room){const hs=[];twStat('Live room');room.onPeers(ch=>{const l=ch.peers.filter(p=>!p.sameTab&&p.presence&&p.presence.tw).map(p=>({peer:p.peer,presence:p.presence.tw}));hs.forEach(h=>h(l))},()=>{});
@@ -2341,14 +2344,16 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   if(TOWN.hold)TOWN.tgt=townPick(TOWN.hold.x,TOWN.hold.y)||TOWN.tgt;
   if(!dx&&!dz&&TOWN.tgt){const ex=TOWN.tgt.x-me.position.x,ez=TOWN.tgt.z-me.position.z,d=Math.hypot(ex,ez);if(d<.15&&!TOWN.hold)TOWN.tgt=null;else if(d>.15){dx=ex/d;dz=ez/d}}
   const L=Math.hypot(dx,dz),moving=L>0;
-  if(moving){dx/=L;dz/=L;const sp=5.2*dt,nx=me.position.x+dx*sp,nz=me.position.z+dz*sp;
-    if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}else if(!tBlocked(nx,me.position.z,.35))me.position.x=nx;else if(!tBlocked(me.position.x,nz,.35))me.position.z=nz;else TOWN.tgt=null;
+  if(moving){dx/=L;dz/=L;let sp=5.2*dt;for(let i=0;i<6&&tBumps(me.position.x+dx*sp,me.position.z+dz*sp);i++)sp*=.5;   // walk up to the other player, not into them
+    const nx=me.position.x+dx*sp,nz=me.position.z+dz*sp;
+    const bl=(x,z)=>tBlocked(x,z,.35)||tBumps(x,z);
+    if(!bl(nx,nz)){me.position.x=nx;me.position.z=nz}else if(!bl(nx,me.position.z))me.position.x=nx;else if(!bl(me.position.x,nz))me.position.z=nz;else TOWN.tgt=null;
     const want=Math.atan2(dx,dz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14)}
   // players push each other: whoever walks into someone keeps going, the one being walked into slides away
-  for(const o of TOWN.others.values()){if(o.g||!o.av.visible)continue;const a=o.av.position;let ex=me.position.x-a.x,ez=me.position.z-a.z,d=Math.hypot(ex,ez);if(d>=.9)continue;
+  for(const o of TOWN.others.values()){if(o.g||!Number.isFinite(o.tx))continue;const a={x:o.tx,z:o.tz},R2=PR+.3;let ex=me.position.x-a.x,ez=me.position.z-a.z,d=Math.hypot(ex,ez);if(d>=R2)continue;
     if(d<.01){ex=Math.sin(nameHash(TOWN.name));ez=Math.cos(nameHash(TOWN.name));d=.01}
     if(moving&&(dx*-ex+dz*-ez)/d>.3)continue;   // I am the one pushing
-    const k=(.9-d)*Math.min(1,dt*12),nx=me.position.x+ex/d*k,nz=me.position.z+ez/d*k;if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}}
+    const k=(R2-d)*Math.min(1,dt*20),nx=me.position.x+ex/d*k,nz=me.position.z+ez/d*k;if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}}
   animChibi(me,moving,dt);
   // the gym door
   const D=TOWN.door,atDoor=Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
@@ -2357,6 +2362,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   if(TOWN.spray){const s=1+.12*Math.sin(performance.now()/180);TOWN.spray.scale.set(s,1.2/s,s)}
   for(const o of TOWN.others.values()){const av=o.av;av.visible=!o.g;const ex=o.tx-av.position.x,ez=o.tz-av.position.z,d=Math.hypot(ex,ez);
     if(d>6){av.position.x=o.tx;av.position.z=o.tz}else{av.position.x+=ex*Math.min(1,dt*8);av.position.z+=ez*Math.min(1,dt*8)}
+    {const mx=av.position.x-me.position.x,mz=av.position.z-me.position.z,md=Math.hypot(mx,mz);if(md<PR&&!o.g){const u=md>.01?1/md:0;av.position.x=me.position.x+(u?mx*u:1)*PR;av.position.z=me.position.z+(u?mz*u:0)*PR}}   // never draw two players inside each other, whatever the lag
     let dr=o.r-av.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));av.rotation.y+=dr*Math.min(1,dt*10);animChibi(av,d>.05,dt)}
   townSend();
   const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=narrow?44:38;tCam.updateProjectionMatrix();
@@ -2395,7 +2401,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208045545';
+const BUILD='20261208050220';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
