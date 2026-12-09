@@ -2467,7 +2467,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     if(d<.01){ex=Math.sin(nameHash(TOWN.name));ez=Math.cos(nameHash(TOWN.name));d=.01}
     if(moving&&(dx*-ex+dz*-ez)/d>.3)continue;   // I am the one pushing
     const k=(R2-d)*Math.min(1,dt*20),nx=me.position.x+ex/d*k,nz=me.position.z+ez/d*k;if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}}
-  animChibi(me,moving,dt);followTick(dt);{const n=performance.now();if(!TOWN.posT||n-TOWN.posT>3000){TOWN.posT=n;posSave();if(TOWN.ex.a&&!TOWN.me.userData.hum&&avReady(TOWN.ex.a)){const o=TOWN.me,v=makeAvatar(TOWN.name,TOWN.ex.a);tScene.remove(o);v.userData.nm=TOWN.name;v.position.copy(o.position);v.rotation.y=o.rotation.y;if(o.userData.ride)setRide(v,true);TOWN.me=v}}}   // your model finished loading after you came in: swap it in
+  animChibi(me,moving,dt);followTick(dt);if(typeof navTick==='function')navTick(dt);{const n=performance.now();if(!TOWN.posT||n-TOWN.posT>3000){TOWN.posT=n;posSave();if(TOWN.ex.a&&!TOWN.me.userData.hum&&avReady(TOWN.ex.a)){const o=TOWN.me,v=makeAvatar(TOWN.name,TOWN.ex.a);tScene.remove(o);v.userData.nm=TOWN.name;v.position.copy(o.position);v.rotation.y=o.rotation.y;if(o.userData.ride)setRide(v,true);TOWN.me=v}}}   // your model finished loading after you came in: swap it in
   // the gym door
   const D=TOWN.door,atDoor=D.nx!=null?Math.hypot(me.position.x-D.x,me.position.z-D.z)<2.6:Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
   TOWN.atDoor=atDoor;
@@ -3115,6 +3115,98 @@ function mtTownTick(){const me=TOWN.me;if(!me)return null;const e=(TOWN.ui||TOWN
   if(TOWN.atDoor&&!TOWN.ui&&!TOWN.metro){if(h.dataset.n!=='GYM'){h.dataset.n='GYM';h.innerHTML='<kbd>P</kbd>Enter the GYM';h.style.borderLeftColor='#ffd23f'}show('#mtHint',1);return null}
   if(e){const k=MT.lines.R.st.some(s=>s[1]===e.station)&&!MT.lines.BL.st.some(s=>s[1]===e.station)?'R':'BL';if(h.dataset.n!==e.station){h.dataset.n=e.station;h.innerHTML='<kbd>P</kbd>Enter '+e.station+' station';h.style.borderLeftColor=MT.lines[k].col}}
   show('#mtHint',!!e);return e}
+/* ---------- search a place or an address in town, then an arrow on the ground guides you there (map/places.json, built by tools/places.py) ---------- */
+const NAV={P:null,loadP:null,dst:null,arrow:null,beacon:null,route:null,goal:null,t:0,open:false};
+function navNorm(s){const cn={'〇':0,'零':0,'一':1,'二':2,'兩':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9};
+  const c2n=t=>{let n=0,cur=0;for(const ch of t){if(ch==='十'){n+=(cur||1)*10;cur=0}else if(ch==='百'){n+=(cur||1)*100;cur=0}else cur=cn[ch]}return String(n+cur)};
+  return String(s||'').normalize('NFKC').toLowerCase().replace(/臺/g,'台').replace(/[\s·・\-_,，.。、()（）/'"]/g,'')
+    .replace(/[〇零一二兩三四五六七八九十百]+(?=[段巷弄號樓])/g,c2n)}
+function navStrip(q){return q.replace(/^\d{3,6}(?=台灣|台北|[^\d]{1,3}區)/,'').replace(/^台灣/,'').replace(/^台北市/,'').replace(/^(信義|大安|中正|中山|松山|南港|萬華|大同|內湖|士林|北投|文山)區/,'')}
+function navLoad(){if(NAV.loadP)return NAV.loadP;NAV.loadP=fetch('map/places.json?v='+BUILD).then(r=>r.json()).then(D=>{
+    NAV.P=D.P.map(p=>({n:p[0],en:p[1],k:p[2],x:p[3],z:p[4],r:p[5],q:navNorm(p[0]),qe:navNorm(p[1])}));
+    NAV.A=Object.entries(D.A).map(([s,L])=>({s,q:navNorm(s),L}));NAV.R=Object.entries(D.R).map(([s,L])=>({s,q:navNorm(s),L}))}).catch(e=>{NAV.loadP=null;throw e});return NAV.loadP}
+const NAV_IC={m:'🚇',s:'🚉',b:'🏢',p:'🌳',f:'🍜',h:'🏨',e:'🏫',o:'🏢',c:'🛍️',a:'📍',t:'📸',r:'🛣️',ad:'🏠'};
+function navNearPt(L){const me=TOWN.me?TOWN.me.position:{x:0,z:0};let b=L[0],bd=1e9;for(const p of L){const d=Math.hypot(p[0]-me.x,p[1]-me.z);if(d<bd){bd=d;b=p}}return b}
+/* an address: street (+ lane / alley) and house number; a number we do not have is placed between its neighbours on the same side */
+function navAddr(q){const m=q.match(/^(.*[路街道段巷弄])(\d+)(?:之\d+)?(?:號|$)/);if(!m)return null;const st=m[1],n=+m[2];
+  let C=NAV.A.filter(a=>a.q===st);if(!C.length)C=NAV.A.filter(a=>a.q.startsWith(st)&&/^\d+段$/.test(a.q.slice(st.length)));
+  if(!C.length){const R=NAV.R.find(r=>r.q===st)||NAV.R.find(r=>r.q.startsWith(st));if(!R)return null;const p=navNearPt(R.L);return{n:R.s+' '+n+'號',sub:'Street found, number not on the map',k:'ad',x:p[0],z:p[1],r:4}}
+  let best=null;for(const a of C){const S=a.L.filter(e=>e[0]%2===n%2),L=S.length?S:a.L;let lo=null,hi=null;for(const e of L){if(e[0]<=n&&(!lo||e[0]>lo[0]))lo=e;if(e[0]>=n&&(!hi||e[0]<hi[0]))hi=e}
+    let x,z,gap;if(lo&&hi){const t=hi[0]===lo[0]?0:(n-lo[0])/(hi[0]-lo[0]);x=lo[1]+(hi[1]-lo[1])*t;z=lo[2]+(hi[2]-lo[2])*t;gap=lo[0]===n||hi[0]===n?0:Math.min(n-lo[0],hi[0]-n)}else{const e=lo||hi;x=e[1];z=e[2];gap=Math.abs(e[0]-n)}
+    if(!best||gap<best.gap)best={n:a.s+n+'號',sub:gap?'Approximate spot':'',k:'ad',x,z,r:3,gap}}
+  return best}
+function navSearch(raw){if(!NAV.P)return[];const q0=navNorm(raw),q=navStrip(q0);if(!q)return[];const me=TOWN.me?TOWN.me.position:{x:0,z:0},out=[];
+  const a=navAddr(q);if(a)out.push({...a,s:1000});
+  const sc=(t,b)=>!t?0:t===q?100+b:t.startsWith(q)?80+b:t.includes(q)?70+b:0;
+  for(const p of NAV.P){let s=Math.max(sc(p.q,p.k==='m'?3:0),sc(p.qe,-5));if(!s)continue;s+=Math.min(15,p.r/3)-Math.min(20,Math.hypot(p.x-me.x,p.z-me.z)/60);out.push({n:p.n,sub:p.en,k:p.k,x:p.x,z:p.z,r:p.r,s})}
+  for(const r of NAV.R){const s=sc(r.q,-10);if(!s||a&&r.q===a.n)continue;const p=navNearPt(r.L);out.push({n:r.s,sub:'Road · nearest point',k:'r',x:p[0],z:p[1],r:3,s})}
+  out.sort((u,v)=>v.s-u.s);const R=[],nm=o=>navNorm(o.n).replace(/站$/,'');for(const o of out){if(R.some(r=>nm(r)===nm(o)&&Math.hypot(r.x-o.x,r.z-o.z)<60))continue;R.push(o);if(R.length>=8)break}return R}
+function navUI(){if(NAV.ui)return;NAV.ui=1;const st=document.createElement('style');st.textContent=`
+#twNav{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 204px);top:calc(max(12px,env(safe-area-inset-top)) + 26px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font:700 13px system-ui,sans-serif;cursor:pointer}html.rot #twNav{top:38px;left:216px}body.navon #twNav{border-color:#36c3ff}
+body:not(.intown) #twNav,body.twui #twNav,body.metro #twNav,body:not(.intown) #navBar,body.metro #navBar{display:none!important}
+#navBox{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,calc(100vw - 24px));z-index:70;background:#1c1d24;color:#eee;border:1px solid #3a3c48;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.5);font-family:"Noto Sans TC",system-ui,sans-serif;overflow:hidden}
+#navBox.hide{display:none}#navBox form{display:flex;gap:6px;padding:10px}#navBox input{flex:1;min-width:0;font:600 16px "Noto Sans TC",system-ui;padding:9px 12px;border-radius:10px;border:1px solid #444757;background:#111218;color:#fff;outline:none}#navBox input:focus{border-color:#36c3ff}
+#navBox form button{border:0;border-radius:10px;background:#2c2f3b;color:#fff;font:700 14px system-ui;padding:0 12px;cursor:pointer}
+#navList{list-style:none;margin:0;padding:0 6px 8px;max-height:min(60vh,420px);overflow:auto}#navList li{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;cursor:pointer}#navList li:hover,#navList li.sel{background:#2a3446}
+#navList li i{font-style:normal;font-size:18px;width:24px;text-align:center}#navList li b{display:block;font:700 15px "Noto Sans TC",sans-serif}#navList li small{display:block;font:500 12px system-ui;opacity:.65}#navList li em{margin-left:auto;font:700 12px system-ui;opacity:.75;font-style:normal;white-space:nowrap}
+#navList .msg{opacity:.7;font:500 13px system-ui;padding:6px 10px;cursor:default}
+body.navup #navBox{top:0;left:0;right:0;bottom:0;transform:none;width:auto;border-radius:0;border:0;padding-top:env(safe-area-inset-top)}body.navup #navList{max-height:none}
+#navBar{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 58px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:rgba(14,32,50,.86);color:#fff;border:1px solid #36c3ff;border-radius:16px;padding:5px 6px 5px 8px;font:700 14px "Noto Sans TC",system-ui;pointer-events:auto;z-index:6;max-width:calc(100% - 360px);min-width:200px}
+#navBar.hide{display:none}html.rot #navBar{top:76px}#navBar .ar{width:30px;height:30px;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;color:#36c3ff;transition:transform .12s linear}#navBar .t{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}#navBar .t small{display:block;font:600 12px system-ui;opacity:.8}
+#navBar button{width:26px;height:26px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:13px;cursor:pointer}
+@media (max-width:700px){#navBar{max-width:calc(100% - 170px);min-width:0}}`;document.head.appendChild(st);
+  const b=document.createElement('button');b.id='twNav';b.type='button';b.title='Search a place (/)';b.textContent='🔍 Search';b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();navOpen(true)});$('#townUI').appendChild(b);
+  const x=document.createElement('div');x.id='navBox';x.className='hide';x.innerHTML='<form autocomplete="off"><input id="navQ" type="search" enterkeyhint="search" placeholder="Search a place or address · 搜尋地點或地址"><button type="button" id="navX">Close</button></form><ul id="navList"></ul>';document.body.appendChild(x);
+  const bar=document.createElement('div');bar.id='navBar';bar.className='hide';bar.innerHTML='<span class="ar">⬆</span><span class="t"><span></span><small></small></span><button type="button" aria-label="Stop">✕</button>';
+  bar.querySelector('button').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();navStop()});$('#townUI').appendChild(bar);
+  ['pointerdown','touchstart'].forEach(t=>x.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+  const q=$('#navQ');let T=0;q.addEventListener('input',()=>{clearTimeout(T);T=setTimeout(navList,120)});
+  q.addEventListener('keydown',e=>{const L=NAV.res||[];if(e.key==='Escape'){e.preventDefault();navOpen(false)}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(L.length){NAV.sel=((NAV.sel||0)+(e.key==='ArrowDown'?1:-1)+L.length)%L.length;navList(true)}}});
+  x.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const L=NAV.res||[];if(L.length)navGo(L[NAV.sel||0])});
+  $('#navX').addEventListener('click',()=>navOpen(false));
+  addEventListener('keydown',e=>{if(G.mode!=='town'||TOWN.metro||TOWN.ui||NAV.open||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(e.code==='Slash'||e.code==='KeyF'&&(e.ctrlKey||e.metaKey)){e.preventDefault();navOpen(true)}})}
+function navOpen(on){navUI();NAV.open=on;const coarse=matchMedia('(pointer:coarse)').matches;if(coarse){ROT.noRot=on;document.body.classList.toggle('navup',on);resize()}
+  show('#navBox',on);keys.clear();if(on){const q=$('#navQ');q.value='';NAV.res=[];NAV.sel=0;navList();setTimeout(()=>q.focus(),60);navLoad().then(()=>navList()).catch(()=>{$('#navList').innerHTML='<li class="msg">Could not load the place list. Try again.</li>'})}else $('#navQ').blur()}
+function navList(keepSel){const ul=$('#navList'),q=$('#navQ').value;if(!NAV.P){ul.innerHTML='<li class="msg">Loading places…</li>';return}
+  if(!keepSel){NAV.res=navSearch(q);NAV.sel=0}const L=NAV.res,me=TOWN.me?TOWN.me.position:{x:0,z:0},esc=s=>String(s||'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+  if(!q.trim()){ul.innerHTML='<li class="msg">Type a place (台北101, 南港展覽館, MRT station…) or an address (信義路五段7號).</li>';return}
+  if(!L.length){ul.innerHTML='<li class="msg">Nothing found on this map.</li>';return}
+  ul.innerHTML=L.map((o,i)=>{const d=Math.hypot(o.x-me.x,o.z-me.z)*4;return'<li data-i="'+i+'"'+(i===NAV.sel?' class="sel"':'')+'><i>'+(NAV_IC[o.k]||'📍')+'</i><span><b>'+esc(o.n)+'</b>'+(o.sub?'<small>'+esc(o.sub)+'</small>':'')+'</span><em>'+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+'</em></li>'}).join('');
+  ul.querySelectorAll('li[data-i]').forEach(li=>li.addEventListener('click',()=>navGo(L[+li.dataset.i])))}
+function navGo(o){NAV.dst={n:o.n,x:o.x,z:o.z,r:Math.min(o.r||3,30)};NAV.goal=null;NAV.t=0;NAV.done=0;localStorage.setItem('pfNav',JSON.stringify(NAV.dst));navOpen(false);show('#navBar',1);townSay('Going to '+o.n,1)}
+function navStop(){NAV.dst=null;NAV.goal=null;localStorage.removeItem('pfNav');if(NAV.ui)show('#navBar',0);for(const k of['arrow','beacon','route'])if(NAV[k])NAV[k].visible=false}
+function navMeshes(){if(NAV.arrow)return;const s=new THREE.Shape();s.moveTo(0,-1.1);s.lineTo(.75,-.1);s.lineTo(.28,-.1);s.lineTo(.28,.8);s.lineTo(-.28,.8);s.lineTo(-.28,-.1);s.lineTo(-.75,-.1);s.closePath();   // tip at -y = +z after the turn below
+  const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);const A=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.92,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));A.renderOrder=12;
+  const e=new THREE.Mesh(g.clone().scale(1.18,1,1.18),new THREE.MeshBasicMaterial({color:'#0b2236',transparent:true,opacity:.55,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));e.renderOrder=11;e.position.y=-.01;A.add(e);
+  A.scale.setScalar(1.45);NAV.arrow=new THREE.Group();NAV.arrow.add(A);tScene.add(NAV.arrow);
+  const B=new THREE.Group(),col=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,90,16,1,true),new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));col.position.y=45;B.add(col);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1.6,2.1,32),new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.12;B.add(ring);B.userData.ring=ring;
+  const pin=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,16),new THREE.MeshBasicMaterial({color:'#ff5a4e'}));pin.rotation.x=Math.PI;pin.position.y=5;B.add(pin);B.userData.pin=pin;tScene.add(B);NAV.beacon=B}
+/* a walkable spot at the destination (buildings are solid): the free point round it that is nearest to me */
+function navGoal(D,me){if(!tBlocked(D.x,D.z,.4))return{x:D.x,z:D.z};let best=null,bd=1e9;for(let r=Math.max(1.5,D.r*.4);r<=D.r+10;r+=1.5){for(let i=0;i<28;i++){const a=i/28*Math.PI*2,x=D.x+Math.sin(a)*r,z=D.z+Math.cos(a)*r;if(tBlocked(x,z,.45))continue;const d=Math.hypot(x-me.x,z-me.z);if(d<bd){bd=d;best={x,z}}}if(best)return best}return{x:D.x,z:D.z}}
+function navTick(dt){if(!TOWN.real||!TOWN.me)return;navUI();
+  if(!NAV.dst){const s=localStorage.getItem('pfNav');if(s&&!NAV.tried){NAV.tried=1;try{const d=JSON.parse(s);if(d&&Number.isFinite(d.x)){NAV.dst=d;show('#navBar',1)}}catch(e){}}if(!NAV.dst)return}
+  navMeshes();const D=NAV.dst,me=TOWN.me.position,now=performance.now();
+  const dc=Math.hypot(D.x-me.x,D.z-me.z);
+  NAV.t-=dt;if(NAV.t<=0){NAV.t=1;if(dc<140){NAV.goal=navGoal(D,me);const P=followPath(me.x,me.z,NAV.goal.x,NAV.goal.z);NAV.path=P;
+      const pos=[],idx=[];let k=0;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*.22,nz=(b[0]-a[0])/L*.22;pos.push(a[0]+nx,.08,a[1]+nz,a[0]-nx,.08,a[1]-nz,b[0]-nx,.08,b[1]-nz,b[0]+nx,.08,b[1]+nz);idx.push(k,k+2,k+1,k,k+3,k+2);k+=4}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
+      if(NAV.route){NAV.route.geometry.dispose();NAV.route.geometry=g}else{NAV.route=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));NAV.route.renderOrder=3;tScene.add(NAV.route)}}
+    else{NAV.path=null;NAV.goal=null}}
+  const G2=NAV.goal||D,dg=Math.hypot(G2.x-me.x,G2.z-me.z);
+  if(dg<2.5||dc<D.r*.6+2.5){if(!NAV.done){NAV.done=now;townSay('Arrived at '+D.n,1)}}
+  if(NAV.done&&now-NAV.done>2500){navStop();return}
+  // where to point: the next corner of the route when there is one, else straight at the place
+  let tx=D.x,tz=D.z;if(NAV.path&&NAV.path.length>1){const P=NAV.path;let j=1;while(j<P.length-1&&Math.hypot(P[j][0]-me.x,P[j][1]-me.z)<1.6)j++;tx=P[j][0];tz=P[j][1]}
+  const dx=tx-me.x,dz=tz-me.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,A=NAV.arrow,pulse=(now/700)%1;
+  A.visible=!NAV.done;A.position.set(me.x+ux*(2+pulse*.8),.14,me.z+uz*(2+pulse*.8));A.rotation.y=Math.atan2(ux,uz);A.children[0].material.opacity=.95-.35*pulse;
+  const B=NAV.beacon;B.visible=true;B.position.set(D.x,0,D.z);B.userData.pin.position.y=Math.max(5,(D.r>8?D.r*.6:0)+5)+.4*Math.sin(now/300);B.userData.pin.scale.setScalar(Math.max(1,Math.min(4,dc/40)));B.userData.ring.scale.setScalar(Math.max(1,D.r*.5));
+  if(NAV.route)NAV.route.visible=!!NAV.path&&!NAV.done;
+  // the banner: name, distance, and an arrow turned the way to go on screen
+  const fx=TOWN.fx==null?0:TOWN.fx,fz=TOWN.fz==null?-1:TOWN.fz,sx=dx*-fz+dz*fx,sf=dx*fx+dz*fz,bar=$('#navBar');
+  bar.querySelector('.ar').style.transform='rotate('+Math.atan2(sx,sf)+'rad)';const m=dc*4;
+  bar.querySelector('.t span').textContent=D.n;bar.querySelector('.t small').textContent=NAV.done?'Arrived':(m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km');}
+
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -3131,7 +3223,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209120442';
+const BUILD='20261209120459';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
