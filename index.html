@@ -2450,7 +2450,13 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   const h=fol?TOWN.hd:Math.PI,fx=Math.sin(h),fz=Math.cos(h);TOWN.fx=fx;TOWN.fz=fz;
   const want=TOWN.real?(fol?new THREE.Vector3(p.x-fx*(narrow?10:11),narrow?6.5:7,p.z-fz*(narrow?10:11)):new THREE.Vector3(p.x,narrow?13:14,p.z+(narrow?16:18))):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));
   tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*(fol?9:6)):1);TOWN.camInit=1;
-  if(fol)tCam.lookAt(p.x+fx*14,narrow?.6:1.2,p.z+fz*14);else if(TOWN.real)tCam.lookAt(p.x,narrow?-1.5:.2,p.z-20);else tCam.lookAt(p.x,.8,p.z-.5);
+  // a tall tower ahead (Taipei 101): pull the view back, widen it and tilt it up so the whole tower and you both fit
+  {if(!TOWN.tallT||TOWN.tallN!==TOWN.mods.length){TOWN.tallN=TOWN.mods.length;TOWN.tallT=TOWN.mods.filter(m=>m.h>20)}const ux=fol?fx:0,uz=fol?fz:-1,D0=fol?(narrow?10:11):(narrow?16:18),H0=fol?(narrow?6.5:7):(narrow?13:14),F0=tCam.fov;let K=0,tw=null;
+   for(const m of TOWN.tallT){const dx=m.x-p.x,dz=m.z-p.z,f=dx*ux+dz*uz,sd=Math.abs(dx*uz-dz*ux);if(f>-4&&f<140&&sd<Math.max(f,4)*.7+10){const sp=(Math.atan((m.h-H0)/(Math.max(f,2)+D0))+Math.atan(H0/D0))*180/Math.PI,k=Math.min(1,Math.max(0,(sp-(F0-12))/24));if(k>K){K=k;tw={h:m.h,f:Math.max(f,2)}}}}
+   TOWN.tk=(TOWN.tk||0)+(K-(TOWN.tk||0))*Math.min(1,dt*2);if(tw)TOWN.tw=tw;const k=TOWN.tk,D=D0+9*k,H=H0+4*k;
+   if(k>.001){tCam.fov=F0+16*k;tCam.updateProjectionMatrix();want.set(p.x-ux*D,H,p.z-uz*D);tCam.position.lerp(want,Math.min(1,dt*6))}
+   let ly=fol?(narrow?.6:1.2):(narrow?-1.5:.2),ld=fol?14:20;if(k>.001&&TOWN.tw){const T=TOWN.tw,c=(Math.atan((T.h-H)/(T.f+D))-Math.atan(H/D))/2-.07,y=H+Math.tan(c)*(D+ld);ly=ly+(y-ly)*k}
+   if(fol)tCam.lookAt(p.x+fx*ld,ly,p.z+fz*ld);else if(TOWN.real)tCam.lookAt(p.x,ly,p.z-ld);else tCam.lookAt(p.x,.8,p.z-.5);}
   {const c=document.getElementById('twCompass');if(c){c.style.display=TOWN.real?'':'none';c.firstChild.style.transform='rotate('+(fol?(h-Math.PI):0)+'rad)'}}
   if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&((l.position.x-p.x)*(TOWN.fx||0)+(l.position.z-p.z)*(TOWN.fz==null?-1:TOWN.fz))>-3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,TOWN.CUT?p.z:1e6);TOWN.occ.uC.value.copy(tCam.position)}{const S=TOWN.sun,c=S.shadow.camera,T=(c.right-c.left)/S.shadow.mapSize.x,O=TOWN.sunOff||new THREE.Vector3(12,26,10),B=(TOWN.sb&&TOWN.sb.k===O.x+','+O.y)?TOWN.sb:(TOWN.sb=(()=>{const d=O.clone().normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),d).normalize();return{k:O.x+','+O.y,d,r,u:new THREE.Vector3().crossVectors(d,r)}})()),P=new THREE.Vector3(p.x,0,p.z),Q=new THREE.Vector3().addScaledVector(B.r,Math.round(P.dot(B.r)/T)*T).addScaledVector(B.u,Math.round(P.dot(B.u)/T)*T).addScaledVector(B.d,P.dot(B.d));S.target.position.copy(Q);S.position.copy(Q).add(O)}
   tilesTick(p);todTick();{const W=TOWN.wxW||{};rainTick(dt,p,W);if(W.storm){TOWN.flash=Math.max(0,(TOWN.flash||0)-dt*3);if(Math.random()<dt*.12)TOWN.flash=1;TOWN.hemi.intensity=TOWN.hemiBase+TOWN.flash*1.4}else if(TOWN.flash){TOWN.flash=0;TOWN.hemi.intensity=TOWN.hemiBase}}fadeTick(dt,p);R.render(tScene,tCam)}
@@ -2875,7 +2881,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209024712';
+const BUILD='20261209034914';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
