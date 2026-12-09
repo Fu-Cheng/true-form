@@ -3179,8 +3179,8 @@ function navList(keepSel){const ul=$('#navList'),q=$('#navQ').value;if(!NAV.P){u
 function navGo(o){NAV.dst={n:o.n,x:o.x,z:o.z,r:Math.min(o.r||3,30)};NAV.goal=null;NAV.path=null;NAV.rt=null;navNetLoad();NAV.t=0;NAV.done=0;localStorage.setItem('pfNav',JSON.stringify(NAV.dst));navOpen(false);show('#navBar',1);townSay('Going to '+o.n,1)}
 function navStop(){NAV.dst=null;NAV.goal=null;localStorage.removeItem('pfNav');if(NAV.ui)show('#navBar',0);NAV.path=null;NAV.rt=null;for(const k of['arrow','beacon','route'])if(NAV[k])NAV[k].visible=false}
 function navMeshes(){if(NAV.arrow)return;const s=new THREE.Shape();s.moveTo(0,-1.1);s.lineTo(.75,-.1);s.lineTo(.28,-.1);s.lineTo(.28,.8);s.lineTo(-.28,.8);s.lineTo(-.28,-.1);s.lineTo(-.75,-.1);s.closePath();   // tip at -y = +z after the turn below
-  const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);const A=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.92,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));A.renderOrder=12;
-  const e=new THREE.Mesh(g.clone().scale(1.18,1,1.18),new THREE.MeshBasicMaterial({color:'#0b2236',transparent:true,opacity:.55,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));e.renderOrder=11;e.position.y=-.01;A.add(e);
+  const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);const A=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.92,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4}));A.renderOrder=12;
+  const e=new THREE.Mesh(g.clone().scale(1.18,1,1.18),new THREE.MeshBasicMaterial({color:'#0b2236',transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));e.renderOrder=11;e.position.y=-.01;A.add(e);
   A.scale.setScalar(1.45);NAV.arrow=new THREE.Group();NAV.arrow.add(A);tScene.add(NAV.arrow);
   const B=new THREE.Group(),col=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,90,16,1,true),new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide}));col.position.y=45;B.add(col);
   const ring=new THREE.Mesh(new THREE.RingGeometry(1.6,2.1,32),new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.12;B.add(ring);B.userData.ring=ring;
@@ -3237,7 +3237,7 @@ function navTick(dt){if(!TOWN.real||!TOWN.me)return;navUI();
   if(NAV.done&&now-NAV.done>2500){navStop();return}
   // the arrow by my feet points along the route: down the street, round the corner
   const dx=tx-me.x,dz=tz-me.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,A=NAV.arrow,pulse=(now/700)%1;
-  A.visible=!NAV.done;A.position.set(me.x+ux*(2.6+pulse*.8),.14,me.z+uz*(2.6+pulse*.8));A.rotation.y=Math.atan2(ux,uz);A.children[0].material.opacity=.95-.35*pulse;
+  A.visible=!NAV.done;const fw=Math.max(0,ux*(TOWN.fx==null?0:TOWN.fx)+uz*(TOWN.fz==null?-1:TOWN.fz)),off=3+5.4*fw+pulse*.8;A.position.set(me.x+ux*off,.14,me.z+uz*off);A.rotation.y=Math.atan2(ux,uz);A.children[0].material.opacity=.95-.35*pulse;
   const B=NAV.beacon;B.visible=true;B.position.set(D.x,0,D.z);B.userData.pin.position.y=Math.max(5,(D.r>8?D.r*.6:0)+5)+.4*Math.sin(now/300);B.userData.pin.scale.setScalar(Math.max(1,Math.min(4,dc/40)));B.userData.ring.scale.setScalar(Math.max(1,D.r*.5));
   if(NAV.route)NAV.route.visible=false;
   // the banner: the way to go on screen, the next turn, how far is left along the route
@@ -3262,7 +3262,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209123459';
+const BUILD='20261209125805';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
