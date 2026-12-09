@@ -3159,6 +3159,7 @@ body.navup #navBox{top:0;left:0;right:0;bottom:0;transform:none;width:auto;borde
 #navBar button{width:26px;height:26px;flex:none;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:13px;cursor:pointer}
 @media (max-width:700px){#navBar{max-width:calc(100% - 170px);min-width:0}}`;document.head.appendChild(st);
   const b=document.createElement('button');b.id='twNav';b.type='button';b.title='Search a place (/)';b.textContent='🔍 Search';b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();navOpen(true)});$('#townUI').appendChild(b);
+  const place=()=>{const w=$('#twWx'),u=$('#townUI');if(!w||!w.offsetWidth)return;b.style.left=(w.offsetLeft+w.offsetWidth+8)+'px';b.style.top=w.offsetTop+'px'};place();setInterval(place,1000);
   const x=document.createElement('div');x.id='navBox';x.className='hide';x.innerHTML='<form autocomplete="off"><input id="navQ" type="search" enterkeyhint="search" placeholder="Search a place or address · 搜尋地點或地址"><button type="button" id="navX">Close</button></form><ul id="navList"></ul>';document.body.appendChild(x);
   const bar=document.createElement('div');bar.id='navBar';bar.className='hide';bar.innerHTML='<span class="ar">⬆</span><span class="t"><span></span><small></small></span><button type="button" aria-label="Stop">✕</button>';
   bar.querySelector('button').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();navStop()});$('#townUI').appendChild(bar);
@@ -3177,7 +3178,7 @@ function navList(keepSel){const ul=$('#navList'),q=$('#navQ').value;if(!NAV.P){u
   ul.innerHTML=L.map((o,i)=>{const d=Math.hypot(o.x-me.x,o.z-me.z)*4;return'<li data-i="'+i+'"'+(i===NAV.sel?' class="sel"':'')+'><i>'+(NAV_IC[o.k]||'📍')+'</i><span><b>'+esc(o.n)+'</b>'+(o.sub?'<small>'+esc(o.sub)+'</small>':'')+'</span><em>'+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+'</em></li>'}).join('');
   ul.querySelectorAll('li[data-i]').forEach(li=>li.addEventListener('click',()=>navGo(L[+li.dataset.i])))}
 function navGo(o){NAV.dst={n:o.n,x:o.x,z:o.z,r:Math.min(o.r||3,30)};NAV.goal=null;NAV.path=null;NAV.rt=null;navNetLoad();NAV.t=0;NAV.done=0;localStorage.setItem('pfNav',JSON.stringify(NAV.dst));navOpen(false);show('#navBar',1);townSay('Going to '+o.n,1)}
-function navStop(){NAV.dst=null;NAV.goal=null;localStorage.removeItem('pfNav');if(NAV.ui)show('#navBar',0);NAV.path=null;NAV.rt=null;for(const k of['arrow','beacon','route'])if(NAV[k])NAV[k].visible=false}
+function navStop(){NAV.dst=null;if(NAV.more)NAV.more.forEach(a=>a.visible=false);NAV.goal=null;localStorage.removeItem('pfNav');if(NAV.ui)show('#navBar',0);NAV.path=null;NAV.rt=null;for(const k of['arrow','beacon','route'])if(NAV[k])NAV[k].visible=false}
 function navMeshes(){if(NAV.arrow)return;const s=new THREE.Shape();s.moveTo(0,-1.1);s.lineTo(.75,-.1);s.lineTo(.28,-.1);s.lineTo(.28,.8);s.lineTo(-.28,.8);s.lineTo(-.28,-.1);s.lineTo(-.75,-.1);s.closePath();   // tip at -y = +z after the turn below
   const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);const A=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.92,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4}));A.renderOrder=12;
   const e=new THREE.Mesh(g.clone().scale(1.18,1,1.18),new THREE.MeshBasicMaterial({color:'#0b2236',transparent:true,opacity:.55,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));e.renderOrder=11;e.position.y=-.01;A.add(e);
@@ -3236,12 +3237,17 @@ function navTick(dt){if(!TOWN.real||!TOWN.me)return;navUI();
   if(dc<D.r*.6+2.5&&!NAV.done){NAV.done=now;townSay('Arrived at '+D.n,1)}
   if(NAV.done&&now-NAV.done>2500){navStop();return}
   // the arrow by my feet points along the route: down the street, round the corner
-  const dx=tx-me.x,dz=tz-me.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,A=NAV.arrow,pulse=(now/700)%1;
-  A.visible=!NAV.done;const fw=Math.max(0,ux*(TOWN.fx==null?0:TOWN.fx)+uz*(TOWN.fz==null?-1:TOWN.fz)),off=3+5.4*fw+pulse*.8;A.position.set(me.x+ux*off,.14,me.z+uz*off);A.rotation.y=Math.atan2(ux,uz);A.children[0].material.opacity=.95-.35*pulse;
+  const dx=tx-me.x,dz=tz-me.z,A=NAV.arrow;
+  // arrows fixed on the street along the route, every 7 units ahead: they stay put while you walk (no sway), you walk past them
+  if(!NAV.more){NAV.more=[A];for(let k=1;k<3;k++){const c=A.clone(true);tScene.add(c);NAV.more.push(c)}}
+  const AS=NAV.more;
+  if(R&&!NAV.done){const tot=R.C[R.C.length-1],b0=Math.ceil((R.s+3)/7)*7;AS.forEach((a,k)=>{const s0=b0+k*7;if(s0>tot-1){a.visible=false;return}const p=navAt(R,s0),q0=navAt(R,Math.max(R.s,s0-1.5)),q1=navAt(R,Math.min(tot,s0+1.5));a.visible=true;a.position.set(p[0],.14,p[1]);a.rotation.y=Math.atan2(q1[0]-q0[0],q1[1]-q0[1])});
+    const q=navAt(R,Math.min(tot,b0+1.5)),p=navAt(R,Math.max(R.s,b0-1.5));NAV.ah=Math.atan2(q[0]-p[0],q[1]-p[1])}
+  else{AS.forEach((a,k)=>a.visible=!NAV.done&&k===0);const L=Math.hypot(dx,dz)||1;NAV.ah=Math.atan2(dx,dz);A.position.set(me.x+dx/L*4,.14,me.z+dz/L*4);A.rotation.y=NAV.ah}
   const B=NAV.beacon;B.visible=true;B.position.set(D.x,0,D.z);B.userData.pin.position.y=Math.max(5,(D.r>8?D.r*.6:0)+5)+.4*Math.sin(now/300);B.userData.pin.scale.setScalar(Math.max(1,Math.min(4,dc/40)));B.userData.ring.scale.setScalar(Math.max(1,D.r*.5));
   if(NAV.route)NAV.route.visible=false;
   // the banner: the way to go on screen, the next turn, how far is left along the route
-  const fx=TOWN.fx==null?0:TOWN.fx,fz=TOWN.fz==null?-1:TOWN.fz,sx=dx*-fz+dz*fx,sf=dx*fx+dz*fz;
+  const fx=TOWN.fx==null?0:TOWN.fx,fz=TOWN.fz==null?-1:TOWN.fz,hx=Math.sin(NAV.ah),hz=Math.cos(NAV.ah),sx=hx*-fz+hz*fx,sf=hx*fx+hz*fz;
   bar.querySelector('.ar').style.transform='rotate('+Math.atan2(sx,sf)+'rad)';const fm=m=>m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km';
   bar.querySelector('.t span').textContent=D.n;
   bar.querySelector('.t small').textContent=NAV.done?'Arrived':(!NAV.net?'Loading streets… ':'')+(turn&&turn.s*4<400?(turn.left?'↰ Turn left':'↱ Turn right')+' in '+fm(turn.s*4)+' · ':'')+fm(left*4)+' to go';}
@@ -3262,7 +3268,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209125805';
+const BUILD='20261209130343';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
