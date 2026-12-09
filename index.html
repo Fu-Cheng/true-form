@@ -2890,7 +2890,7 @@ function mtNearExit(p){const M=TOWN.mrt;if(!M||!M.exits)return null;let best=nul
 function mtToon(root){root.traverse(o=>{if(!o.isMesh)return;const m=o.material,nm=(m&&m.name)||'',glass=/glass/.test(nm),lit=/^(light|lamp)$/.test(nm);
   const t=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:lit?new THREE.Color('#fff6dc'):m.emissive,emissiveIntensity:lit?.9:1,emissiveMap:m.emissiveMap,transparent:glass||m.transparent,opacity:glass?.28:m.opacity,depthWrite:!glass});t.name=nm;o.material=t})}
 function mtLoad(){if(MT.loadP)return MT.loadP;const L=f=>gl1(f).then(g=>g&&g.scene);
-  MT.loadP=Promise.all([L('models/metro/platform-island.glb'),L('models/vehicles/mrt-red-train.glb'),L('models/vehicles/mrt-blue-train.glb'),fetch('models/vehicles/mrt-red.json').then(r=>r.json()).catch(()=>null)]).then(([P,R,B,meta])=>{MT.meta=meta;mtBuild(P,{R,BL:B})});return MT.loadP}
+  MT.loadP=Promise.all([L('models/metro/platform-island.glb?v='+BUILD),L('models/vehicles/mrt-red-train.glb?v='+BUILD),L('models/vehicles/mrt-blue-train.glb?v='+BUILD),fetch('models/vehicles/mrt-red.json?v='+BUILD).then(r=>r.json()).catch(()=>null)]).then(([P,R,B,meta])=>{MT.meta=meta;mtBuild(P,{R,BL:B})});return MT.loadP}
 function mtSignTex(n,col){const c=MT.sCv||(MT.sCv=document.createElement('canvas'));c.width=1024;c.height=256;const g=c.getContext('2d');g.fillStyle='#f4f5f2';g.fillRect(0,0,1024,256);g.fillStyle=col;g.fillRect(0,0,30,256);g.fillRect(0,232,1024,24);
   g.fillStyle='#1d2230';g.textAlign='center';g.textBaseline='middle';let fs=132;g.font='900 '+fs+'px "Noto Sans TC",sans-serif';while(g.measureText(n).width>900&&fs>60){fs-=8;g.font='900 '+fs+'px "Noto Sans TC",sans-serif'}g.fillText(n,527,98);
   const en=mtEn(n);fs=50;g.font='700 '+fs+'px system-ui,sans-serif';while(g.measureText(en).width>900&&fs>24){fs-=4;g.font='700 '+fs+'px system-ui,sans-serif'}g.fillStyle='#454b5a';g.fillText(en,527,190);
@@ -2944,9 +2944,9 @@ function mtUI(){if(MT.ui)return;MT.ui=1;const st=document.createElement('style')
 #mtUI{position:absolute;inset:0;pointer-events:none;z-index:9;font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff}#mtUI.hide{display:none}
 #mtBar{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(16,18,26,.86);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 14px 8px 12px;display:flex;gap:10px;align-items:center;max-width:min(92vw,720px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #mtBar i{width:12px;height:12px;border-radius:50%;flex:none;background:#e3002c;box-shadow:0 0 0 3px rgba(255,255,255,.2)}#mtBar b{font:900 16px/1.25 "Noto Sans TC",sans-serif}#mtBar small{display:block;font:600 12px/1.3 system-ui,sans-serif;opacity:.75}
-#mtMap{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:min(94vw,760px);background:rgba(250,250,247,.96);border-radius:14px;padding:6px 8px 4px;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#1d2230}
+#mtMap{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:min(94vw,760px);background:rgba(250,250,247,.93);border-radius:14px;padding:6px 8px 4px;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#1d2230}
 #mtMap.hide{display:none}#mtMap svg{display:block;width:100%;height:auto}#mtMap .h{display:flex;justify-content:space-between;align-items:center;font:800 13px system-ui,sans-serif;padding:2px 4px 0}#mtMap .h button{border:0;background:#1d2230;color:#fff;border-radius:8px;font:800 12px system-ui;padding:5px 10px;cursor:pointer}
-.mts{cursor:pointer}.mts circle{fill:#fff;stroke-width:4}.mts text{font:700 14px "Noto Sans TC",sans-serif;fill:#1d2230}.mts:hover text,.mts.dst text{fill:#c0392b}.mts.dst circle{fill:#ffd23f}.mts.cur circle{fill:#1d2230}.mts.sel circle{stroke:#1d2230!important;stroke-width:6;r:12}.mts.sel text{fill:#c0392b;font-weight:900}.mts.cur text{font-weight:900}
+.mts{cursor:pointer;pointer-events:auto}#mtMap .h button{pointer-events:auto}.mts circle{fill:#fff;stroke-width:4}.mts text{font:700 14px "Noto Sans TC",sans-serif;fill:#1d2230}.mts:hover text,.mts.dst text{fill:#c0392b}.mts.dst circle{fill:#ffd23f}.mts.cur circle{fill:#1d2230}.mts.sel circle{stroke:#1d2230!important;stroke-width:6;r:12}.mts.sel text{fill:#c0392b;font-weight:900}.mts.cur text{font-weight:900}
 #mtTrain{fill:#ffd23f;stroke:#1d2230;stroke-width:3}
 #mtBtns{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 150px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #mtBtns button{min-width:58px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(18,16,24,.7);color:#fff;font:800 13px "Noto Sans TC",system-ui;cursor:pointer;padding:0 10px}#mtBtns button.on{background:#ffd23f;color:#141018;border-color:#fff}#mtBtns button.hide{display:none}
@@ -2958,7 +2958,7 @@ body.metro #twBike,body.metro #twCompass,body.metro #twTime,body.metro #twWx,bod
   const h=document.createElement('div');h.id='mtHint';h.className='hide';AP.appendChild(h);
   const tap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn(e)});
   tap(h,()=>{if(h.dataset.n==='GYM'){if(G.mode==='town'&&!TOWN.ui)enterGym()}else if(MT.near)enterMetro(MT.near)});tap($('#mtMapB'),()=>mtMapShow(!MT.mapOn));tap($('#mtFF'),()=>{MT.ff=!MT.ff;$('#mtFF').classList.toggle('on',MT.ff)});tap($('#mtOut'),()=>exitMetro());
-  tap($('#mtMap [data-x]'),()=>mtMapShow(false));$('#mtMap').addEventListener('pointerdown',e=>e.stopPropagation());mtMapDraw()}
+  tap($('#mtMap [data-x]'),()=>mtMapShow(false));mtMapDraw()}
 /* the line map: blue line across the top, red line down from Taipei Main and across to 101 */
 function mtMapPos(){if(MT.mp)return MT.mp;const p={};const B=MT.lines.BL.st,R=MT.lines.R.st;B.forEach((s,i)=>p[s[1]]=[70+i*60,62]);
   const ry=[[70,122],[70,182]];[['R09',0],['R08',1]].forEach(([c,i])=>p[R.find(s=>s[0]===c)[1]]=ry[i]);R.slice(0,5).forEach((s,i)=>p[s[1]]=[510-i*90,236]);return MT.mp=p}
@@ -2987,7 +2987,7 @@ function mtDirB(k){const L=MT.lines[k];if(MT.dirK===k||!MT.dirB)return;MT.dirK=k
 function enterMetro(e){if(TOWN.metro||G.mode!=='town')return;const me=TOWN.me;followStop();townClose&&TOWN.ui&&townClose();
   if(me.userData.ride){setRide(me,false);delete TOWN.ex.bk;document.body.classList.remove('riding')}   // the bike is folded away at the gates
   mtUI();MT.entry=e;TOWN.metro=1;TOWN.ex.mt=1;townSend(true);
-  const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(!MT.me){MT.me=makeChibi(TOWN.name);MT.me.scale.setScalar(1)}MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
+  const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(!MT.me){MT.me=makeChibi(TOWN.name);MT.me.scale.setScalar(.75)}MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
     MT.route=null;MT.dst=null;MT.k=null;MT.ph='idle';MT.open=0;MT.s=1;MT.ca=0;MT.ff=0;$('#mtFF').classList.remove('on');for(const k in MT.TH)MT.TH[k].visible=false;MT.H=null;MT.inT=false;MT.camI=0;MT.hd0=TOWN.hd;
     mtSetStation(e.station);mtMapShow(true);mtBar(e.station+' '+mtEn(e.station),'Tap a station on the map to ride there',MT.lines[MT.lines.R.st.some(s=>s[1]===e.station)?'R':'BL'].col)})};
   if(MT.ready)go();else{ldTask(mtLoad(),'Loading MRT');mtLoad().then(go).catch(err=>{console.warn('mrt',err);TOWN.metro=0;delete TOWN.ex.mt})}}
@@ -3001,6 +3001,7 @@ function mtPick(n){if(!MT.ready||MT.inT)return;if(n===MT.st){mtBar('You are at '
   if(MT.H&&MT.ph!=='idle'){MT.ph='close';MT.after='leave'}else MT.wait=1.2}
 function mtArrive(){const leg=MT.route[MT.li],d=leg.j>leg.i?1:-1;MT.k=leg.k;MT.dir=d;MT.s=d>0?1:-1;MT.si=leg.i;for(const k in MT.TH)MT.TH[k].visible=false;MT.H=MT.TH[leg.k];MT.H.visible=true;
   MT.ph='arr';MT.q=.5;MT.T=mtSegT(leg.k,leg.i,leg.i+d);MT.open=0;MT.boarded=false;mtSetStation(MT.st)}
+function mtInDoor(){const me=MT.me;if(!me||!me.parent)return false;return me.parent===MT.W?MT.s*me.position.x>3.45&&Math.abs(me.position.z)<15:me.parent===MT.H&&me.position.x<-.8}   // someone in the doorway: the doors wait
 function mtLeg(){return MT.route&&MT.route[MT.li]}
 function mtHere(){const leg=mtLeg();return leg?MT.lines[leg.k].st[MT.si]:null}
 function mtTick(dt){const f=MT.ff?6:1,dtt=dt*f,leg=mtLeg(),L=leg&&MT.lines[leg.k];
@@ -3008,7 +3009,7 @@ function mtTick(dt){const f=MT.ff?6:1,dtt=dt*f,leg=mtLeg(),L=leg&&MT.lines[leg.k
   else if(MT.ph==='arr'){MT.q=Math.min(1,MT.q+dtt/MT.T);MT.x=MT.D*mtEase(MT.q);if(MT.q>=1){MT.ph='stop';MT.dw=0;MT.dw2=0}}
   else if(MT.ph==='run'){const was=MT.x;MT.q=Math.min(1,MT.q+dtt/MT.T);MT.x=MT.D*mtEase(MT.q);if(was<MT.D/2&&MT.x>=MT.D/2){MT.si+=MT.dir;mtSetStation(MT.lines[MT.k].st[MT.si][1])}if(MT.q>=1){MT.ph='stop';MT.dw=0;MT.dw2=0}}
   else if(MT.ph==='leave'){MT.q=Math.min(.5,MT.q+dtt/MT.T);MT.x=MT.D*mtEase(MT.q);if(MT.q>=.5){MT.ph='idle';if(MT.H)MT.H.visible=false;MT.H=null;MT.wait=2}}
-  else if(MT.ph==='close'){MT.open=Math.max(0,MT.open-dt*1.6);if(MT.open<=0){MT.ph=MT.after;MT.q=0;MT.x=0;if(MT.ph==='run')MT.T=mtSegT(MT.k,MT.si,MT.si+MT.dir);else MT.T=MT.T||9}}
+  else if(MT.ph==='close'){if(mtInDoor()){MT.ph='stop';MT.dw=0;MT.dw2=0}else MT.open=Math.max(0,MT.open-dt*1.6);if(MT.open<=0){MT.ph=MT.after;MT.q=0;MT.x=0;if(MT.ph==='run')MT.T=mtSegT(MT.k,MT.si,MT.si+MT.dir);else MT.T=MT.T||9}}
   else if(MT.ph==='stop'){MT.open=Math.min(1,MT.open+dt*1.4);const atEnd=leg&&MT.si===leg.j,atStart=leg&&MT.si===leg.i&&!MT.boarded;
     if(MT.open>=1){if(MT.inT){if(!atEnd){MT.dw+=dtt;if(MT.dw>3){MT.ph='close';MT.after='run'}}}
       else if(!(atStart&&leg)){MT.dw2+=dt;if(MT.dw2>1.6){if(leg&&atEnd&&MT.li<MT.route.length-1){MT.li++}else{MT.route=null;MT.dst=null;mtMapMark()}MT.ph='close';MT.after='leave'}}}}
@@ -3041,14 +3042,15 @@ function mtFrame(dt){if(!MT.ready||!MT.scene||!MT.me||!MT.me.parent){R.render(tS
   const ca=MT.ca,fx=Math.cos(ca),fz=Math.sin(ca);const wx0=-fz*dx-fx*dz,wz0=fx*dx-fz*dz;let wx=wx0,wz=wz0;
   if(MT.sit){if((dx||dz)||(yesP&&!MT.pY2)){me.position.copy(MT.sit.p0);me.userData.sit=false;MT.sit=null;MT.stoodNow=1}wx=wz=0}else MT.stoodNow=0;MT.pY2=0;
   const Lm=Math.hypot(wx,wz),moving=Lm>0;
-  if(moving){wx/=Lm;wz/=Lm;const par=me.parent,ry=par===MT.W?0:par.rotation.y,c=Math.cos(ry),s=Math.sin(ry),lx=wx*c-wz*s,lz=wx*s+wz*c,sp=4.2*dt,p=me.position;
+  if(moving){wx/=Lm;wz/=Lm;const par=me.parent,ry=par===MT.W?0:par.rotation.y,c=Math.cos(ry),s=Math.sin(ry),lx=wx*c-wz*s,lz=wx*s+wz*c,sp=(MT.inT?2.4:3.2)*dt,p=me.position;
     const nx=p.x+lx*sp,nz=p.z+lz*sp;if(mtFree(par,nx,nz)){p.x=nx;p.z=nz}else if(mtFree(par,nx,p.z))p.x=nx;else if(mtFree(par,p.x,nz))p.z=nz;
     const want=Math.atan2(lx,lz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14)}
+  if(!MT.sit&&!mtFree(me.parent,me.position.x,me.position.z)){const p=me.position,par=me.parent;if(par===MT.W){p.x=Math.max(-3.4,Math.min(3.4,p.x));p.z=Math.max(-19,Math.min(29,p.z))}else p.x=Math.max(-.8,Math.min(.8,p.x));if(!mtFree(par,p.x,p.z))for(let r=.3;r<3;r+=.3){let ok=0;for(let a=0;a<12;a++){const x=p.x+Math.cos(a*.5236)*r,z=p.z+Math.sin(a*.5236)*r;if(mtFree(par,x,z)){p.x=x;p.z=z;ok=1;break}}if(ok)break}}   // never left stuck between doors
   animChibi(me,moving,dt);
   // stepping between platform and train through an open door
-  if(MT.H&&MT.dock){if(me.parent===MT.W&&MT.s*me.position.x>4.45){MT.H.attach(me);me.position.y=.4;MT.inT=true;MT.hd0=TOWN.hd;MT.ca=MT.s>0?Math.PI/2:-Math.PI/2;MT.boarded=true;mtMapShow(false)}else if(me.parent===MT.H&&me.position.x<-1.2){MT.W.attach(me);me.position.y=0;MT.inT=false;MT.hd0=TOWN.hd;MT.ca=MT.s>0?0:Math.PI}}
+  if(MT.H&&MT.dock){if(me.parent===MT.W&&MT.s*me.position.x>4.45){MT.H.attach(me);me.position.y=.4;me.position.x=-.55;MT.inT=true;MT.hd0=TOWN.hd;MT.ca=MT.s>0?Math.PI/2:-Math.PI/2;MT.boarded=true;mtMapShow(false)}else if(me.parent===MT.H&&me.position.x<-1.2){MT.W.attach(me);me.position.y=0;me.position.x=MT.s*3.25;MT.inT=false;MT.hd0=TOWN.hd;MT.ca=MT.s>0?0:Math.PI}}
   if(yesP&&!MT.sit&&!MT.stoodNow){const S=me.parent===MT.W?MT.pSeat:MT.tSeat,p=me.position;let b=null,bd=1.15;for(const q of S||[]){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}
-    if(b){MT.sit={p0:p.clone(),q:b};p.set(b.x,b.y-.4,b.z);me.rotation.y=b.ry;me.userData.sit=true;MT.pY2=1}else if(me.parent===MT.W&&p.z>13){exitMetro();return}}
+    if(b){MT.sit={p0:p.clone(),q:b};p.set(b.x,b.y-.3,b.z);me.rotation.y=b.ry;me.userData.sit=true;MT.pY2=1}else if(me.parent===MT.W&&p.z>13){exitMetro();return}}
   if(me.parent===MT.W&&!MT.sit){const z=me.position.z;me.position.y=z>16?Math.min(4.8,(z-16)/12*4.8):0;if(z>27.5){exitMetro();return}}
   // frames: whichever you stand in stays still, the other one moves
   const tzW=MT.s*MT.r,off=MT.inT?tzW:0;MT.W.position.z=-off;MT.W.visible=Math.abs(off)<125;MT.tun.position.z=-(((off%12)+12)%12);
@@ -3060,12 +3062,12 @@ function mtFrame(dt){if(!MT.ready||!MT.scene||!MT.me||!MT.me.parent){R.render(tS
   // the map's train marker
   {const t=$('#mtTrain');if(t&&MT.H&&MT.k){const st=MT.lines[MT.k].st,p=mtMapPos();let a=st[MT.si],b=a,u=0;if(MT.ph==='run'){if(MT.x<MT.D/2){b=st[MT.si+MT.dir];u=MT.x/MT.D}else{a=st[MT.si-MT.dir];b=st[MT.si];u=MT.x/MT.D}}const A=p[a[1]],B=p[b[1]];t.setAttribute('cx',A[0]+(B[0]-A[0])*u);t.setAttribute('cy',A[1]+(B[1]-A[1])*u)}else if(t)t.setAttribute('cx',-20)}
   // camera: from the platform side, looking across at the train
-  {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*2*dt}if(MT.hd0==null)MT.hd0=TOWN.hd;
-  const base=MT.inT?(MT.s>0?Math.PI/2:-Math.PI/2):(MT.s>0?0:Math.PI),want=base-(TOWN.hd-MT.hd0);let da=want-MT.ca;da=Math.atan2(Math.sin(da),Math.cos(da));MT.ca+=da*(MT.camI?Math.min(1,Math.abs(da)>.6?dt*2.5:dt*12):1);
+  {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*1.1*dt}if(MT.hd0==null)MT.hd0=TOWN.hd;
+  const base=MT.inT?(MT.s>0?Math.PI/2:-Math.PI/2):(MT.s>0?0:Math.PI),want=base-(TOWN.hd-MT.hd0)*.45;let da=want-MT.ca;da=Math.atan2(Math.sin(da),Math.cos(da));MT.ca+=da*(MT.camI?Math.min(1,Math.abs(da)>.6?dt*2.5:dt*12):1);
   const P=me.getWorldPosition(new THREE.Vector3()),narrow=VW()<=860,Dd=narrow?8.2:7.4,Hh=narrow?10:9.2;MT.cam.aspect=VW()/VH();MT.cam.fov=narrow?52:46;MT.cam.updateProjectionMatrix();
   if(MT.inT){   // inside the car: the camera rides in the car just behind you
-    MT.cam.fov=narrow?74:66;MT.cam.updateProjectionMatrix();const fx=Math.cos(MT.ca),fz=Math.sin(MT.ca),cw=new THREE.Vector3(P.x-fx*1.8,P.y+1.75,P.z-fz*1.8),l=MT.H.worldToLocal(cw.clone());l.x=Math.max(-1.02,Math.min(1.02,l.x));l.y=Math.min(l.y,2.4);MT.H.localToWorld(l);
-    if(MT.camI===2)MT.cam.position.lerp(l,Math.min(1,dt*10));else MT.cam.position.copy(l);MT.camI=2;MT.cam.lookAt(P.x+fx*3,P.y+1.05,P.z+fz*3)}
+    MT.cam.fov=narrow?74:66;MT.cam.updateProjectionMatrix();const fx=Math.cos(MT.ca),fz=Math.sin(MT.ca),cw=new THREE.Vector3(P.x-fx*1.6,P.y+1.45,P.z-fz*1.6),l=MT.H.worldToLocal(cw.clone());l.x=Math.max(-1.02,Math.min(1.02,l.x));l.y=Math.min(l.y,2.4);MT.H.localToWorld(l);
+    if(MT.camI===2)MT.cam.position.lerp(l,Math.min(1,dt*10));else MT.cam.position.copy(l);MT.camI=2;MT.cam.lookAt(P.x+fx*3,P.y+.95,P.z+fz*3)}
   else{const cw=new THREE.Vector3(P.x-Math.cos(MT.ca)*Dd,P.y+Hh,P.z-Math.sin(MT.ca)*Dd);if(MT.camI===1)MT.cam.position.lerp(cw,Math.min(1,dt*8));else MT.cam.position.copy(cw);MT.camI=1;
   MT.cam.lookAt(P.x+Math.cos(MT.ca)*1.4,P.y+.5,P.z+Math.sin(MT.ca)*1.4)}
   townSend();R.render(MT.scene,MT.cam)}
@@ -3090,7 +3092,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209082612';
+const BUILD='20261209083555';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
