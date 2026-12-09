@@ -2319,6 +2319,35 @@ function makeChibi(name){const h=nameHash(name||'?'),g=new THREE.Group(),P=k=>(h
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;g.add(sh);
   const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tLabel(name,{font:'800 54px "Noto Sans TC",sans-serif',w:512,h:96}),depthTest:false}));lab.scale.set(2.4,.45,1);lab.position.y=1.95;lab.renderOrder=5;g.add(lab);
   g.scale.setScalar(1.25);tScene.add(g);return g}
+/* bound accounts: these log-in names always play as one set character (town name, town avatar, preselected fighter) */
+const ACCTS={tsai:{name:'阿程',av:'cheng',fighter:'sample-5',pw:'6e8cd908aed6be645829a710fad08347de8c9ac9746ecf23fa462fcb05f02484'}};   // pw = sha256('tf-acct:'+login+':'+password); the shared town password does not open these
+async function acctPwOk(id,t){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tf-acct:'+id+':'+t.trim()));return[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===ACCTS[id].pw}
+const AVS={cheng:'sample-5'};   // avatar id -> roster entry whose model walks the town
+function avEntry(a){return a&&AVS[a]?ROSTER.find(e=>e.id===AVS[a]):null}
+function avReady(a){const e=avEntry(a),u=e&&e.spec&&e.spec.glb;if(!u)return false;const g=GLBS[u];if(!g){preloadGLB(u);return false}return !(g instanceof Promise)}
+function avDeco(g,name,y){const sh=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;g.add(sh);
+  const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tLabel(name,{font:'800 54px "Noto Sans TC",sans-serif',w:512,h:96}),depthTest:false}));lab.scale.set(2.4,.45,1);lab.position.y=y;lab.renderOrder=5;g.add(lab)}
+function makeAvatar(name,a){if(avReady(a)){const g=makeHum(name,avEntry(a).spec);if(g){g.userData.a=a;return g}}const g=makeChibi(name);g.userData.a=a?'':undefined;return g}
+function makeHum(name,S){const m=specModel(S);if(!m||!m.userData.hum)return null;
+  const g=new THREE.Group(),B=humBones(m),d=B.dim,k=1.75/(d.hipY/.53);m.scale.setScalar(k);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});g.add(m);
+  const dm=()=>new THREE.Group();g.userData={hum:{B,m,k,p:{...BASE,...HUMB}},body:dm(),head:dm(),aL:dm(),aR:dm(),lL:dm(),lR:dm(),ph:0};
+  avDeco(g,name,2.05);g.scale.setScalar(1.25);tScene.add(g);return g}
+function animHum(g,moving,dt){const u=g.userData,H=u.hum,B=H.B,k=H.k,d=B.dim,p=Object.assign(H.p,BASE,HUMB);
+  p.tail=0;p.Lx=.05;p.Lz=.1;p.Ly=0;p.Le=.2;p.Rx=.05;p.Rz=.1;p.Ry=0;p.Re=.2;p.fLz=p.fRz=0;p.fx=.07;p.hd=-.1;p.walk=0;p.ph=0;
+  if(u.bike)u.bike.position.y=0;
+  if(u.sit){p.hd=d.hipY-.4/k;p.kw=p.jw=1;p.kx=p.jx=-1.45;p.kk=p.jk=1.45;p.Lx=p.Rx=-.3;p.Le=p.Re=.7}
+  else if(u.ride){u.ph+=dt*(moving?10:0);p.hd=d.hipY-.74/k;p.sp=.25;p.Lx=p.Rx=-1.05;p.Le=p.Re=.35;
+    for(const[s,a,sd]of[[1,0,'L'],[-1,Math.PI,'R']]){const fz=Math.cos(u.ph+a)*.14/k,fy=(.27+Math.sin(u.ph+a)*.14)/k-B.foot0;if(sd==='L'){p.fLz=fz;p.fLy=fy}else{p.fRz=fz;p.fRy=fy}}
+    const Bk=u.bike.userData,sp=moving?dt*TOWN.RIDE/.37:0;if(Bk.wF)Bk.wF.rotation.x+=sp;if(Bk.wR)Bk.wR.rotation.x+=sp;if(Bk.cr)Bk.cr.rotation.x=u.ph}
+  else{u.ph+=dt*(moving?10:0);if(!moving)u.ph*=.8;const c=Math.cos(u.ph),s=Math.sin(u.ph);p.ph=u.ph;p.walk=moving?2.2:0;
+    p.Lx=.05+c*.5;p.Rx=.05-c*.5;p.Le=p.Re=.35;p.tw=moving?-s*.08:0;p.hd=moving?-.04-Math.abs(s)*.03:-.1+Math.sin(performance.now()/500)*.006}
+  if(B.foot0===undefined)B.foot0=d.hipY-.05-d.Lt-(d.Lt-.04);
+  poseHum(B,p)}
+/* where you left the town: saved per account on this device, you start there next time */
+function posKey(){return 'pfPos:'+String(TOWN.acct||TOWN.name||'').toLowerCase()}
+function posSave(){const me=TOWN.me;if(!me||!TOWN.real||!Number.isFinite(me.position.x))return;try{localStorage.setItem(posKey(),JSON.stringify({x:+me.position.x.toFixed(2),z:+me.position.z.toFixed(2),r:+me.rotation.y.toFixed(2),hd:+(TOWN.hd||0).toFixed(3),bk:me.userData.ride?1:0,t:Date.now()}))}catch(e){}}
+function posLoad(){try{const s=JSON.parse(localStorage.getItem(posKey())||'null');if(s&&Number.isFinite(s.x)&&Number.isFinite(s.z))return s}catch(e){}return null}
+addEventListener('pagehide',posSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)posSave()});
 /* bicycle: B key or the bike button; a glTF bike (map/buildings.json props.bike) when there is one, else a simple built-in one. Sizes are in chibi units (the avatar is scaled 1.25) */
 function makeBike(){let b;
   if(TOWN.bikeG){b=TOWN.bikeG.clone(true);b.scale.multiplyScalar(.8);b.traverse(o=>{if(o.isMesh){const M=o.material;o.material=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad});o.castShadow=true}})}
@@ -2334,7 +2363,7 @@ function makeBike(){let b;
   b.userData={wF:b.getObjectByName('wheelF'),wR:b.getObjectByName('wheelR'),cr:b.getObjectByName('crank')};return b}
 function setRide(g,on){const u=g.userData;if(!!u.ride===!!on)return;u.ride=!!on;if(on&&!u.bike){u.bike=makeBike();g.add(u.bike)}if(u.bike)u.bike.visible=!!on;
   u.lL.position.y=u.lR.position.y=on?.62:.4;u.lL.position.z=u.lR.position.z=on?.0:0;u.body.position.z=on?-.08:0}
-function animChibi(g,moving,dt){const u=g.userData;
+function animChibi(g,moving,dt){const u=g.userData;if(u.hum){animHum(g,moving,dt);return}
   if(u.sit){u.lL.rotation.x=u.lR.rotation.x=-1.5;u.aL.rotation.x=u.aR.rotation.x=-.45;u.aL.rotation.z=u.aR.rotation.z=0;u.body.position.y=0;u.body.rotation.x=0;u.head.rotation.z=0;return}
   if(u.ride){u.ph+=dt*(moving?10:0);const s=Math.sin(u.ph),c=Math.cos(u.ph);u.lL.rotation.x=-1.05+s*.5;u.lR.rotation.x=-1.05-s*.5;u.aL.rotation.x=u.aR.rotation.x=-1.15;u.aL.rotation.z=-.12;u.aR.rotation.z=.12;u.body.position.y=.24;u.head.rotation.z=0;u.body.rotation.x=.12;
     const B=u.bike.userData,sp=moving?dt*TOWN.RIDE/.37:0;if(B.wF)B.wF.rotation.x+=sp;if(B.wR)B.wR.rotation.x+=sp;if(B.cr)B.cr.rotation.x=u.ph;return}
@@ -2392,7 +2421,7 @@ function townNetStart(n){if(TOWN.net)return;if(ART&&!NET.room){if((n|0)<30)setTi
 function onTownPeers(list){const seen=new Set();
   for(const{peer,presence:p}of list){if(!p||typeof p!=='object'||!Number.isFinite(+p.x)||!Number.isFinite(+p.z))continue;
     const n=String(p.n||'?').slice(0,12);seen.add(peer);let o=TOWN.others.get(peer);
-    if(!o||o.n!==n){if(o)tScene.remove(o.av);o={n,av:makeChibi(n),x:+p.x,z:+p.z};o.av.position.set(o.x,0,o.z);TOWN.others.set(peer,o)}
+    const a=AVS[p.a]?p.a:'';if(!o||o.n!==n||o.a!==a||(a&&!o.av.userData.hum&&avReady(a))){const old=o&&o.av;if(old)tScene.remove(old);o={...(o||{}),n,a,av:makeAvatar(n,a),x:+p.x,z:+p.z};if(old){o.av.position.copy(old.position);o.av.rotation.y=old.rotation.y}else o.av.position.set(o.x,0,o.z);TOWN.others.set(peer,o)}
     {const B=TOWN.bnd||[-28,-28,28,28];o.tx=clamp(+p.x,B[0],B[2]);o.tz=clamp(+p.z,B[1],B[3])}o.r=+p.r||0;o.g=!!p.g;o.mt=!!p.mt;setRide(o.av,!!p.bk);townSocial(o,p)}
   for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id);if(o.u&&TOWN.chats[o.u]&&(TOWN.chats[o.u].ok||TOWN.chats[o.u].pending)){const open=TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u;chatEnd(o.u,false);if(open){TOWN.ui=null;townClose()}townLog('',o.n+' left the chat')}}
   townList()}
@@ -2401,14 +2430,15 @@ function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym||TOWN.metro,{mt:T
   for(const[n,g,o]of rows){const li=document.createElement('li');li.textContent=n;const c=o&&o.u&&TOWN.chats[o.u];if(c&&c.unread){const q=document.createElement('em');q.textContent=c.unread;li.appendChild(q)}if(o&&o.u){li.className='can';li.onclick=()=>{if(G.mode==='town'){townClose();townChat(o)}}}if(g){const s=document.createElement('span');s.textContent=o&&o.mt?' · on the MRT':' · in the gym';li.appendChild(s)}ul.appendChild(li)}}
 function townSend(force){if(!TOWN.net||!TOWN.me)return;const m=TOWN.me.position,p={x:+m.x.toFixed(2),z:+m.z.toFixed(2),r:+TOWN.me.rotation.y.toFixed(2),n:TOWN.name,g:TOWN.inGym||TOWN.metro?1:0,u:TOWN.uid,...TOWN.ex};
   const k=JSON.stringify(p),now=performance.now();if(!force&&(k===TOWN.sent||now-TOWN.sentT<120)&&now-TOWN.sentT<2000)return;TOWN.sent=k;TOWN.sentT=now;TOWN.net.set(p)}
-function enterTown(at){buildTown();if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name){if(TOWN.me)tScene.remove(TOWN.me);TOWN.me=makeChibi(TOWN.name);TOWN.me.userData.nm=TOWN.name;townSpawn(TOWN.me,TOWN.spawn||{x:0,z:5,r0:3,r1:4.8})}
+function enterTown(at){buildTown();const myA=TOWN.ex.a||'';if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name||(TOWN.me.userData.a||'')!==myA){const old=TOWN.me;if(old)tScene.remove(old);TOWN.me=makeAvatar(TOWN.name,myA);TOWN.me.userData.nm=TOWN.name;if(old&&old.userData.nm===TOWN.name){TOWN.me.position.copy(old.position);TOWN.me.rotation.y=old.rotation.y}else townSpawn(TOWN.me,TOWN.spawn||{x:0,z:5,r0:3,r1:4.8})}
+  if(at&&at.x!=null){TOWN.me.position.set(at.x,0,at.z);TOWN.me.rotation.y=at.r||0;if(Number.isFinite(at.hd)){TOWN.hd=at.hd;TOWN.camInit=0}if(at.bk){setRide(TOWN.me,true);TOWN.ex.bk=1;document.body.classList.add('riding')}}
   if(at==='gym'){const D=TOWN.door,nx=D.nx||0,nz=D.nz==null?1:D.nz;townSpawn(TOWN.me,{x:D.x+nx*2.6,z:D.z+nz*2.6,r0:0,r1:1.2});TOWN.me.rotation.y=Math.atan2(nx,nz)}
   TOWN.on=true;TOWN.inGym=false;TOWN.tgt=null;G.mode='town';G.paused=false;keys.clear();
   ['#select','#viewUI','#pauseUI','#endUI','#hud','#toTown'].forEach(s=>{const e=$(s);if(e)show(s,0)});show('#townUI',1);$('#twMe').textContent=TOWN.name;
   document.body.classList.add('intown');show('#touch',matchMedia('(pointer:coarse)').matches);TOWN.askOff=true;TOWN.pY=TOWN.pN=true;music('select');townNetStart();townList();townSend(true)}
 function townAsk(on){if(TOWN.asking===on)return;TOWN.asking=on;show('#twAsk',on)}
 function enterGym(){if(G.mode!=='town')return;preFighters();followStop();TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.ui=null;document.body.classList.remove('twui','chatup');ROT.noRot=false;TOWN.inGym=true;townSend(true);TOWN.fade=1;
-  G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect()}
+  G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect();if(TOWN.fighter){const e=ROSTER.find(x=>x.id===TOWN.fighter);if(e&&cards[0].entry!==e)choose(cards[0],e)}}
 async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view'&&!TOWN.fight)return;if(G.mode==='view')closeViewer();const f=TOWN.fight;TOWN.fight=null;if(NET.role)await netLeave();NET.alt=null;document.body.classList.remove('townfight');if(f)G.net=false,G.cpu=true,syncSeg();enterTown('gym')}
 function townFrame(dt){const me=TOWN.me;if(!me)return;
   if(TOWN.metro){mtFrame(dt);return}
@@ -2437,7 +2467,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     if(d<.01){ex=Math.sin(nameHash(TOWN.name));ez=Math.cos(nameHash(TOWN.name));d=.01}
     if(moving&&(dx*-ex+dz*-ez)/d>.3)continue;   // I am the one pushing
     const k=(R2-d)*Math.min(1,dt*20),nx=me.position.x+ex/d*k,nz=me.position.z+ez/d*k;if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}}
-  animChibi(me,moving,dt);followTick(dt);
+  animChibi(me,moving,dt);followTick(dt);{const n=performance.now();if(!TOWN.posT||n-TOWN.posT>3000){TOWN.posT=n;posSave()}}
   // the gym door
   const D=TOWN.door,atDoor=D.nx!=null?Math.hypot(me.position.x-D.x,me.position.z-D.z)<2.6:Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
   TOWN.atDoor=atDoor;
@@ -2489,9 +2519,13 @@ function showLogin(){splashSet(1,'');setTimeout(splashOff,150);loginUpright(true
 let STARTED=null;
 $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const n=$('#loginU').value.trim().replace(/\s+/g,' ').slice(0,12);
   if(!n){$('#loginM').textContent='Type a user name.';$('#loginU').focus();return}
-  if(!await pwOk($('#loginP').value)){$('#loginM').textContent='Wrong password. Try again.';$('#loginP').select();return}
-  localStorage.setItem('pfUser',n);TOWN.name=n;show('#login',0);loginUpright(false);splashSet(.05,'Loading town…');const spI=setInterval(()=>{const I=TOWN.map;let f=.05;if(I&&I.tiles){const g=I.special&&I.special.B.find(b=>!b.tp)||{p:[[0,0]]};const gx=g.p.reduce((a,q)=>a+q[0],0)/g.p.length,gz=g.p.reduce((a,q)=>a+q[1],0)/g.p.length,K=tilesNear(gx,gz,2),d=K.filter(k=>{const v=TOWN.tileData.get(k);return v&&!(v instanceof Promise)}).length;f=.1+.6*d/Math.max(1,K.length)+(TOWN.mods.some(m=>/^taipei101/.test(m.id))?.25:0)}splashSet(f,'Loading town… '+Math.round(f*100)+'%')},120);
-  await ldTask(Promise.all([STARTED,TOWN.mapP]),'Loading town');clearInterval(spI);splashSet(1,'');enterTown();setTimeout(splashOff,250);if(TOWN.modRest){const r=TOWN.modRest;TOWN.modRest=null;setTimeout(r,300)}else preFighters()});
+  const ac=ACCTS[n.toLowerCase()];if(!await (ac?acctPwOk(n.toLowerCase(),$('#loginP').value):pwOk($('#loginP').value))){$('#loginM').textContent='Wrong password. Try again.';$('#loginP').select();return}
+  if(!ac&&Object.values(ACCTS).some(x=>x.name.toLowerCase()===n.toLowerCase()||ROSTER.some(e=>e.id===x.fighter&&e.name.toLowerCase()===n.toLowerCase()))){$('#loginM').textContent='That name belongs to an account. Pick another.';$('#loginU').select();return}
+  localStorage.setItem('pfUser',n);TOWN.acct=ac?n.toLowerCase():'';TOWN.name=ac?ac.name:n;if(ac&&ac.av)TOWN.ex.a=ac.av;else delete TOWN.ex.a;TOWN.fighter=ac&&ac.fighter||'';const resume=posLoad();show('#login',0);loginUpright(false);splashSet(.05,'Loading town…');const spI=setInterval(()=>{const I=TOWN.map;let f=.05;if(I&&I.tiles){const g=I.special&&I.special.B.find(b=>!b.tp)||{p:[[0,0]]};const gx=g.p.reduce((a,q)=>a+q[0],0)/g.p.length,gz=g.p.reduce((a,q)=>a+q[1],0)/g.p.length,K=tilesNear(gx,gz,2),d=K.filter(k=>{const v=TOWN.tileData.get(k);return v&&!(v instanceof Promise)}).length;f=.1+.6*d/Math.max(1,K.length)+(TOWN.mods.some(m=>/^taipei101/.test(m.id))?.25:0)}splashSet(f,'Loading town… '+Math.round(f*100)+'%')},120);
+  await ldTask(Promise.all([STARTED,TOWN.mapP]),'Loading town');
+  {const W=[];const e=avEntry(TOWN.ex.a);if(e&&e.spec.glb)W.push(Promise.race([preloadGLB(e.spec.glb),new Promise(r=>setTimeout(r,20000))]));   // your own character model before you appear
+   if(resume&&TOWN.map&&TOWN.map.tiles)W.push(Promise.all(tilesNear(resume.x,resume.z,2).map(k=>tileFetch(k))));if(W.length)await ldTask(Promise.all(W),'Loading town')}
+  clearInterval(spI);splashSet(1,'');enterTown(resume);setTimeout(splashOff,250);if(TOWN.modRest){const r=TOWN.modRest;TOWN.modRest=null;setTimeout(r,300)}else preFighters()});
 
 /* ---------- meeting people in town: press P next to someone for Talk / Fight; K closes ---------- */
 TOWN.uid=Math.random().toString(36).slice(2,10);TOWN.ex={};TOWN.seq=0;
@@ -2991,7 +3025,7 @@ function mtDirB(k){const L=MT.lines[k];if(MT.dirK===k||!MT.dirB)return;MT.dirK=k
 function enterMetro(e){if(TOWN.metro||G.mode!=='town')return;const me=TOWN.me;followStop();townClose&&TOWN.ui&&townClose();
   if(me.userData.ride){setRide(me,false);delete TOWN.ex.bk;document.body.classList.remove('riding')}   // the bike is folded away at the gates
   mtUI();MT.entry=e;TOWN.metro=1;TOWN.ex.mt=1;townSend(true);
-  const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(!MT.me){MT.me=makeChibi(TOWN.name);MT.me.scale.setScalar(.55)}MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
+  const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(MT.me&&(MT.me.userData.nm!==TOWN.name||(MT.me.userData.a||'')!==(TOWN.ex.a||'')||(TOWN.ex.a&&!MT.me.userData.hum&&avReady(TOWN.ex.a)))){if(MT.me.parent)MT.me.parent.remove(MT.me);MT.me=null}if(!MT.me){MT.me=makeAvatar(TOWN.name,TOWN.ex.a);MT.me.userData.nm=TOWN.name;MT.me.scale.setScalar(.55)}MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
     MT.route=null;MT.dst=null;MT.k=null;MT.ph='idle';MT.open=0;MT.s=1;MT.ca=0;MT.ff=0;$('#mtFF').classList.remove('on');for(const k in MT.TH)MT.TH[k].visible=false;MT.H=null;MT.inT=false;MT.camI=0;MT.hd0=TOWN.hd;
     mtSetStation(e.station);mtMapShow(false);mtBar(e.station+' '+mtEn(e.station),'Tap 🗺 Map to choose where to go',MT.lines[MT.lines.R.st.some(s=>s[1]===e.station)?'R':'BL'].col)})};
   if(MT.ready)go();else{ldTask(mtLoad(),'Loading MRT');mtLoad().then(go).catch(err=>{console.warn('mrt',err);TOWN.metro=0;delete TOWN.ex.mt})}}
