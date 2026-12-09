@@ -2926,6 +2926,13 @@ function mtEase(q){q=Math.max(0,Math.min(1,q));return q<.25?8/3*q*q:q<.75?1/6+4/
 function mtSegT(k,i,j){const a=MT.lines[k].st[i],b=MT.lines[k].st[j];return Math.max(7,Math.min(12,5+Math.hypot(a[3]-b[3],a[4]-b[4])/60))}
 /* the station exits in town (models/buildings/mrt-exits.json) that lead to a red / blue line station */
 function mtNearExit(p){const M=TOWN.mrt;if(!M||!M.exits)return null;let best=null,bd=3.2;for(const e of M.exits){if(!MT.names.has(e.station))continue;const d=Math.hypot(e.x-p.x,e.z-p.z);if(d<bd){bd=d;best=e}}return best}
+// lower the seats so a sitting avatar's feet reach the floor (FC: seats too tall for the body).
+// sh: materials moved down by d; sq: materials squashed between the floor and their old top -> new top
+function mtLowSeats(root,floor,sh,sq,d){root.traverse(o=>{if(!o.isMesh||!o.material)return;const g=o.geometry,nm=o.material.name;if(g.userData.low||(!sh.includes(nm)&&!sq.includes(nm)))return;g.userData.low=1;const a=g.attributes.position;
+  if(sh.includes(nm))for(let i=0;i<a.count;i++)a.setY(i,a.getY(i)-d);
+  else{g.computeBoundingBox();const top=g.boundingBox.max.y,f=(top-d-floor)/(top-floor);for(let i=0;i<a.count;i++)a.setY(i,floor+(a.getY(i)-floor)*f)}
+  a.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere()})}
+const MT_PDROP=.186,MT_TDROP=.13;   // platform seat top .506 -> .32 above the floor, car seat .85 -> .72 (.32 above the car floor)
 function mtToon(root){root.traverse(o=>{if(!o.isMesh)return;const m=o.material,nm=(m&&m.name)||'',glass=/glass/.test(nm),lit=/^(light|lamp)$/.test(nm);
   const t=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:lit?new THREE.Color('#fff6dc'):m.emissive,emissiveIntensity:lit?.9:1,emissiveMap:m.emissiveMap,transparent:glass||m.transparent,opacity:glass?.28:m.opacity,depthWrite:!glass});t.name=nm;o.material=t})}
 function mtLoad(){if(MT.loadP)return MT.loadP;const L=f=>gl1(f).then(g=>g&&g.scene);
@@ -2944,9 +2951,10 @@ function mtBuild(P,TR){const S=MT.scene=new THREE.Scene();S.background=new THREE
      for(let z=-126;z<=126;z+=12){const l=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,1.6),lm);l.position.set(s*8.28,3.3,z);MT.tun.add(l)}}}
   // the platform (building thread): ceiling hidden for the top view, line colour on the accent
   MT.pSeat=[];MT.pBench=[];if(P){mtToon(P);MT.W.add(P);P.updateMatrixWorld(true);MT.pd=[];MT.acc=[];
+    mtLowSeats(P,0,['seat','seatholes'],['seatbeam'],MT_PDROP);
     P.traverse(o=>{const n=o.name||'';if(n==='ceiling')o.visible=false;if(n==='lights')MT.lights=o;let m;if(m=/^door_([LR])_(\d+)_([ab])$/.exec(n)){const v=o.getWorldPosition(new THREE.Vector3());MT.pd.push({o,p0:o.position.clone(),s:v.x<0?-1:1,a:m[3]==='a'})}
       if(o.isMesh&&o.material.name==='accent')MT.acc.push(o.material);
-      if(o.isMesh&&o.material.name==='bench')MT.benchM=o;if(/^seat_/.test(n)){const v=o.getWorldPosition(new THREE.Vector3()),q=o.getWorldQuaternion(new THREE.Quaternion()),f=new THREE.Vector3(0,0,1).applyQuaternion(q);MT.pSeat.push({x:v.x,y:v.y,z:v.z,ry:Math.atan2(f.x,f.z)})}
+      if(o.isMesh&&o.material.name==='bench')MT.benchM=o;if(/^seat_/.test(n)){const v=o.getWorldPosition(new THREE.Vector3()),q=o.getWorldQuaternion(new THREE.Quaternion()),f=new THREE.Vector3(0,0,1).applyQuaternion(q);MT.pSeat.push({x:v.x,y:v.y-MT_PDROP,z:v.z,ry:Math.atan2(f.x,f.z)})}
       if(/^dir_[LR]/.test(n)){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3()),sx=c.x<0?1:-1,g=new THREE.Group();g.position.set(c.x+sx*(sz.x/2+.015),c.y,c.z);const m=new THREE.Mesh(new THREE.PlaneGeometry(sz.z*.97,sz.y*.92),new THREE.MeshBasicMaterial({color:'#fff'}));m.rotation.y=sx*Math.PI/2;g.add(m);g.userData.s=c.x<0?-1:1;(MT.dirM=MT.dirM||[]).push(g);MT.W.add(g)}
       if(/^sign_/.test(n)){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3()),end=/end/.test(n);
         for(const side of end?[-1,1]:[0]){const pl=new THREE.Mesh(new THREE.PlaneGeometry((end?sz.x:sz.z)*.96,sz.y*.9),new THREE.MeshBasicMaterial({map:mtSignTex('台北101/世貿','#e3002c')}));
@@ -2960,7 +2968,7 @@ function mtBuild(P,TR){const S=MT.scene=new THREE.Scene();S.background=new THREE
   // direction boards over each platform edge: which way the trains on that track go
   MT.dirB=MT.dirM||[];if(!MT.dirM)for(const s of[-1,1])for(const z of[-9,7]){const g=new THREE.Group();g.position.set(s*3.55,3.25,z);for(const f of[1,-1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.62),new THREE.MeshBasicMaterial({color:'#fff'}));m.rotation.y=f*Math.PI/2;m.position.x=f*.02;g.add(m)}g.userData.s=s;MT.W.add(g);MT.dirB.push(g)}
   // the trains (vehicle thread): one per line, platform-side walls + roofs come off while you are inside
-  MT.TH={};MT.TA={};for(const k of['R','BL']){const src=TR[k];const H=new THREE.Group();H.visible=false;S.add(H);MT.TH[k]=H;if(!src)continue;mtToon(src);src.traverse(o=>{if(o.isMesh)o.material.side=THREE.DoubleSide});H.add(src);{const A=new THREE.Group();A.visible=false;A.add(src.clone(true));S.add(A);MT.TA[k]=A}H.updateMatrixWorld(true);
+  MT.TH={};MT.TA={};for(const k of['R','BL']){const src=TR[k];const H=new THREE.Group();H.visible=false;S.add(H);MT.TH[k]=H;if(!src)continue;mtToon(src);mtLowSeats(src,.4,['seat'],['frame','under'],MT_TDROP);src.traverse(o=>{if(o.isMesh)o.material.side=THREE.DoubleSide});H.add(src);{const A=new THREE.Group();A.visible=false;A.add(src.clone(true));S.add(A);MT.TA[k]=A}H.updateMatrixWorld(true);
     const dl=[],cut=[];src.traverse(o=>{const n=o.name||'';let m;if(m=/door_([lr])_(\d+)_([LR])$/.exec(n)){const v=H.worldToLocal(o.getWorldPosition(new THREE.Vector3()));if(v.x<0)dl.push({o,p0:o.position.clone(),L:m[3]==='L',z:v.z,key:n.slice(0,-2)})}
       if(/-roof$/.test(n))cut.push(o);if(/-wall_[lr]$/.test(n)){const b=new THREE.Box3().setFromObject(o);if(b.getCenter(new THREE.Vector3()).x<0)cut.push(o)}});
     H.userData={dl,cut};const pr={};for(const q of dl)(pr[q.key]=pr[q.key]||[]).push(q.z);const z=Object.values(pr).map(a=>a.reduce((x,y)=>x+y,0)/a.length);z.sort((a,b)=>a-b);MT.DZ=z.map(v=>Math.round(v/.04)*.04)}
@@ -2969,8 +2977,8 @@ function mtBuild(P,TR){const S=MT.scene=new THREE.Scene();S.background=new THREE
   MT.box=[];MT.bench=[];const cars=(MT.meta&&MT.meta.cars)||[{z:10.24,flip:0,floor_box:[-1.19,-5.3,1.19,4.1],benches:[]},{z:0,flip:0,floor_box:[-1.19,-4.8,1.19,4.8],benches:[]},{z:-10.24,flip:1,floor_box:[-1.19,-5.3,1.19,4.1],benches:[]}];
   const tz=(c,v)=>c.z+(c.flip?-v:v);for(const c of cars){const b=c.floor_box;MT.box.push([Math.min(tz(c,b[1]),tz(c,b[3])),Math.max(tz(c,b[1]),tz(c,b[3]))]);for(const q of c.benches||[])MT.bench.push([Math.min(q[0],q[2]),Math.min(tz(c,q[1]),tz(c,q[3])),Math.max(q[0],q[2]),Math.max(tz(c,q[1]),tz(c,q[3]))])}
   MT.box.sort((a,b)=>a[0]-b[0]);MT.tSeat=[];
-  if(MT.meta&&MT.meta.seats)for(const q of MT.meta.seats)MT.tSeat.push({x:q.x,y:q.y,z:q.z,ry:q.ry||0});
-  else for(const b of MT.bench){const L=b[3]-b[1],n=Math.max(1,Math.round(L/.55)),x=(b[0]+b[2])/2;for(let i=0;i<n;i++)MT.tSeat.push({x,y:.85,z:b[1]+L*(i+.5)/n,ry:x<0?Math.PI/2:-Math.PI/2})}
+  if(MT.meta&&MT.meta.seats)for(const q of MT.meta.seats)MT.tSeat.push({x:q.x,y:q.y-MT_TDROP,z:q.z,ry:q.ry||0});
+  else for(const b of MT.bench){const L=b[3]-b[1],n=Math.max(1,Math.round(L/.55)),x=(b[0]+b[2])/2;for(let i=0;i<n;i++)MT.tSeat.push({x,y:.85-MT_TDROP,z:b[1]+L*(i+.5)/n,ry:x<0?Math.PI/2:-Math.PI/2})}
   MT.ready=1}
 /* can the avatar stand here? x z are in the parent's own frame (station or train) */
 function mtFree(par,x,z){const r=.3;
@@ -3251,7 +3259,6 @@ function navTick(dt){if(!TOWN.real||!TOWN.me)return;navUI();
   bar.querySelector('.ar').style.transform='rotate('+Math.atan2(sx,sf)+'rad)';const fm=m=>m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km';
   bar.querySelector('.t span').textContent=D.n;
   bar.querySelector('.t small').textContent=NAV.done?'Arrived':(!NAV.net?'Loading streets… ':'')+(turn&&turn.s*4<400?(turn.left?'↰ Turn left':'↱ Turn right')+' in '+fm(turn.s*4)+' · ':'')+fm(left*4)+' to go';}
-
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -3268,7 +3275,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209130343';
+const BUILD='20261209155335';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
