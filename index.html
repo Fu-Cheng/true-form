@@ -2303,31 +2303,34 @@ function buildTown(){if(TOWN.built)return;TOWN.built=true;if(TOWN.map){buildReal
 /* chibi townsfolk: big head, small body, colours from the name */
 const HAIR=['#2b1d16','#4a3020','#7a4a25','#c98a3a','#e9c46a','#222','#8b3b2a','#5a5f7a'],SHIRT=['#e63946','#4361ee','#2a9d8f','#f4a261','#9b5de5','#f15bb5','#06a77d','#ffb703','#3a86ff'],PANTS=['#2b2d42','#3d405b','#264653','#5c4033','#1d3557'];
 const nameHash=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0};
-function makeChibi(name){const h=nameHash(name||'?'),g=new THREE.Group(),P=k=>(h>>>k);
-  const skin=['#ffe0c8','#f5c9a6','#e0ac85','#b97d57'][P(3)%4],hair=HAIR[P(6)%HAIR.length],shirt=SHIRT[P(10)%SHIRT.length],pants=PANTS[P(15)%PANTS.length];
+function makeChibi(name,S){const h=nameHash(name||'?'),g=new THREE.Group(),P=k=>(h>>>k);
+  const skin=S&&S.skin||['#ffe0c8','#f5c9a6','#e0ac85','#b97d57'][P(3)%4],hair=S&&S.hair||HAIR[P(6)%HAIR.length],shirt=S&&S.shirt||SHIRT[P(10)%SHIRT.length],pants=S&&S.pants||PANTS[P(15)%PANTS.length];   // S: fixed colours (a bound account's default look)
   const add=(geo,col,x,y,z,to)=>{const m=new THREE.Mesh(geo,twm(col));m.position.set(x,y,z);m.castShadow=true;(to||g).add(m);return m};
   const body=new THREE.Group();g.add(body);
   add(new THREE.CylinderGeometry(.24,.3,.48,14),shirt,0,.62,0,body);
   const head=new THREE.Group();head.position.y=1.12;body.add(head);
   add(new THREE.SphereGeometry(.42,22,16),skin,0,0,0,head);
-  const hc=add(new THREE.SphereGeometry(.45,22,12,0,Math.PI*2,0,Math.PI*.5),hair,0,.03,-.02,head);hc.rotation.x=-.25;
-  if(P(19)%3===0){add(new THREE.SphereGeometry(.17,10,8),hair,0,.42,-.18,head)}
+  const HM=S&&S.hairM&&GLBS[S.hairM]&&!(GLBS[S.hairM] instanceof Promise)?GLBS[S.hairM].scene:null;g.userData.hairOK=!!HM;
+  if(HM){const hg=HM.clone(true);hg.traverse(o=>{if(o.isMesh){const M=o.material;o.material=new THREE.MeshToonMaterial({color:'#fff',vertexColors:true,side:THREE.DoubleSide,gradientMap:twGrad});o.castShadow=true}});head.add(hg)}   // the real hair + ears replace the plain cap
+  else{const hc=add(new THREE.SphereGeometry(.45,22,12,0,Math.PI*2,0,Math.PI*.5),hair,0,.03,-.02,head);hc.rotation.x=-.25}
+  if(S?S.bun:P(19)%3===0){add(new THREE.SphereGeometry(.17,10,8),hair,0,.42,-.18,head)}
   for(const s of[-1,1]){add(new THREE.SphereGeometry(.055,8,6),'#1b1b22',s*.14,-.02,.38,head);add(new THREE.SphereGeometry(.05,8,6),'#ff9aa2',s*.24,-.12,.32,head).scale.set(1,.5,.4)}
   const arm=s=>{const a=new THREE.Group();a.position.set(s*.32,.82,0);body.add(a);add(new THREE.CylinderGeometry(.07,.07,.34,8),shirt,0,-.15,0,a);add(new THREE.SphereGeometry(.085,8,6),skin,0,-.34,0,a);return a};
-  const leg=s=>{const l=new THREE.Group();l.position.set(s*.12,.4,0);g.add(l);add(new THREE.CylinderGeometry(.09,.09,.3,8),pants,0,-.16,0,l);add(new THREE.BoxGeometry(.18,.1,.26),'#33302e',0,-.34,.04,l);return l};
+  const leg=s=>{const l=new THREE.Group();l.position.set(s*.12,.4,0);g.add(l);add(new THREE.CylinderGeometry(.09,.09,.3,8),pants,0,-.16,0,l);add(new THREE.BoxGeometry(.18,.1,.26),S&&S.shoes||'#33302e',0,-.34,.04,l);return l};
   g.userData={body,head,aL:arm(-1),aR:arm(1),lL:leg(-1),lR:leg(1),ph:0};
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;g.add(sh);
   const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tLabel(name,{font:'800 54px "Noto Sans TC",sans-serif',w:512,h:96}),depthTest:false}));lab.scale.set(2.4,.45,1);lab.position.y=1.95;lab.renderOrder=5;g.add(lab);
   g.scale.setScalar(1.25);tScene.add(g);return g}
 /* bound accounts: these log-in names always play as one set character (town name, town avatar, preselected fighter) */
-const ACCTS={tsai:{name:'阿程',av:'cheng',fighter:'sample-5',pw:'6e8cd908aed6be645829a710fad08347de8c9ac9746ecf23fa462fcb05f02484'}};   // pw = sha256('tf-acct:'+login+':'+password); the shared town password does not open these
+const ACCTS={tsai:{name:'阿程',av:'cheng',avs:['cheng','cheng-c'],fighter:'sample-5',pw:'6e8cd908aed6be645829a710fad08347de8c9ac9746ecf23fa462fcb05f02484'}};   // pw = sha256('tf-acct:'+login+':'+password); the shared town password does not open these
 async function acctPwOk(id,t){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tf-acct:'+id+':'+t.trim()));return[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===ACCTS[id].pw}
-const AVS={cheng:'sample-5'};   // avatar id -> roster entry whose model walks the town
+const AVS={cheng:'sample-5'};
+const AVC={'cheng-c':{skin:'#d9a07a',hair:'#1c1815',shirt:'#7f9a85',pants:'#27364f',shoes:'#2b2b2e',bun:false,hairM:'models/cheng-chibi-hair.json'}};   // default town looks (chibi) in a character's own colours   // avatar id -> roster entry whose model walks the town
 function avEntry(a){return a&&AVS[a]?ROSTER.find(e=>e.id===AVS[a]):null}
 function avReady(a){const e=avEntry(a),u=e&&e.spec&&e.spec.glb;if(!u)return false;const g=GLBS[u];if(!g){preloadGLB(u);return false}return !(g instanceof Promise)}
 function avDeco(g,name,y){const sh=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;g.add(sh);
   const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tLabel(name,{font:'800 54px "Noto Sans TC",sans-serif',w:512,h:96}),depthTest:false}));lab.scale.set(2.4,.45,1);lab.position.y=y;lab.renderOrder=5;g.add(lab)}
-function makeAvatar(name,a){if(avReady(a)){const g=makeHum(name,avEntry(a).spec);if(g){g.userData.a=a;return g}}const g=makeChibi(name);g.userData.a=a?'':undefined;return g}
+function makeAvatar(name,a){if(AVC[a]&&AVC[a].hairM)preloadGLB(AVC[a].hairM);if(AVC[a]){const g=makeChibi(name,AVC[a]);g.userData.a=a;return g}if(avReady(a)){const g=makeHum(name,avEntry(a).spec);if(g){g.userData.a=a;return g}}const g=makeChibi(name);g.userData.a=a?'':undefined;return g}
 function makeHum(name,S){const m=specModel(S);if(!m||!m.userData.hum)return null;
   const g=new THREE.Group(),B=humBones(m),d=B.dim,k=1.75/(d.hipY/.53);m.scale.setScalar(k);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});g.add(m);
   const dm=()=>new THREE.Group();g.userData={hum:{B,m,k,p:{...BASE,...HUMB}},body:dm(),head:dm(),aL:dm(),aR:dm(),lL:dm(),lR:dm(),ph:0};
@@ -2344,6 +2347,10 @@ function animHum(g,moving,dt){const u=g.userData,H=u.hum,B=H.B,k=H.k,d=B.dim,p=O
     p.Lx=.05+c*.5;p.Rx=.05-c*.5;p.Le=p.Re=.35;p.tw=moving?-s*.08:0;p.hd=moving?-.04-Math.abs(s)*.03:-.1+Math.sin(performance.now()/500)*.006}
   if(B.foot0===undefined)B.foot0=d.hipY-.05-d.Lt-(d.Lt-.04);
   poseHum(B,p)}
+/* look switch (bound accounts with more than one look): the Look button in the town panel or V */
+function avBtn(){const ac=ACCTS[TOWN.acct];let b=$('#twAv');if(!b){b=document.createElement('button');b.id='twAv';b.type='button';b.textContent='Look';b.title='Switch look (V)';b.style.cssText='font:700 12px "Noto Sans TC";padding:4px 8px;border-radius:8px;border:1px solid rgba(255,210,63,.6);background:transparent;color:#ffd23f;margin-left:auto;cursor:pointer';b.addEventListener('click',e=>{e.preventDefault();TOWN.avTap=true});$('#twOut').before(b)}b.style.display=ac&&ac.avs&&ac.avs.length>1?'':'none';if(ac&&ac.avs)ac.avs.forEach(a=>{if(AVS[a])avReady(a);else if(AVC[a]&&AVC[a].hairM)preloadGLB(AVC[a].hairM)})}   // start loading every look so switching is instant
+function avSwitch(){const ac=ACCTS[TOWN.acct];if(!ac||!ac.avs||ac.avs.length<2||!TOWN.me)return;const L=ac.avs,nx=L[(L.indexOf(TOWN.ex.a)+1)%L.length];TOWN.ex.a=nx;try{localStorage.setItem('pfAv:'+TOWN.acct,nx)}catch(e){}
+  const o=TOWN.me,v=makeAvatar(TOWN.name,nx);tScene.remove(o);v.userData.nm=TOWN.name;v.position.copy(o.position);v.rotation.y=o.rotation.y;if(o.userData.ride)setRide(v,true);TOWN.me=v;townSend(true)}
 /* where you left the town: saved per account on this device, you start there next time */
 function posKey(){return 'pfPos:'+String(TOWN.acct||TOWN.name||'').toLowerCase()}
 function posSave(){const me=TOWN.me;if(!me||!TOWN.real||!Number.isFinite(me.position.x))return;try{localStorage.setItem(posKey(),JSON.stringify({x:+me.position.x.toFixed(2),z:+me.position.z.toFixed(2),r:+me.rotation.y.toFixed(2),hd:+(TOWN.hd||0).toFixed(3),bk:me.userData.ride?1:0,t:Date.now()}))}catch(e){}}
@@ -2422,7 +2429,7 @@ function townNetStart(n){if(TOWN.net)return;if(ART&&!NET.room){if((n|0)<30)setTi
 function onTownPeers(list){const seen=new Set();
   for(const{peer,presence:p}of list){if(!p||typeof p!=='object'||!Number.isFinite(+p.x)||!Number.isFinite(+p.z))continue;
     const n=String(p.n||'?').slice(0,12);seen.add(peer);let o=TOWN.others.get(peer);
-    const a=AVS[p.a]?p.a:'';if(!o||o.n!==n||o.a!==a||(a&&!o.av.userData.hum&&avReady(a))){const old=o&&o.av;if(old)tScene.remove(old);o={...(o||{}),n,a,av:makeAvatar(n,a),x:+p.x,z:+p.z};if(old){o.av.position.copy(old.position);o.av.rotation.y=old.rotation.y}else o.av.position.set(o.x,0,o.z);TOWN.others.set(peer,o)}
+    const a=AVS[p.a]||AVC[p.a]?p.a:'';if(!o||o.n!==n||o.a!==a||(a&&AVS[a]&&!o.av.userData.hum&&avReady(a))||(AVC[a]&&AVC[a].hairM&&!o.av.userData.hairOK&&GLBS[AVC[a].hairM]&&!(GLBS[AVC[a].hairM] instanceof Promise))){const old=o&&o.av;if(old)tScene.remove(old);o={...(o||{}),n,a,av:makeAvatar(n,a),x:+p.x,z:+p.z};if(old){o.av.position.copy(old.position);o.av.rotation.y=old.rotation.y}else o.av.position.set(o.x,0,o.z);TOWN.others.set(peer,o)}
     {const B=TOWN.bnd||[-28,-28,28,28];o.tx=clamp(+p.x,B[0],B[2]);o.tz=clamp(+p.z,B[1],B[3])}o.r=+p.r||0;o.g=!!p.g;o.mt=!!p.mt;setRide(o.av,!!p.bk);townSocial(o,p)}
   for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id);if(o.u&&TOWN.chats[o.u]&&(TOWN.chats[o.u].ok||TOWN.chats[o.u].pending)){const open=TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u;chatEnd(o.u,false);if(open){TOWN.ui=null;townClose()}townLog('',o.n+' left the chat')}}
   townList()}
@@ -2453,6 +2460,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   const yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;
   document.body.classList.toggle('twui',!!TOWN.ui&&TOWN.ui.k!=='menu');
   if(TOWN.ui){TOWN.navX=dx;TOWN.navZ=dz;dx=dz=0}
+  {const v=K('KeyV')||TOWN.avTap;if(v&&!TOWN.pV&&!TOWN.ui)avSwitch();TOWN.pV=v;TOWN.avTap=false}
   {const b=K('KeyB')||TOWN.bikeTap;if(b&&!TOWN.pB&&!TOWN.ui){setRide(me,!me.userData.ride);if(me.userData.ride)TOWN.ex.bk=1;else delete TOWN.ex.bk;document.body.classList.toggle('riding',!!me.userData.ride);townSend(true)}TOWN.pB=b;TOWN.bikeTap=false}
   if(dx||dz)TOWN.tgt=null;
   if(TOWN.hold)TOWN.tgt=townPick(TOWN.hold.x,TOWN.hold.y)||TOWN.tgt;
@@ -2522,9 +2530,9 @@ $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const n=$('#
   if(!n){$('#loginM').textContent='Type a user name.';$('#loginU').focus();return}
   const ac=ACCTS[n.toLowerCase()];if(!await (ac?acctPwOk(n.toLowerCase(),$('#loginP').value):pwOk($('#loginP').value))){$('#loginM').textContent='Wrong password. Try again.';$('#loginP').select();return}
   if(!ac&&Object.values(ACCTS).some(x=>x.name.toLowerCase()===n.toLowerCase()||ROSTER.some(e=>e.id===x.fighter&&e.name.toLowerCase()===n.toLowerCase()))){$('#loginM').textContent='That name belongs to an account. Pick another.';$('#loginU').select();return}
-  localStorage.setItem('pfUser',n);TOWN.acct=ac?n.toLowerCase():'';TOWN.name=ac?ac.name:n;if(ac&&ac.av)TOWN.ex.a=ac.av;else delete TOWN.ex.a;TOWN.fighter=ac&&ac.fighter||'';const resume=posLoad();show('#login',0);loginUpright(false);splashSet(.05,'Loading town…');const spI=setInterval(()=>{const I=TOWN.map;let f=.05;if(I&&I.tiles){const g=I.special&&I.special.B.find(b=>!b.tp)||{p:[[0,0]]};const gx=g.p.reduce((a,q)=>a+q[0],0)/g.p.length,gz=g.p.reduce((a,q)=>a+q[1],0)/g.p.length,K=tilesNear(gx,gz,2),d=K.filter(k=>{const v=TOWN.tileData.get(k);return v&&!(v instanceof Promise)}).length;f=.1+.6*d/Math.max(1,K.length)+(TOWN.mods.some(m=>/^taipei101/.test(m.id))?.25:0)}splashSet(f,'Loading town… '+Math.round(f*100)+'%')},120);
+  localStorage.setItem('pfUser',n);TOWN.acct=ac?n.toLowerCase():'';TOWN.name=ac?ac.name:n;if(ac&&ac.av){const sv=localStorage.getItem('pfAv:'+n.toLowerCase());TOWN.ex.a=ac.avs&&ac.avs.includes(sv)?sv:ac.av}else delete TOWN.ex.a;avBtn();TOWN.fighter=ac&&ac.fighter||'';const resume=posLoad();show('#login',0);loginUpright(false);splashSet(.05,'Loading town…');const spI=setInterval(()=>{const I=TOWN.map;let f=.05;if(I&&I.tiles){const g=I.special&&I.special.B.find(b=>!b.tp)||{p:[[0,0]]};const gx=g.p.reduce((a,q)=>a+q[0],0)/g.p.length,gz=g.p.reduce((a,q)=>a+q[1],0)/g.p.length,K=tilesNear(gx,gz,2),d=K.filter(k=>{const v=TOWN.tileData.get(k);return v&&!(v instanceof Promise)}).length;f=.1+.6*d/Math.max(1,K.length)+(TOWN.mods.some(m=>/^taipei101/.test(m.id))?.25:0)}splashSet(f,'Loading town… '+Math.round(f*100)+'%')},120);
   await ldTask(Promise.all([STARTED,TOWN.mapP]),'Loading town');
-  {const W=[];const e=avEntry(TOWN.ex.a);if(e&&e.spec.glb)W.push(Promise.race([preloadGLB(e.spec.glb),new Promise(r=>setTimeout(r,20000))]));   // your own character model before you appear
+  {const W=[];{const C=AVC[TOWN.ex.a];if(C&&C.hairM)W.push(Promise.race([preloadGLB(C.hairM),new Promise(r=>setTimeout(r,20000))]))}const e=avEntry(TOWN.ex.a);if(e&&e.spec.glb)W.push(Promise.race([preloadGLB(e.spec.glb),new Promise(r=>setTimeout(r,20000))]));   // your own character model before you appear
    if(resume&&TOWN.map&&TOWN.map.tiles)W.push(Promise.all(tilesNear(resume.x,resume.z,2).map(k=>tileFetch(k))));if(W.length)await ldTask(Promise.all(W),'Loading town')}
   clearInterval(spI);splashSet(1,'');enterTown(resume);setTimeout(splashOff,250);if(TOWN.modRest){const r=TOWN.modRest;TOWN.modRest=null;setTimeout(r,300)}else preFighters()});
 
