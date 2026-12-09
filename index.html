@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>True Form</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE occasion: a rowdy rooftop arcade brawl, warm dusk light
    IDEA an arcade cabinet's character-select and fight screen, the player's own face on the fighter
@@ -254,7 +254,8 @@ body.viewing #fsBtn{display:none!important}
 #townUI{position:fixed;inset:0;pointer-events:none;z-index:6}
 body:not(.intown) #twTime,body:not(.intown) #twWx,body:not(.intown) #twBike,body:not(.intown) #twCredit{display:none!important}
 #twTime{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 26px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}html.rot #twTime{top:38px;left:12px}body.twui #twTime{display:none}#twWx{position:absolute;left:calc(max(10px,env(safe-area-inset-left)) + 118px);top:calc(max(12px,env(safe-area-inset-top)) + 26px);pointer-events:auto;background:rgba(18,16,24,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:14px;padding:4px 10px;font-size:13px;font-weight:700;cursor:pointer}html.rot #twWx{top:38px;left:130px}body.twui #twWx{display:none}
-#twFollow{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(18,40,60,.82);color:#fff;border:1px solid #36c3ff;border-radius:16px;padding:5px 6px 5px 12px;font:700 13px sans-serif;pointer-events:auto;z-index:6}#twFollow.hide{display:none}#twFollow button{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:13px;cursor:pointer}body:not(.intown) #twFollow{display:none}
+#twFollow{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 8px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:rgba(18,40,60,.82);color:#fff;border:1px solid #36c3ff;border-radius:16px;padding:5px 6px 5px 12px;font:700 13px sans-serif;pointer-events:auto;z-index:6}#ldPill{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:rgba(15,18,28,.82);color:#fff;font:600 13px system-ui,sans-serif;padding:6px 14px;border-radius:16px;pointer-events:none;opacity:0;transition:opacity .3s}#ldPill.on{opacity:1}
+#twFollow.hide{display:none}#twFollow button{width:26px;height:26px;border-radius:50%;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:13px;cursor:pointer}body:not(.intown) #twFollow{display:none}
 #twCompass{position:absolute;left:max(10px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 62px);width:40px;height:40px;border-radius:50%;pointer-events:auto;background:rgba(18,16,24,.6);border:1px solid rgba(255,255,255,.4);color:#fff;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}#twCompass span{display:block;font:900 15px sans-serif;color:#ff5a4e;transition:transform .1s linear}#twCompass span:before{content:'▲';display:block;font-size:10px;line-height:8px;text-align:center}body:not(.intown) #twCompass,body.twui #twCompass{display:none}
 #twBike{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 210px);width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(18,16,24,.6);color:#fff;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;line-height:1;cursor:pointer;touch-action:none}#twBike small{font-size:10px;opacity:.7;margin-top:2px}html.rot #twBike{right:16px;bottom:142px;width:50px;height:50px;font-size:22px}@media (max-height:500px){#twBike{bottom:calc(env(safe-area-inset-bottom) + 142px);width:50px;height:50px;font-size:22px}}body.riding #twBike{background:rgba(255,210,63,.85);border-color:#fff}body.twui #twBike{display:none}
 #townUI .tw-on{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));pointer-events:auto;background:rgba(18,16,24,.72);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:10px 12px;min-width:150px;max-width:220px;color:#fff;font-size:14px}
@@ -1856,7 +1857,7 @@ function afterRound(){
   if(W[0]>=2||W[1]>=2){const w=W[0]===W[1]?-1:W[0]>W[1]?0:1;G.mode='over';if(w>=0){G.F[w].champ=1;G.F[w].danceL=null;G.F[w].clear=0;G.F[w].wk=0}say(w<0?'DRAW':G.F[w].cfg.name,w<0?'Both fighters won two rounds':'wins the match!');banner.classList.add('top');banner.classList.toggle('short',VH()<520);show('#pauseBtn',0);$('#fsBtn').classList.add('hide');show('#endUI',1);show('#touch',0);$('#again').focus()}
   else{G.round++;startRound()}
 }
-function toSelect(){G.mode='select';if(!G.net)cards.forEach(c=>{if(c.rand)setTimeout(()=>chooseRandom(c),0)});music('select');NET.live=false;G.paused=false;show('#pauseUI',0);show('#endUI',0);show('#hud',0);show('#pauseBtn',0);show('#touch',0);show('#select',1);banner.textContent='';fsUI();
+function toSelect(){G.mode='select';fRefresh();if(!G.net)cards.forEach(c=>{if(c.rand)setTimeout(()=>chooseRandom(c),0)});music('select');NET.live=false;G.paused=false;show('#pauseUI',0);show('#endUI',0);show('#hud',0);show('#pauseBtn',0);show('#touch',0);show('#select',1);banner.textContent='';fsUI();
   G.projs.forEach(p=>scene.remove(p.g));G.projs=[];G.F[0].reset(-1.3);G.F[1].reset(1.3)}
 function togglePause(){if(G.mode==='over'||NET.role)return;G.paused=!G.paused;show('#pauseUI',G.paused);if(G.paused)$('#resume').focus()}
 $('#go').addEventListener('click',()=>{if(NET.role==='guest')return;if(G.net&&!NET.role){$('#netMsg').textContent='Create a room first, or enter the code your friend gave you.';return}if(NET.role==='host'){if(!NET.peer){$('#netMsg').textContent="Your opponent hasn't joined yet.";return}netGo();return}revealRandom().then(startMatch)});
@@ -2385,7 +2386,7 @@ function enterTown(at){buildTown();if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name)
   ['#select','#viewUI','#pauseUI','#endUI','#hud','#toTown'].forEach(s=>{const e=$(s);if(e)show(s,0)});show('#townUI',1);$('#twMe').textContent=TOWN.name;
   document.body.classList.add('intown');show('#touch',matchMedia('(pointer:coarse)').matches);TOWN.askOff=true;TOWN.pY=TOWN.pN=true;music('select');townNetStart();townList();townSend(true)}
 function townAsk(on){if(TOWN.asking===on)return;TOWN.asking=on;show('#twAsk',on)}
-function enterGym(){if(G.mode!=='town')return;followStop();TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.ui=null;document.body.classList.remove('twui','chatup');ROT.noRot=false;TOWN.inGym=true;townSend(true);TOWN.fade=1;
+function enterGym(){if(G.mode!=='town')return;preFighters();followStop();TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.ui=null;document.body.classList.remove('twui','chatup');ROT.noRot=false;TOWN.inGym=true;townSend(true);TOWN.fade=1;
   G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect()}
 async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view'&&!TOWN.fight)return;if(G.mode==='view')closeViewer();const f=TOWN.fight;TOWN.fight=null;if(NET.role)await netLeave();NET.alt=null;document.body.classList.remove('townfight');if(f)G.net=false,G.cpu=true,syncSeg();enterTown('gym')}
 function townFrame(dt){const me=TOWN.me;if(!me)return;
@@ -2459,7 +2460,7 @@ let STARTED=null;
 $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const n=$('#loginU').value.trim().replace(/\s+/g,' ').slice(0,12);
   if(!n){$('#loginM').textContent='Type a user name.';$('#loginU').focus();return}
   if(!await pwOk($('#loginP').value)){$('#loginM').textContent='Wrong password. Try again.';$('#loginP').select();return}
-  localStorage.setItem('pfUser',n);TOWN.name=n;show('#login',0);loginUpright(false);await STARTED;await TOWN.mapP;enterTown()});
+  localStorage.setItem('pfUser',n);TOWN.name=n;show('#login',0);loginUpright(false);await ldTask(Promise.all([STARTED,TOWN.mapP]),'Loading town');enterTown();if(TOWN.modRest){const r=TOWN.modRest;TOWN.modRest=null;setTimeout(r,300)}else preFighters()});
 
 /* ---------- meeting people in town: press P next to someone for Talk / Fight; K closes ---------- */
 TOWN.uid=Math.random().toString(36).slice(2,10);TOWN.ex={};TOWN.seq=0;
@@ -2602,11 +2603,27 @@ function unloadChunk(C){tScene.remove(C.G);C.G.traverse(o=>{if(o.geometry)o.geom
   removePolys(C.polys);const F=new Set(C.fades);TOWN.fadeL=TOWN.fadeL.filter(f=>!F.has(f));const L=new Set(C.labs);TOWN.labs=TOWN.labs.filter(l=>!L.has(l))}
 /* building modules: 3D landmark models (models/buildings/, listed in its index.json with x, z, rot in town units) replace their OSM footprints; map/buildings.json says which ids are in use. A model that fails to load leaves the plain footprint */
 setInterval(()=>document.body.classList.toggle('intown',G.mode==='town'),200);   // town-only buttons hide in the gym and fights
-TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(d&&d.props&&d.props.bike&&gltf)await new Promise(ok=>gltf.load(d.props.bike,g=>{TOWN.bikeG=g.scene;ok()},undefined,()=>ok()));if(d&&d.props&&d.props.gymSign&&gltf)await new Promise(ok=>gltf.load(d.props.gymSign,g=>{TOWN.gymSignG=g.scene;ok()},undefined,()=>ok()));if(!d||!d.use||!d.use.length||!gltf)return;const alt=new URLSearchParams(location.search).get('b101');if(alt)d.use=d.use.map(u=>u==='taipei101'?'taipei101-'+alt:u);const dir=d.dir||'models/buildings/',ix=await (await fetch(dir+'index.json')).json();
-  if(d.mrt)await fetch(d.mrt).then(r=>r.json()).then(M=>{const F=[...new Set(M.exits.map(e=>e.model).concat(Object.values(M.models||{})).filter(Boolean))];M.G={};return Promise.all(F.map(f=>new Promise(ok=>gltf.load(dir+f,g=>{M.G[f]=g.scene;ok()},undefined,()=>{console.warn('mrt model failed',f);ok()})))).then(()=>{TOWN.mrt=M})}).catch(e=>console.warn('mrt',e.message));
-  ix.buildings=ix.buildings.filter(m=>!/^mrt/.test(m.id));
-  await Promise.all(ix.buildings.filter(m=>d.use.includes(m.id)).map(m=>new Promise(ok=>gltf.load(dir+m.file,g=>{m.scene=g.scene;TOWN.mods.push(m);ok()},undefined,()=>{console.warn('building model failed',m.file);ok()}))))}).catch(e=>console.warn('building list',e.message));
-TOWN.RIDE=12;TOWN.mapP=Promise.all([TOWN.mapP,TOWN.modP]);
+/* loading pill: what is still downloading, so a slow phone network never looks frozen */
+const LD={n:0,d:0,t:''};function ldShow(){let e=$('#ldPill');if(!e){e=document.createElement('div');e.id='ldPill';document.body.appendChild(e)}const busy=LD.n>LD.d;e.textContent=LD.t+(LD.n>1?' '+Math.min(LD.d,LD.n)+'/'+LD.n:'')+(busy?'…':'');e.classList.toggle('on',busy&&!!LD.t)}
+function ldTask(p,t){if(t)LD.t=t;LD.n++;ldShow();return Promise.resolve(p).finally(()=>{LD.d++;if(LD.d>=LD.n){LD.n=LD.d=0}ldShow()})}
+const gl1=(u)=>new Promise(ok=>gltf.load(u,g=>ok(g),undefined,()=>{console.warn('model failed',u);ok(null)}));
+/* a model that arrives after its tile was built: rebuild that tile (tilesTick builds it again next frame) */
+function modLate(m){const T=TOWN.tiles;if(!T)return;for(const[k,C]of T.on){if(k==='special')continue;const d=TOWN.tileData.get(k);if(d&&!(d instanceof Promise)&&d.B.some(b=>inPoly(b.p,m.x,m.z))){unloadChunk(C);T.on.delete(k)}}}
+const mp0=TOWN.mapP;TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(!d||!gltf)return;
+  if(d.props&&d.props.bike)gl1(d.props.bike).then(g=>{if(g)TOWN.bikeG=g.scene});
+  if(d.props&&d.props.gymSign){const g=await gl1(d.props.gymSign);if(g)TOWN.gymSignG=g.scene}
+  if(!d.use||!d.use.length)return;const alt=new URLSearchParams(location.search).get('b101');if(alt)d.use=d.use.map(u=>u==='taipei101'?'taipei101-'+alt:u);const dir=d.dir||'models/buildings/',ix=await (await fetch(dir+'index.json')).json();
+  ix.buildings=ix.buildings.filter(m=>!/^mrt/.test(m.id)&&d.use.includes(m.id));
+  // nearest first, a few at a time; Taipei 101 (always in view) before you enter, the rest stream in while you walk
+  await mp0;const g0=TOWN.map&&TOWN.map.special&&TOWN.map.special.B.find(b=>!b.tp),gx=g0?g0.p.reduce((a,q)=>a+q[0],0)/g0.p.length:0,gz=g0?g0.p.reduce((a,q)=>a+q[1],0)/g0.p.length:0;
+  ix.buildings.sort((a,b)=>Math.hypot(a.x-gx,a.z-gz)-Math.hypot(b.x-gx,b.z-gz));
+  const load=m=>ldTask(gl1(dir+m.file).then(g=>{if(!g)return;m.scene=g.scene;TOWN.mods.push(m);if(TOWN.real&&!/^taipei101/.test(m.id))modLate(m)}),'Loading buildings');
+  const first=ix.buildings.filter(m=>/^taipei101/.test(m.id)),rest=ix.buildings.filter(m=>!first.includes(m));
+  await Promise.all(first.map(load));
+  TOWN.modRest=async()=>{if(d.mrt)ldTask(fetch(d.mrt).then(r=>r.json()).then(M=>{const F=[...new Set(M.exits.map(e=>e.model).concat(Object.values(M.models||{})).filter(Boolean))];M.G={};return Promise.all(F.map(f=>gl1(dir+f).then(g=>{if(g)M.G[f]=g.scene}))).then(()=>{TOWN.mrt=M;if(TOWN.real)placeMRT()})}).catch(e=>console.warn('mrt',e.message)),'Loading buildings');
+    const q=rest.slice();await Promise.all([0,1,2].map(async()=>{while(q.length)await load(q.shift())}));preFighters()};
+  }).catch(e=>console.warn('building list',e.message));
+TOWN.RIDE=12;TOWN.mapP=ldTask(Promise.all([TOWN.mapP,TOWN.modP]),'Loading town');
 /* buildings between the camera and you fade out (and back in) as a whole, so you are never hidden and nothing flickers */
 TOWN.fadeL=[];function fadeable(o){const mats=[];o.traverse(q=>{if(q.isMesh){q.material=q.material.clone();mats.push(q.material);q.userData.fadeOf=o}});TOWN.fadeL.push({o,mats,a:1,hold:0});return o}
 const fRay=new THREE.Raycaster();
@@ -2650,9 +2667,18 @@ function todTick(){if(!TOWN.hemi)return;const now=performance.now();if(TOWN.todT
   const glow=new THREE.Color('#ffcf7a').multiplyScalar(night*.4);for(const f of TOWN.fadeL)for(const m of f.mats)if(m.emissive&&!m.userData.ownEm){m.emissive.copy(glow)}
   const b=document.getElementById('twTime');if(b)b.textContent=(night>.5?'🌙 ':'☀ ')+TODN[TOWN.todI];const wb=document.getElementById('twWx');if(wb)wb.textContent=(W.storm?'⛈ ':W.rain?'🌧 ':W.cloud>.5?'☁ ':'🌤 ')+WXN[TOWN.wxI]+(TOWN.wxI===0&&TOWN.wx.temp!=null?' '+Math.round(TOWN.wx.temp)+'°C':'')}
 /* MRT exits: one small model per entrance (models/buildings/mrt-exits.json), placed once for the whole map, each a solid box */
-function placeMRT(){const M=TOWN.mrt;if(!M)return;for(const e of M.exits){const src=M.G[e.model]||M.G[(M.models||{})[e.kind]];if(!src)continue;const R=new THREE.Group();R.position.set(e.x,0,e.z);R.rotation.y=e.rot||0;const sc=src.clone(true);
-  sc.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.material=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:m.emissive,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity});o.castShadow=o.receiveShadow=true});
-  R.add(sc);fadeable(R);tScene.add(R);const lift=/lift/.test(e.kind+(e.model||'')),hw=lift?.6:.8,hd=lift?.6:1.5,c=Math.cos(e.rot||0),s=Math.sin(e.rot||0);
+/* station-name plates on the white panel of each MRT exit totem: line-colour band with the station name, exit number below */
+const MRTC={red:'#e3002c',blue:'#0070bd',brown:'#c48c31',green:'#008659',orange:'#f8b61c',yellow:'#ffdb00'},MRTSG={};
+function mrtSignTex(e){const k=e.station+'|'+e.exit+'|'+e.line;if(MRTSG[k])return MRTSG[k];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),L=String(e.line||'blue').split('-'),c1=MRTC[L[0]]||'#0070bd';
+  x.fillStyle='#fff';x.fillRect(0,0,256,256);x.fillStyle=c1;x.fillRect(0,0,256,150);if(L[1]){x.fillStyle=MRTC[L[1]]||c1;x.fillRect(0,132,256,18)}
+  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';let f=96;const n=e.station;do{x.font='900 '+f+'px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';f-=4}while(x.measureText(n).width>232&&f>20);x.fillText(n,128,72);
+  if(e.exit){x.fillStyle=c1;x.beginPath();x.arc(128,203,40,0,7);x.fill();x.fillStyle='#fff';x.font='900 '+(String(e.exit).length>1?44:56)+'px sans-serif';x.fillText(e.exit,128,206)}
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return MRTSG[k]=new THREE.MeshBasicMaterial({map:t})}
+function mrtSign(sc,b,e){const m=mrtSignTex(e),w=b.max.z-b.min.z,h=b.max.y-b.min.y,cy=(b.max.y+b.min.y)/2,cz=(b.max.z+b.min.z)/2;
+  for(const sd of [1,-1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(w*.96,h*.96),m);p.position.set(sd>0?b.max.x+.006:b.min.x-.006,cy,cz);p.rotation.y=sd*Math.PI/2;sc.add(p)}}
+function placeMRT(){const M=TOWN.mrt;if(!M||M.placed)return;M.placed=1;for(const e of M.exits){const src=M.G[e.model]||M.G[(M.models||{})[e.kind]];if(!src)continue;const R=new THREE.Group();R.position.set(e.x,0,e.z);R.rotation.y=e.rot||0;const sc=src.clone(true);
+  let pb=null;sc.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!pb&&/^#fff/i.test(m.name||'')){o.geometry.computeBoundingBox();pb=o.geometry.boundingBox.clone()}o.material=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:m.emissive,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity});o.castShadow=o.receiveShadow=true});
+  if(pb&&e.station)mrtSign(sc,pb,e);R.add(sc);fadeable(R);tScene.add(R);const lift=/lift/.test(e.kind+(e.model||'')),hw=lift?.6:.8,hd=lift?.6:1.5,c=Math.cos(e.rot||0),s=Math.sin(e.rot||0);
   const P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>[e.x+u*c+v*s,e.z-u*s+v*c]);addPolys([polyArea(P)<0?P.reverse():P])}}
 /* the dojo sign in front of the gym: a glTF prop (map/buildings.json props.gymSign) when there is one, else a simple standing board */
 function makeGymSign(){let g;
@@ -2818,9 +2844,12 @@ function buildRealTown(D){TOWN.real=true;TOWN.labs=[];const [x0,z0,x1,z1]=D.boun
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
+/* the fighters' 3D models (about 11 MB) load after the town is up, or as soon as you walk into the gym; until then a card shows the simple model and swaps when the file arrives */
+let FPRE=null;function preFighters(){if(FPRE)return FPRE;const L=ROSTER.filter(e=>e.spec&&e.spec.glb);FPRE=Promise.all(L.map(e=>(typeof ldTask==='function'?ldTask(preloadGLB(e.spec.glb),'Loading fighters'):preloadGLB(e.spec.glb))));
+  FPRE.then(()=>{FDIRTY=1;if(G.mode==='select'||G.mode==='town')fRefresh()});return FPRE}
+let FDIRTY=0;function fRefresh(){if(!FDIRTY)return;FDIRTY=0;for(const c of cards)if(c.entry&&c.data&&c.data.make&&c.entry.spec&&c.entry.spec.glb)applyStats(c)}
 async function start(d){
   d=d||{};if(typeof d.cpu==='boolean')G.cpu=d.cpu;if(d.diff>=0)G.diff=d.diff;syncSeg();
-  await Promise.all(ROSTER.map(e=>e.spec&&e.spec.glb?preloadGLB(e.spec.glb):0));
   ROSTER.forEach(e=>{if(e.sample!==undefined){e._thumb=e.photo?sampleThumb(e.sample):thumbOf(e);if(e.photo)loadImg(e.photo).then(im=>{e._thumb=squareThumb(im);drawRoster()}).catch(()=>{})}});
   drawRoster();await choose(cards[0],ROSTER[0]);if(G.cpu)await chooseRandom(cards[1]);else await choose(cards[1],ROSTER[1]);
   G.F[0].reset(-1.3);G.F[1].reset(1.3);requestAnimationFrame(frame);
@@ -2828,9 +2857,9 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261208172102';
+const BUILD='20261209011040';
 if(BUILD!=='dev'&&!ART){
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v='+BUILD).catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
     if(v&&v.build&&v.build!==BUILD&&sessionStorage.getItem('pfReload')!==v.build&&(G.mode==='select'||G.mode==='town')){sessionStorage.setItem('pfReload',v.build);location.reload()}}).catch(()=>{});
   check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
