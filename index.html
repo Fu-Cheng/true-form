@@ -2952,7 +2952,7 @@ body.mtmap #mtBar{display:none}#mtMap{position:absolute;left:calc(50% + 46px);to
 #mtBtns button{min-width:58px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(18,16,24,.7);color:#fff;font:800 13px "Noto Sans TC",system-ui;cursor:pointer;padding:0 10px}#mtBtns button.on{background:#ffd23f;color:#141018;border-color:#fff}#mtBtns button.hide{display:none}
 #mtFade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}
 #mtHint{position:absolute;z-index:9;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26%);transform:translateX(-50%);background:rgba(16,18,26,.85);border-left:6px solid #e3002c;border-radius:10px;padding:8px 14px;font:800 15px "Noto Sans TC",sans-serif;color:#fff;pointer-events:auto;cursor:pointer;white-space:nowrap}#mtHint.hide{display:none}#mtHint kbd{background:#ffd23f;color:#141018;border-radius:5px;padding:1px 7px;margin-right:6px;font:900 13px system-ui}
-body.mtmap .tw-on{display:none!important}body.metro #twBike,body.metro #twCompass,body.metro #twTime,body.metro #twWx,body.metro #twCredit,body.metro #twFollow,body.metro #mtHint,body.metro #twLog{display:none!important}`;document.head.appendChild(st);
+body.mtmap .tw-on{display:none!important}body:not(.intown) #mtHint{display:none!important}body.metro #twBike,body.metro #twCompass,body.metro #twTime,body.metro #twWx,body.metro #twCredit,body.metro #twFollow,body.metro #mtHint,body.metro #twLog{display:none!important}`;document.head.appendChild(st);
   const u=document.createElement('div');u.id='mtUI';u.className='hide';u.innerHTML='<div id="mtBar"><i></i><div><b></b><small></small></div></div><div id="mtMap" class="hide"><div class="h"><span>Choose where to go</span><button type="button" data-x>✕</button></div><div class="m"></div></div><div id="mtBtns"><button type="button" id="mtMapB">🗺 Map</button><button type="button" id="mtFF" class="hide">⏩ Fast</button><button type="button" id="mtOut">⬆ Exit</button></div>';
   const AP=$('#app')||document.body;AP.appendChild(u);const f=document.createElement('div');f.id='mtFade';document.body.appendChild(f);
   const h=document.createElement('div');h.id='mtHint';h.className='hide';AP.appendChild(h);
@@ -3093,7 +3093,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209092018';
+const BUILD='20261209110936';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
