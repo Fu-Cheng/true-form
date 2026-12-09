@@ -298,6 +298,9 @@ body.intown #fsBtn{display:none!important}body.intown #touch .sup{display:none}b
 #splash .sX{font:600 15px system-ui,sans-serif;opacity:.85;min-height:1.2em}
 </style>
 <script>function splashSet(f,t){var b=document.getElementById('splashBar'),x=document.getElementById('splashTx'),s=document.getElementById('splash');if(!s)return;s.classList.remove('off');if(f!=null)b.style.width=Math.max(3,Math.min(100,f*100))+'%';if(t!=null)x.textContent=t}
+function splashFix(msg){var x=document.getElementById('splashTx');if(!x||document.getElementById('splashRe'))return;x.textContent=msg;var b=document.createElement('button');b.id='splashRe';b.textContent='Reload';b.style.cssText='margin-top:6px;padding:10px 26px;border:0;border-radius:22px;background:#ffd23f;color:#141016;font:800 16px system-ui,sans-serif';
+  b.onclick=function(){var go=function(){location.reload()};try{Promise.all([navigator.serviceWorker?navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}):0,window.caches?caches.keys().then(function(k){return Promise.all(k.map(function(n){return caches.delete(n)}))}):0]).then(go,go)}catch(e){go()}};x.parentNode.appendChild(b)}
+setTimeout(function(){if(!window.THREE)splashFix('Still loading the 3D engine. Tap to try again.')},15000);
 function splashOff(){var s=document.getElementById('splash');if(s)s.classList.add('off')}</script>
 </head>
 <body>
@@ -381,7 +384,7 @@ function splashOff(){var s=document.getElementById('splash');if(s)s.classList.ad
 {
 const $=s=>document.querySelector(s);
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-if(!window.THREE){$('#load').textContent='The 3D engine failed to load. Please reload the page.';throw new Error('no three')}
+if(!window.THREE){$('#load').textContent='The 3D engine failed to load. Please reload the page.';splashFix('The 3D engine failed to load.');throw new Error('no three')}
 $('#load').remove();
 
 /* ---------- sound (synthesised) ---------- */
@@ -2863,7 +2866,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209013317';
+const BUILD='20261209015445';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=2').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
