@@ -2331,6 +2331,7 @@ function makeBike(){let b;
 function setRide(g,on){const u=g.userData;if(!!u.ride===!!on)return;u.ride=!!on;if(on&&!u.bike){u.bike=makeBike();g.add(u.bike)}if(u.bike)u.bike.visible=!!on;
   u.lL.position.y=u.lR.position.y=on?.62:.4;u.lL.position.z=u.lR.position.z=on?.0:0;u.body.position.z=on?-.08:0}
 function animChibi(g,moving,dt){const u=g.userData;
+  if(u.sit){u.lL.rotation.x=u.lR.rotation.x=-1.5;u.aL.rotation.x=u.aR.rotation.x=-.45;u.aL.rotation.z=u.aR.rotation.z=0;u.body.position.y=0;u.body.rotation.x=0;u.head.rotation.z=0;return}
   if(u.ride){u.ph+=dt*(moving?10:0);const s=Math.sin(u.ph),c=Math.cos(u.ph);u.lL.rotation.x=-1.05+s*.5;u.lR.rotation.x=-1.05-s*.5;u.aL.rotation.x=u.aR.rotation.x=-1.15;u.aL.rotation.z=-.12;u.aR.rotation.z=.12;u.body.position.y=.24;u.head.rotation.z=0;u.body.rotation.x=.12;
     const B=u.bike.userData,sp=moving?dt*TOWN.RIDE/.37:0;if(B.wF)B.wF.rotation.x+=sp;if(B.wR)B.wR.rotation.x+=sp;if(B.cr)B.cr.rotation.x=u.ph;return}
   u.aL.rotation.z=u.aR.rotation.z=0;u.body.rotation.x=0;
@@ -2424,7 +2425,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   const L=Math.hypot(dx,dz),moving=L>0;if(TOWN.ui&&L)dx=dz=0;
   if(moving){dx/=L;dz/=L;let sp=(me.userData.ride?TOWN.RIDE:5.2)*dt;for(let i=0;i<6&&tBumps(me.position.x+dx*sp,me.position.z+dz*sp);i++)sp*=.5;   // walk up to the other player, not into them
     const nx=me.position.x+dx*sp,nz=me.position.z+dz*sp;
-    const bl=(x,z)=>tBlocked(x,z,.35)||tBumps(x,z);
+    const stuck=tBlocked(me.position.x,me.position.z,.3),bl=stuck?((x,z)=>tBumps(x,z)):((x,z)=>tBlocked(x,z,.35)||tBumps(x,z));   // spawned inside something that loaded late: let them walk out
     if(!bl(nx,nz)){me.position.x=nx;me.position.z=nz}else if(!bl(nx,me.position.z))me.position.x=nx;else if(!bl(me.position.x,nz))me.position.z=nz;else TOWN.tgt=null;
     const want=Math.atan2(dx,dz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14)}
   // players push each other: whoever walks into someone keeps going, the one being walked into slides away
@@ -2435,6 +2436,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   animChibi(me,moving,dt);followTick(dt);
   // the gym door
   const D=TOWN.door,atDoor=D.nx!=null?Math.hypot(me.position.x-D.x,me.position.z-D.z)<2.6:Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
+  TOWN.atDoor=atDoor;
   if(TOWN.ui){townUIKeys(yesP,noP,dx,dz);}
   else if(yesP){const t=townNear();if(t)townMenu(t);else if(atDoor){enterGym();return}else if(MT.near){enterMetro(MT.near);return}}
   if(!TOWN.mtN||++TOWN.mtN>3){TOWN.mtN=1;mtTownTick()}
@@ -2697,7 +2699,7 @@ function todTick(){if(!TOWN.hemi)return;const now=performance.now();if(TOWN.todT
 /* MRT exits: one small model per entrance (models/buildings/mrt-exits.json), placed once for the whole map, each a solid box */
 function placeMRT(){const M=TOWN.mrt;if(!M||M.placed)return;M.placed=1;for(const e of M.exits){const src=M.G[e.model]||M.G[(M.models||{})[e.kind]];if(!src)continue;const R=new THREE.Group();R.position.set(e.x,0,e.z);R.rotation.y=e.rot||0;const sc=src.clone(true);
   sc.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.material=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:m.emissive,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity});o.castShadow=o.receiveShadow=true});
-  R.add(sc);if(M.P&&!/lift/.test(e.kind||'')){const mt=M.mount||{};for(const[k,f]of[['banner',e.banner],['num',e.num],['pole',M.pole],['banner_back',e.banner],['num_back',e.num]]){const g=f&&M.P[f];if(!g||!mt[k])continue;const c=g.clone(true);if(/_back/.test(k))c.rotation.y=Math.PI;c.traverse(o=>{if(o.isMesh){const m=o.material;o.material=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:m.emissive,emissiveMap:m.emissiveMap});o.castShadow=true}});const q=mt[k]||[0,0,0];c.position.set(q[0],q[1],q[2]);R.add(c)}}fadeable(R);tScene.add(R);const lift=/lift/.test(e.kind+(e.model||'')),hw=lift?.6:1.1,hd=lift?.6:1.8,c=Math.cos(e.rot||0),s=Math.sin(e.rot||0);
+  R.add(sc);if(M.P&&!/lift/.test(e.kind||'')){const mt=M.mount||{};for(const[k,f]of[['banner',e.banner],['num',e.num],['pole',M.pole],['banner_back',e.banner],['num_back',e.num]]){const g=f&&M.P[f];if(!g||!mt[k])continue;const c=g.clone(true);if(/_back/.test(k))c.rotation.y=Math.PI;c.traverse(o=>{if(o.isMesh){const m=o.material;o.material=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:m.emissive,emissiveMap:m.emissiveMap});o.castShadow=true}});const q=mt[k]||[0,0,0];c.position.set(q[0],q[1],q[2]);R.add(c)}}fadeable(R);tScene.add(R);const lift=/lift/.test(e.kind+(e.model||'')),hw=lift?.5:.75,hd=lift?.5:1.1,c=Math.cos(e.rot||0),s=Math.sin(e.rot||0);
   const P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>[e.x+u*c+v*s,e.z-u*s+v*c]);addPolys([polyArea(P)<0?P.reverse():P])}}
 /* the dojo sign in front of the gym: a glTF prop (map/buildings.json props.gymSign) when there is one, else a simple standing board */
 function makeGymSign(){let g;
@@ -2902,15 +2904,24 @@ function mtBuild(P,TR){const S=MT.scene=new THREE.Scene();S.background=new THREE
      const b=new THREE.Mesh(new THREE.PlaneGeometry(3.6,260),bm);b.rotation.x=-Math.PI/2;b.position.set(s*5.6,-.52,0);MT.tun.add(b);
      for(let z=-126;z<=126;z+=12){const l=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,1.6),lm);l.position.set(s*8.28,3.3,z);MT.tun.add(l)}}}
   // the platform (building thread): ceiling hidden for the top view, line colour on the accent
-  if(P){mtToon(P);MT.W.add(P);P.updateMatrixWorld(true);MT.pd=[];MT.acc=[];
+  MT.pSeat=[];MT.pBench=[];if(P){mtToon(P);MT.W.add(P);P.updateMatrixWorld(true);MT.pd=[];MT.acc=[];
     P.traverse(o=>{const n=o.name||'';if(n==='ceiling')o.visible=false;if(n==='lights')MT.lights=o;let m;if(m=/^door_([LR])_(\d+)_([ab])$/.exec(n)){const v=o.getWorldPosition(new THREE.Vector3());MT.pd.push({o,p0:o.position.clone(),s:v.x<0?-1:1,a:m[3]==='a'})}
       if(o.isMesh&&o.material.name==='accent')MT.acc.push(o.material);
+      if(o.isMesh&&o.material.name==='bench')MT.benchM=o;if(/^seat_/.test(n)){const v=o.getWorldPosition(new THREE.Vector3()),q=o.getWorldQuaternion(new THREE.Quaternion()),f=new THREE.Vector3(0,0,1).applyQuaternion(q);MT.pSeat.push({x:v.x,y:v.y,z:v.z,ry:Math.atan2(f.x,f.z)})}
+      if(/^dir_[LR]/.test(n)){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3()),sx=c.x<0?1:-1,g=new THREE.Group();g.position.set(c.x+sx*(sz.x/2+.015),c.y,c.z);const m=new THREE.Mesh(new THREE.PlaneGeometry(sz.z*.97,sz.y*.92),new THREE.MeshBasicMaterial({color:'#fff'}));m.rotation.y=sx*Math.PI/2;g.add(m);g.userData.s=c.x<0?-1:1;(MT.dirM=MT.dirM||[]).push(g);MT.W.add(g)}
       if(/^sign_/.test(n)){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),sz=b.getSize(new THREE.Vector3()),end=/end/.test(n);
         for(const side of end?[-1,1]:[0]){const pl=new THREE.Mesh(new THREE.PlaneGeometry((end?sz.x:sz.z)*.96,sz.y*.9),new THREE.MeshBasicMaterial({map:mtSignTex('台北101/世貿','#e3002c')}));
           if(end){pl.position.set(c.x,c.y,c.z+side*(sz.z/2+.01));pl.rotation.y=side<0?Math.PI:0}else{const sx=c.x<0?1:-1;pl.position.set(c.x+sx*(sz.x/2+.01),c.y,c.z);pl.rotation.y=sx*Math.PI/2}MT.W.add(pl)}}})}
   else{const f=new THREE.Mesh(new THREE.BoxGeometry(8,.4,40),new THREE.MeshLambertMaterial({color:'#c9c4b8'}));f.position.y=-.2;MT.W.add(f);MT.pd=[];MT.acc=[]}
+  if(MT.pSeat.length)for(const q of MT.pSeat){const fx=Math.sin(q.ry),fz=Math.cos(q.ry),cx=q.x-fx*.05,cz=q.z-fz*.05;MT.pBench.push([cx-.27,cz-.27,cx+.27,cz+.27])}
+  if(MT.benchM&&!MT.pSeat.length){const a=MT.benchM.geometry.attributes.position,v=new THREE.Vector3(),C=[];MT.benchM.updateMatrixWorld(true);
+    for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(MT.benchM.matrixWorld);let c=C.find(b=>v.x>b[0]-.25&&v.x<b[3]+.25&&v.z>b[2]-.25&&v.z<b[5]+.25);if(!c){c=[v.x,v.y,v.z,v.x,v.y,v.z];C.push(c)}c[0]=Math.min(c[0],v.x);c[1]=Math.min(c[1],v.y);c[2]=Math.min(c[2],v.z);c[3]=Math.max(c[3],v.x);c[4]=Math.max(c[4],v.y);c[5]=Math.max(c[5],v.z)}
+    for(const c of C){if(c[3]-c[0]<.15&&c[5]-c[2]<.15)continue;MT.pBench.push([c[0],c[2],c[3],c[5]]);if(MT.pSeat.length&&!MT.pSeatAuto)continue;MT.pSeatAuto=1;const alongX=c[3]-c[0]>c[5]-c[2],L=alongX?c[3]-c[0]:c[5]-c[2],n=Math.max(1,Math.round(L/.6));
+      for(let i=0;i<n;i++){const t=(i+.5)/n;if(alongX)MT.pSeat.push({x:c[0]+(c[3]-c[0])*t,y:c[4]+.1,z:(c[2]+c[5])/2,ry:0});else MT.pSeat.push({x:(c[0]+c[3])/2,y:c[4]+.1,z:c[2]+(c[5]-c[2])*t,ry:(c[0]+c[3])/2<0?Math.PI/2:-Math.PI/2})}}}
+  // direction boards over each platform edge: which way the trains on that track go
+  MT.dirB=MT.dirM||[];if(!MT.dirM)for(const s of[-1,1])for(const z of[-9,7]){const g=new THREE.Group();g.position.set(s*3.55,3.25,z);for(const f of[1,-1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.62),new THREE.MeshBasicMaterial({color:'#fff'}));m.rotation.y=f*Math.PI/2;m.position.x=f*.02;g.add(m)}g.userData.s=s;MT.W.add(g);MT.dirB.push(g)}
   // the trains (vehicle thread): one per line, platform-side walls + roofs come off while you are inside
-  MT.TH={};for(const k of['R','BL']){const src=TR[k];const H=new THREE.Group();H.visible=false;S.add(H);MT.TH[k]=H;if(!src)continue;mtToon(src);H.add(src);H.updateMatrixWorld(true);
+  MT.TH={};MT.TA={};for(const k of['R','BL']){const src=TR[k];const H=new THREE.Group();H.visible=false;S.add(H);MT.TH[k]=H;if(!src)continue;mtToon(src);src.traverse(o=>{if(o.isMesh)o.material.side=THREE.DoubleSide});H.add(src);{const A=new THREE.Group();A.visible=false;A.add(src.clone(true));S.add(A);MT.TA[k]=A}H.updateMatrixWorld(true);
     const dl=[],cut=[];src.traverse(o=>{const n=o.name||'';let m;if(m=/door_([lr])_(\d+)_([LR])$/.exec(n)){const v=H.worldToLocal(o.getWorldPosition(new THREE.Vector3()));if(v.x<0)dl.push({o,p0:o.position.clone(),L:m[3]==='L',z:v.z,key:n.slice(0,-2)})}
       if(/-roof$/.test(n))cut.push(o);if(/-wall_[lr]$/.test(n)){const b=new THREE.Box3().setFromObject(o);if(b.getCenter(new THREE.Vector3()).x<0)cut.push(o)}});
     H.userData={dl,cut};const pr={};for(const q of dl)(pr[q.key]=pr[q.key]||[]).push(q.z);const z=Object.values(pr).map(a=>a.reduce((x,y)=>x+y,0)/a.length);z.sort((a,b)=>a-b);MT.DZ=z.map(v=>Math.round(v/.04)*.04)}
@@ -2918,10 +2929,13 @@ function mtBuild(P,TR){const S=MT.scene=new THREE.Scene();S.background=new THREE
   // inside-the-train floor: per-car walkable boxes, benches, gangways (from mrt-red.json)
   MT.box=[];MT.bench=[];const cars=(MT.meta&&MT.meta.cars)||[{z:10.24,flip:0,floor_box:[-1.19,-5.3,1.19,4.1],benches:[]},{z:0,flip:0,floor_box:[-1.19,-4.8,1.19,4.8],benches:[]},{z:-10.24,flip:1,floor_box:[-1.19,-5.3,1.19,4.1],benches:[]}];
   const tz=(c,v)=>c.z+(c.flip?-v:v);for(const c of cars){const b=c.floor_box;MT.box.push([Math.min(tz(c,b[1]),tz(c,b[3])),Math.max(tz(c,b[1]),tz(c,b[3]))]);for(const q of c.benches||[])MT.bench.push([Math.min(q[0],q[2]),Math.min(tz(c,q[1]),tz(c,q[3])),Math.max(q[0],q[2]),Math.max(tz(c,q[1]),tz(c,q[3]))])}
-  MT.box.sort((a,b)=>a[0]-b[0]);MT.ready=1}
+  MT.box.sort((a,b)=>a[0]-b[0]);MT.tSeat=[];
+  if(MT.meta&&MT.meta.seats)for(const q of MT.meta.seats)MT.tSeat.push({x:q.x,y:q.y,z:q.z,ry:q.ry||0});
+  else for(const b of MT.bench){const L=b[3]-b[1],n=Math.max(1,Math.round(L/.55)),x=(b[0]+b[2])/2;for(let i=0;i<n;i++)MT.tSeat.push({x,y:.85,z:b[1]+L*(i+.5)/n,ry:x<0?Math.PI/2:-Math.PI/2})}
+  MT.ready=1}
 /* can the avatar stand here? x z are in the parent's own frame (station or train) */
 function mtFree(par,x,z){const r=.3;
-  if(par===MT.W){if(Math.abs(x)<3.62&&z>-19.4&&z<16)return true;if(z>=15.9&&z<30&&Math.abs(x)<2.7)return true;   // platform, stairs / escalators up to the exit
+  if(par===MT.W){for(const b of MT.pBench||[])if(x>b[0]-r&&x<b[2]+r&&z>b[1]-r&&z<b[3]+r)return false;if(Math.abs(x)<3.62&&z>-19.4&&z<16)return true;if(z>=15.9&&z<30&&Math.abs(x)<2.7)return true;   // platform, stairs / escalators up to the exit
     const s=MT.s;return MT.dock&&MT.open>.85&&s*x>=3.5&&s*x<4.75&&MT.DZ.some(d=>Math.abs(z-s*d)<.3)}   // through an open door pair
   if(MT.dock&&MT.open>.85&&x<-.7&&x>-1.8&&MT.DZ.some(d=>Math.abs(z-d)<.3))return true;   // stepping out through a door (the platform is always on the train's -x side)
   if(Math.abs(x)>1.19-r)return false;let inCar=false;for(let i=0;i<MT.box.length;i++){const b=MT.box[i];if(z>=b[0]+r&&z<=b[1]-r){inCar=true;break}if(i&&z>MT.box[i-1][1]-r&&z<b[0]+r&&Math.abs(x)<.6-r+.1)return true}
@@ -2943,7 +2957,7 @@ body.metro #twBike,body.metro #twCompass,body.metro #twTime,body.metro #twWx,bod
   const AP=$('#app')||document.body;AP.appendChild(u);const f=document.createElement('div');f.id='mtFade';document.body.appendChild(f);
   const h=document.createElement('div');h.id='mtHint';h.className='hide';AP.appendChild(h);
   const tap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn(e)});
-  tap(h,()=>{if(MT.near)enterMetro(MT.near)});tap($('#mtMapB'),()=>mtMapShow(!MT.mapOn));tap($('#mtFF'),()=>{MT.ff=!MT.ff;$('#mtFF').classList.toggle('on',MT.ff)});tap($('#mtOut'),()=>exitMetro());
+  tap(h,()=>{if(h.dataset.n==='GYM'){if(G.mode==='town'&&!TOWN.ui)enterGym()}else if(MT.near)enterMetro(MT.near)});tap($('#mtMapB'),()=>mtMapShow(!MT.mapOn));tap($('#mtFF'),()=>{MT.ff=!MT.ff;$('#mtFF').classList.toggle('on',MT.ff)});tap($('#mtOut'),()=>exitMetro());
   tap($('#mtMap [data-x]'),()=>mtMapShow(false));$('#mtMap').addEventListener('pointerdown',e=>e.stopPropagation());mtMapDraw()}
 /* the line map: blue line across the top, red line down from Taipei Main and across to 101 */
 function mtMapPos(){if(MT.mp)return MT.mp;const p={};const B=MT.lines.BL.st,R=MT.lines.R.st;B.forEach((s,i)=>p[s[1]]=[70+i*60,62]);
@@ -2965,13 +2979,16 @@ function mtMapNav(dx,dz,yesP,dt){const p=mtMapPos();if(!MT.sel||!p[MT.sel])MT.se
 function mtMapShow(on){if(on)MT.sel=MT.dst&&MT.dst!==MT.st?MT.dst:MT.st;MT.mapOn=!!on;show('#mtMap',MT.mapOn);$('#mtMapB').classList.toggle('on',MT.mapOn);mtMapMark()}
 function mtBar(t,sub,col){const b=$('#mtBar');if(!b)return;const k=t+'|'+sub+'|'+col;if(MT.barK===k)return;MT.barK=k;b.querySelector('b').textContent=t;b.querySelector('small').textContent=sub||'';b.querySelector('i').style.background=col||'#888'}
 function mtFade(fn){const f=$('#mtFade');f.style.opacity=1;setTimeout(()=>{fn();setTimeout(()=>f.style.opacity=0,60)},380)}
-function mtSetStation(n){MT.st=n;const k=MT.k||(MT.lines.R.st.some(s=>s[1]===n)?'R':'BL'),col=MT.lines[k].col;mtSignTex(n,col);for(const m of MT.acc)m.color.set(col);mtMapMark()}
+function mtSetStation(n){MT.st=n;const k=MT.k||(MT.lines.R.st.some(s=>s[1]===n)?'R':'BL'),col=MT.lines[k].col;mtSignTex(n,col);for(const m of MT.acc)m.color.set(col);mtDirB(k);mtMapMark()}
+function mtDirB(k){const L=MT.lines[k];if(MT.dirK===k||!MT.dirB)return;MT.dirK=k;for(const s of[-1,1]){const c=document.createElement('canvas');c.width=1024;c.height=188;const g=c.getContext('2d');g.fillStyle='#1d2230';g.fillRect(0,0,1024,188);g.fillStyle=L.col;g.fillRect(0,0,24,188);
+    const t=L.to[s>0?1:0].split(' '),zh=t[0],en=t.slice(1).join(' ');g.fillStyle='#fff';g.textBaseline='middle';g.font='900 84px "Noto Sans TC",sans-serif';g.fillText(zh,60,74);g.font='700 40px system-ui,sans-serif';g.fillStyle='#c9d1de';g.fillText(en,64,150);
+    const tx=new THREE.CanvasTexture(c);tx.anisotropy=4;for(const b of MT.dirB)if(b.userData.s===s)b.children.forEach(m=>{m.material.map=tx;m.material.needsUpdate=true})}}
 /* go underground at exit e */
 function enterMetro(e){if(TOWN.metro||G.mode!=='town')return;const me=TOWN.me;followStop();townClose&&TOWN.ui&&townClose();
   if(me.userData.ride){setRide(me,false);delete TOWN.ex.bk;document.body.classList.remove('riding')}   // the bike is folded away at the gates
   mtUI();MT.entry=e;TOWN.metro=1;TOWN.ex.mt=1;townSend(true);
-  const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(!MT.me){MT.me=makeChibi(TOWN.name)}MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
-    MT.route=null;MT.dst=null;MT.k=null;MT.ph='idle';MT.open=0;MT.s=1;MT.ca=0;MT.ff=0;$('#mtFF').classList.remove('on');for(const k in MT.TH)MT.TH[k].visible=false;MT.H=null;MT.inT=false;MT.camI=0;
+  const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(!MT.me){MT.me=makeChibi(TOWN.name);MT.me.scale.setScalar(1)}MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
+    MT.route=null;MT.dst=null;MT.k=null;MT.ph='idle';MT.open=0;MT.s=1;MT.ca=0;MT.ff=0;$('#mtFF').classList.remove('on');for(const k in MT.TH)MT.TH[k].visible=false;MT.H=null;MT.inT=false;MT.camI=0;MT.hd0=TOWN.hd;
     mtSetStation(e.station);mtMapShow(true);mtBar(e.station+' '+mtEn(e.station),'Tap a station on the map to ride there',MT.lines[MT.lines.R.st.some(s=>s[1]===e.station)?'R':'BL'].col)})};
   if(MT.ready)go();else{ldTask(mtLoad(),'Loading MRT');mtLoad().then(go).catch(err=>{console.warn('mrt',err);TOWN.metro=0;delete TOWN.ex.mt})}}
 /* back up to the street at one of this station's exits */
@@ -2996,6 +3013,13 @@ function mtTick(dt){const f=MT.ff?6:1,dtt=dt*f,leg=mtLeg(),L=leg&&MT.lines[leg.k
     if(MT.open>=1){if(MT.inT){if(!atEnd){MT.dw+=dtt;if(MT.dw>3){MT.ph='close';MT.after='run'}}}
       else if(!(atStart&&leg)){MT.dw2+=dt;if(MT.dw2>1.6){if(leg&&atEnd&&MT.li<MT.route.length-1){MT.li++}else{MT.route=null;MT.dst=null;mtMapMark()}MT.ph='close';MT.after='leave'}}}}
   MT.dock=MT.ph==='stop'||MT.ph==='close';
+  {const A=MT.A||(MT.A={ph:'wait',t:6}),k=MT.k||(MT.lines.R.st.some(q=>q[1]===MT.st)?'R':'BL');
+   if(MT.ph==='run'||(A.H&&A.s===MT.s&&MT.H)){if(A.H)A.H.visible=false;A.H=null;A.ph='wait';A.t=Math.max(A.t,5)}
+   else if(A.ph==='wait'){A.t-=dt;if(A.t<=0&&MT.TA[k]&&MT.TA[k].children.length){A.H=MT.TA[k];A.s=-(MT.s||1);A.ph='arr';A.q=.5;A.T=9;A.H.visible=true}}
+   else if(A.ph==='arr'){A.q=Math.min(1,A.q+dt/A.T);if(A.q>=1){A.ph='stop';A.t=5}}
+   else if(A.ph==='stop'){A.t-=dt;if(A.t<=0){A.ph='leave';A.q=0}}
+   else if(A.ph==='leave'){A.q=Math.min(.5,A.q+dt/A.T);if(A.q>=.5){A.ph='wait';A.t=14+Math.random()*12;if(A.H)A.H.visible=false;A.H=null}}
+   A.r=A.ph==='arr'?MT.D*mtEase(A.q)-MT.D:A.ph==='leave'?MT.D*mtEase(A.q):0}
   // where the train is, seen from the platform: it runs toward +z on the right-hand track (s=1), toward -z on the left one
   MT.r=MT.ph==='arr'?MT.x-MT.D:MT.ph==='run'?(MT.x<MT.D/2?MT.x:MT.x-MT.D):MT.ph==='leave'?MT.x:0;
   // messages
@@ -3015,30 +3039,39 @@ function mtFrame(dt){if(!MT.ready||!MT.scene||!MT.me||!MT.me.parent){R.render(tS
   mtTick(dt);
   // walking (the stick is read relative to the camera, which looks across the tracks)
   const ca=MT.ca,fx=Math.cos(ca),fz=Math.sin(ca);const wx0=-fz*dx-fx*dz,wz0=fx*dx-fz*dz;let wx=wx0,wz=wz0;
+  if(MT.sit){if((dx||dz)||(yesP&&!MT.pY2)){me.position.copy(MT.sit.p0);me.userData.sit=false;MT.sit=null;MT.stoodNow=1}wx=wz=0}else MT.stoodNow=0;MT.pY2=0;
   const Lm=Math.hypot(wx,wz),moving=Lm>0;
   if(moving){wx/=Lm;wz/=Lm;const par=me.parent,ry=par===MT.W?0:par.rotation.y,c=Math.cos(ry),s=Math.sin(ry),lx=wx*c-wz*s,lz=wx*s+wz*c,sp=4.2*dt,p=me.position;
     const nx=p.x+lx*sp,nz=p.z+lz*sp;if(mtFree(par,nx,nz)){p.x=nx;p.z=nz}else if(mtFree(par,nx,p.z))p.x=nx;else if(mtFree(par,p.x,nz))p.z=nz;
     const want=Math.atan2(lx,lz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14)}
   animChibi(me,moving,dt);
   // stepping between platform and train through an open door
-  if(MT.H&&MT.dock){if(me.parent===MT.W&&MT.s*me.position.x>4.45){MT.H.attach(me);me.position.y=.4;MT.inT=true;MT.boarded=true;mtMapShow(false)}else if(me.parent===MT.H&&me.position.x<-1.2){MT.W.attach(me);me.position.y=0;MT.inT=false}}
-  if(me.parent===MT.W){const z=me.position.z;me.position.y=z>16?Math.min(4.8,(z-16)/12*4.8):0;if(z>27.5){exitMetro();return}if(yesP&&z>13)exitMetro()}
+  if(MT.H&&MT.dock){if(me.parent===MT.W&&MT.s*me.position.x>4.45){MT.H.attach(me);me.position.y=.4;MT.inT=true;MT.hd0=TOWN.hd;MT.ca=MT.s>0?Math.PI/2:-Math.PI/2;MT.boarded=true;mtMapShow(false)}else if(me.parent===MT.H&&me.position.x<-1.2){MT.W.attach(me);me.position.y=0;MT.inT=false;MT.hd0=TOWN.hd;MT.ca=MT.s>0?0:Math.PI}}
+  if(yesP&&!MT.sit&&!MT.stoodNow){const S=me.parent===MT.W?MT.pSeat:MT.tSeat,p=me.position;let b=null,bd=1.15;for(const q of S||[]){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}
+    if(b){MT.sit={p0:p.clone(),q:b};p.set(b.x,b.y-.4,b.z);me.rotation.y=b.ry;me.userData.sit=true;MT.pY2=1}else if(me.parent===MT.W&&p.z>13){exitMetro();return}}
+  if(me.parent===MT.W&&!MT.sit){const z=me.position.z;me.position.y=z>16?Math.min(4.8,(z-16)/12*4.8):0;if(z>27.5){exitMetro();return}}
   // frames: whichever you stand in stays still, the other one moves
   const tzW=MT.s*MT.r,off=MT.inT?tzW:0;MT.W.position.z=-off;MT.W.visible=Math.abs(off)<125;MT.tun.position.z=-(((off%12)+12)%12);
-  if(MT.H){MT.H.position.set(MT.s*5.6,-.4,tzW-off);MT.H.rotation.y=MT.s>0?0:Math.PI;for(const c of MT.H.userData.cut)c.visible=!MT.inT;const k=MT.open;
+  if(MT.H){MT.H.position.set(MT.s*5.6,-.4,tzW-off);MT.H.rotation.y=MT.s>0?0:Math.PI;for(const c of MT.H.userData.cut)c.visible=true;for(const c of me.children)if(c.isSprite)c.visible=!MT.inT;const k=MT.open;
     for(const q of MT.H.userData.dl){q.o.position.x=q.p0.x+Math.sign(q.p0.x)*.06*Math.min(1,k*4);q.o.position.z=q.p0.z+(q.L?-1:1)*.56*Math.max(0,(k-.15)/.85)}}
+  {const A=MT.A;if(A&&A.H){A.H.position.set(A.s*5.6,-.4,A.s*A.r-off);A.H.rotation.y=A.s>0?0:Math.PI}}
   if(MT.lights)MT.lights.visible=!MT.inT;for(const q of MT.pd){const k=q.s===MT.s&&MT.dock?MT.open:0;q.o.position.z=q.p0.z+(q.a?-1:1)*.58*k}
   show('#mtFF',MT.inT&&!MT.dock);show('#mtOut',!MT.inT);
   // the map's train marker
   {const t=$('#mtTrain');if(t&&MT.H&&MT.k){const st=MT.lines[MT.k].st,p=mtMapPos();let a=st[MT.si],b=a,u=0;if(MT.ph==='run'){if(MT.x<MT.D/2){b=st[MT.si+MT.dir];u=MT.x/MT.D}else{a=st[MT.si-MT.dir];b=st[MT.si];u=MT.x/MT.D}}const A=p[a[1]],B=p[b[1]];t.setAttribute('cx',A[0]+(B[0]-A[0])*u);t.setAttribute('cy',A[1]+(B[1]-A[1])*u)}else if(t)t.setAttribute('cx',-20)}
   // camera: from the platform side, looking across at the train
-  const want=MT.s>0?0:Math.PI;let da=want-MT.ca;da=Math.atan2(Math.sin(da),Math.cos(da));MT.ca+=da*(MT.camI?Math.min(1,dt*2.5):1);
+  {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*2*dt}if(MT.hd0==null)MT.hd0=TOWN.hd;
+  const base=MT.inT?(MT.s>0?Math.PI/2:-Math.PI/2):(MT.s>0?0:Math.PI),want=base-(TOWN.hd-MT.hd0);let da=want-MT.ca;da=Math.atan2(Math.sin(da),Math.cos(da));MT.ca+=da*(MT.camI?Math.min(1,Math.abs(da)>.6?dt*2.5:dt*12):1);
   const P=me.getWorldPosition(new THREE.Vector3()),narrow=VW()<=860,Dd=narrow?8.2:7.4,Hh=narrow?10:9.2;MT.cam.aspect=VW()/VH();MT.cam.fov=narrow?52:46;MT.cam.updateProjectionMatrix();
-  const cw=new THREE.Vector3(P.x-Math.cos(MT.ca)*Dd,P.y+Hh,P.z-Math.sin(MT.ca)*Dd);if(MT.camI)MT.cam.position.lerp(cw,Math.min(1,dt*8));else MT.cam.position.copy(cw);MT.camI=1;
-  MT.cam.lookAt(P.x+Math.cos(MT.ca)*1.4,P.y+.5,P.z+Math.sin(MT.ca)*1.4);
+  if(MT.inT){   // inside the car: the camera rides in the car just behind you
+    MT.cam.fov=narrow?74:66;MT.cam.updateProjectionMatrix();const fx=Math.cos(MT.ca),fz=Math.sin(MT.ca),cw=new THREE.Vector3(P.x-fx*1.8,P.y+1.75,P.z-fz*1.8),l=MT.H.worldToLocal(cw.clone());l.x=Math.max(-1.02,Math.min(1.02,l.x));l.y=Math.min(l.y,2.4);MT.H.localToWorld(l);
+    if(MT.camI===2)MT.cam.position.lerp(l,Math.min(1,dt*10));else MT.cam.position.copy(l);MT.camI=2;MT.cam.lookAt(P.x+fx*3,P.y+1.05,P.z+fz*3)}
+  else{const cw=new THREE.Vector3(P.x-Math.cos(MT.ca)*Dd,P.y+Hh,P.z-Math.sin(MT.ca)*Dd);if(MT.camI===1)MT.cam.position.lerp(cw,Math.min(1,dt*8));else MT.cam.position.copy(cw);MT.camI=1;
+  MT.cam.lookAt(P.x+Math.cos(MT.ca)*1.4,P.y+.5,P.z+Math.sin(MT.ca)*1.4)}
   townSend();R.render(MT.scene,MT.cam)}
 /* in town: show "P Enter station" next to an MRT exit */
 function mtTownTick(){const me=TOWN.me;if(!me)return null;const e=(TOWN.ui||TOWN.metro)?null:mtNearExit(me.position);MT.near=e;mtUI();const h=$('#mtHint');
+  if(TOWN.atDoor&&!TOWN.ui&&!TOWN.metro){if(h.dataset.n!=='GYM'){h.dataset.n='GYM';h.innerHTML='<kbd>P</kbd>Enter the GYM';h.style.borderLeftColor='#ffd23f'}show('#mtHint',1);return null}
   if(e){const k=MT.lines.R.st.some(s=>s[1]===e.station)&&!MT.lines.BL.st.some(s=>s[1]===e.station)?'R':'BL';if(h.dataset.n!==e.station){h.dataset.n=e.station;h.innerHTML='<kbd>P</kbd>Enter '+e.station+' station';h.style.borderLeftColor=MT.lines[k].col}}
   show('#mtHint',!!e);return e}
 /* ---------- boot ---------- */
@@ -3057,7 +3090,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209080014';
+const BUILD='20261209082612';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
