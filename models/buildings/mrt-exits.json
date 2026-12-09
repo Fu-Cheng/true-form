@@ -1,6 +1,24 @@
 {
  "unit": 4.0,
- "note": "instance models/buildings/<model> at position(x,0,z), rotation.y=rot",
+ "note": "instance models/buildings/<model> at position(x,0,z), rotation.y=rot. Stairs exits also carry banner (+num) props; mount = exit-local [x,y,z] offsets (rotate by rot like the exit, same rotation.y); pole = models/props/mrt/pole.json at every stairs exit",
+ "mount": {
+  "banner": [
+   0,
+   1.36,
+   1.56
+  ],
+  "num": [
+   0.67,
+   1.55,
+   1.606
+  ],
+  "pole": [
+   -1.25,
+   0,
+   1.8
+  ]
+ },
+ "pole": "models/props/mrt/pole.json",
  "exits": [
   {
    "x": -193.51,
@@ -11,7 +29,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 1336186415
+   "osm": 1336186415,
+   "banner": "models/props/mrt/banner-sys-memorial.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": -193.18,
@@ -22,7 +42,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 1336186416
+   "osm": 1336186416,
+   "banner": "models/props/mrt/banner-sys-memorial.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": -150.6,
@@ -33,7 +55,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 1336186433
+   "osm": 1336186433,
+   "banner": "models/props/mrt/banner-sys-memorial.json",
+   "num": "models/props/mrt/num-5.json"
   },
   {
    "x": -161.49,
@@ -44,7 +68,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 1336186434
+   "osm": 1336186434,
+   "banner": "models/props/mrt/banner-sys-memorial.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": -149.29,
@@ -55,7 +81,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 1336186435
+   "osm": 1336186435,
+   "banner": "models/props/mrt/banner-sys-memorial.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": 20.07,
@@ -66,7 +94,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 1501340092
+   "osm": 1501340092,
+   "banner": "models/props/mrt/banner-city-hall.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": 71.9,
@@ -77,7 +107,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 2132228052
+   "osm": 2132228052,
+   "banner": "models/props/mrt/banner-city-hall.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": 2.06,
@@ -88,7 +120,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 2718780534
+   "osm": 2718780534,
+   "banner": "models/props/mrt/banner-taipei101.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": -319.33,
@@ -99,7 +133,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 2787383688
+   "osm": 2787383688,
+   "banner": "models/props/mrt/banner-zx-dunhua.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": 332.13,
@@ -110,7 +146,9 @@
    "kind": "stairs",
    "line": "green",
    "model": "mrt-exit-green.json",
-   "osm": 3019852232
+   "osm": 3019852232,
+   "banner": "models/props/mrt/banner-songshan.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": 344.87,
@@ -121,7 +159,9 @@
    "kind": "stairs",
    "line": "green",
    "model": "mrt-exit-green.json",
-   "osm": 3019852735
+   "osm": 3019852735,
+   "banner": "models/props/mrt/banner-songshan.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": 67.76,
@@ -132,7 +172,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3019870848
+   "osm": 3019870848,
+   "banner": "models/props/mrt/banner-city-hall.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": 28.8,
@@ -143,7 +185,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3019870850
+   "osm": 3019870850,
+   "banner": "models/props/mrt/banner-city-hall.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": -380.7,
@@ -154,7 +198,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3105610982
+   "osm": 3105610982,
+   "banner": "models/props/mrt/banner-zx-dunhua.json",
+   "num": "models/props/mrt/num-6.json"
   },
   {
    "x": -380.37,
@@ -165,7 +211,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3105611480
+   "osm": 3105611480,
+   "banner": "models/props/mrt/banner-zx-dunhua.json",
+   "num": "models/props/mrt/num-8.json"
   },
   {
    "x": -367.76,
@@ -176,7 +224,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3105665740
+   "osm": 3105665740,
+   "banner": "models/props/mrt/banner-zx-dunhua.json",
+   "num": "models/props/mrt/num-5.json"
   },
   {
    "x": -364.14,
@@ -187,7 +237,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3105665933
+   "osm": 3105665933,
+   "banner": "models/props/mrt/banner-zx-dunhua.json",
+   "num": "models/props/mrt/num-7.json"
   },
   {
    "x": -348.41,
@@ -198,7 +250,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3105666330
+   "osm": 3105666330,
+   "banner": "models/props/mrt/banner-zx-dunhua.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": 474.79,
@@ -209,7 +263,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3159240171
+   "osm": 3159240171,
+   "banner": "models/props/mrt/banner-houshanpi.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": 457.36,
@@ -220,7 +276,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3159240172
+   "osm": 3159240172,
+   "banner": "models/props/mrt/banner-houshanpi.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": 434.62,
@@ -231,7 +289,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3159240173
+   "osm": 3159240173,
+   "banner": "models/props/mrt/banner-houshanpi.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": 445.28,
@@ -242,7 +302,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3159240174
+   "osm": 3159240174,
+   "banner": "models/props/mrt/banner-houshanpi.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": -65.51,
@@ -253,7 +315,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 3164097071
+   "osm": 3164097071,
+   "banner": "models/props/mrt/banner-taipei101.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": -26.7,
@@ -264,7 +328,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 3164097072
+   "osm": 3164097072,
+   "banner": "models/props/mrt/banner-taipei101.json",
+   "num": "models/props/mrt/num-5.json"
   },
   {
    "x": -526.07,
@@ -275,7 +341,9 @@
    "kind": "stairs",
    "line": "blue-brown",
    "model": "mrt-exit-blue-brown.json",
-   "osm": 3198206532
+   "osm": 3198206532,
+   "banner": "models/props/mrt/banner-zx-fuxing.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": -484.97,
@@ -286,7 +354,9 @@
    "kind": "stairs",
    "line": "blue-brown",
    "model": "mrt-exit-blue-brown.json",
-   "osm": 3198206550
+   "osm": 3198206550,
+   "banner": "models/props/mrt/banner-zx-fuxing.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": -486.73,
@@ -297,7 +367,9 @@
    "kind": "stairs",
    "line": "blue-brown",
    "model": "mrt-exit-blue-brown.json",
-   "osm": 3198206553
+   "osm": 3198206553,
+   "banner": "models/props/mrt/banner-zx-fuxing.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": -534.88,
@@ -308,7 +380,9 @@
    "kind": "stairs",
    "line": "blue-brown",
    "model": "mrt-exit-blue-brown.json",
-   "osm": 3198206554
+   "osm": 3198206554,
+   "banner": "models/props/mrt/banner-zx-fuxing.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": -520.38,
@@ -319,7 +393,9 @@
    "kind": "stairs",
    "line": "brown",
    "model": "mrt-exit-brown.json",
-   "osm": 3273406580
+   "osm": 3273406580,
+   "banner": "models/props/mrt/banner-tech-bldg.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": -292.41,
@@ -330,7 +406,8 @@
    "kind": "stairs",
    "line": "brown",
    "model": "mrt-exit-brown.json",
-   "osm": 3273407867
+   "osm": 3273407867,
+   "banner": "models/props/mrt/banner-liuzhangli.json"
   },
   {
    "x": -513.33,
@@ -341,7 +418,9 @@
    "kind": "stairs",
    "line": "blue-brown",
    "model": "mrt-exit-blue-brown.json",
-   "osm": 3273605577
+   "osm": 3273605577,
+   "banner": "models/props/mrt/banner-zx-fuxing.json",
+   "num": "models/props/mrt/num-5.json"
   },
   {
    "x": -516.24,
@@ -352,7 +431,9 @@
    "kind": "stairs",
    "line": "red-brown",
    "model": "mrt-exit-red-brown.json",
-   "osm": 3355534993
+   "osm": 3355534993,
+   "banner": "models/props/mrt/banner-daan.json",
+   "num": "models/props/mrt/num-5.json"
   },
   {
    "x": -513.22,
@@ -363,7 +444,9 @@
    "kind": "stairs",
    "line": "red-brown",
    "model": "mrt-exit-red-brown.json",
-   "osm": 3355535193
+   "osm": 3355535193,
+   "banner": "models/props/mrt/banner-daan.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": -563.27,
@@ -374,7 +457,9 @@
    "kind": "stairs",
    "line": "red-brown",
    "model": "mrt-exit-red-brown.json",
-   "osm": 3355535194
+   "osm": 3355535194,
+   "banner": "models/props/mrt/banner-daan.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": -517.27,
@@ -385,7 +470,9 @@
    "kind": "stairs",
    "line": "red-brown",
    "model": "mrt-exit-red-brown.json",
-   "osm": 3355535293
+   "osm": 3355535293,
+   "banner": "models/props/mrt/banner-daan.json",
+   "num": "models/props/mrt/num-6.json"
   },
   {
    "x": -572.78,
@@ -396,7 +483,9 @@
    "kind": "stairs",
    "line": "red-brown",
    "model": "mrt-exit-red-brown.json",
-   "osm": 3355535493
+   "osm": 3355535493,
+   "banner": "models/props/mrt/banner-daan.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": -29.6,
@@ -407,7 +496,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 3550277944
+   "osm": 3550277944,
+   "banner": "models/props/mrt/banner-taipei101.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": -65.44,
@@ -418,7 +509,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 3550280123
+   "osm": 3550280123,
+   "banner": "models/props/mrt/banner-taipei101.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": -309.05,
@@ -429,7 +522,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 3550879485
+   "osm": 3550879485,
+   "banner": "models/props/mrt/banner-xinyi-anhe.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": -280.35,
@@ -440,7 +535,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 3550879486
+   "osm": 3550879486,
+   "banner": "models/props/mrt/banner-xinyi-anhe.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": -274.52,
@@ -451,7 +548,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 3550879487
+   "osm": 3550879487,
+   "banner": "models/props/mrt/banner-xinyi-anhe.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": -273.04,
@@ -462,7 +561,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 3550879488
+   "osm": 3550879488,
+   "banner": "models/props/mrt/banner-xinyi-anhe.json",
+   "num": "models/props/mrt/num-5.json"
   },
   {
    "x": -294.99,
@@ -473,7 +574,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 3550879489
+   "osm": 3550879489,
+   "banner": "models/props/mrt/banner-xinyi-anhe.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": 257.37,
@@ -484,7 +587,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3689300568
+   "osm": 3689300568,
+   "banner": "models/props/mrt/banner-yongchun.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": 273.36,
@@ -495,7 +600,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3689309410
+   "osm": 3689309410,
+   "banner": "models/props/mrt/banner-yongchun.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": 312.41,
@@ -506,7 +613,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3689309411
+   "osm": 3689309411,
+   "banner": "models/props/mrt/banner-yongchun.json",
+   "num": "models/props/mrt/num-5.json"
   },
   {
    "x": 310.98,
@@ -517,7 +626,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3689309412
+   "osm": 3689309412,
+   "banner": "models/props/mrt/banner-yongchun.json",
+   "num": "models/props/mrt/num-4.json"
   },
   {
    "x": 304.09,
@@ -528,7 +639,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 3689309413
+   "osm": 3689309413,
+   "banner": "models/props/mrt/banner-yongchun.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": 141.48,
@@ -539,7 +652,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 4213191342
+   "osm": 4213191342,
+   "banner": "models/props/mrt/banner-xiangshan.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": 159.72,
@@ -550,7 +665,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 4325694147
+   "osm": 4325694147,
+   "banner": "models/props/mrt/banner-xiangshan.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": 125.16,
@@ -561,7 +678,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 4325694148
+   "osm": 4325694148,
+   "banner": "models/props/mrt/banner-xiangshan.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": 138.05,
@@ -583,7 +702,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 4524864003
+   "osm": 4524864003,
+   "banner": "models/props/mrt/banner-zx-dunhua.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": -348.24,
@@ -594,7 +715,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 4524864004
+   "osm": 4524864004,
+   "banner": "models/props/mrt/banner-zx-dunhua.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": -548.72,
@@ -605,7 +728,9 @@
    "kind": "stairs",
    "line": "red-brown",
    "model": "mrt-exit-red-brown.json",
-   "osm": 5551847522
+   "osm": 5551847522,
+   "banner": "models/props/mrt/banner-daan.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": -517.23,
@@ -616,7 +741,9 @@
    "kind": "stairs",
    "line": "red-brown",
    "model": "mrt-exit-red-brown.json",
-   "osm": 5551909605
+   "osm": 5551909605,
+   "banner": "models/props/mrt/banner-daan.json",
+   "num": "models/props/mrt/num-6.json"
   },
   {
    "x": -295.14,
@@ -627,7 +754,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 9756354131
+   "osm": 9756354131,
+   "banner": "models/props/mrt/banner-xinyi-anhe.json",
+   "num": "models/props/mrt/num-2A.json"
   },
   {
    "x": -330.4,
@@ -638,7 +767,9 @@
    "kind": "stairs",
    "line": "blue",
    "model": "mrt-exit-blue.json",
-   "osm": 12078089508
+   "osm": 12078089508,
+   "banner": "models/props/mrt/banner-zx-dunhua.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": -27.66,
@@ -660,7 +791,9 @@
    "kind": "stairs",
    "line": "brown",
    "model": "mrt-exit-brown.json",
-   "osm": 13108188460
+   "osm": 13108188460,
+   "banner": "models/props/mrt/banner-tech-bldg.json",
+   "num": "models/props/mrt/num-2.json"
   },
   {
    "x": 342.78,
@@ -671,7 +804,9 @@
    "kind": "stairs",
    "line": "green",
    "model": "mrt-exit-green.json",
-   "osm": 13174943585
+   "osm": 13174943585,
+   "banner": "models/props/mrt/banner-songshan.json",
+   "num": "models/props/mrt/num-4A.json"
   },
   {
    "x": 330.42,
@@ -682,7 +817,9 @@
    "kind": "stairs",
    "line": "green",
    "model": "mrt-exit-green.json",
-   "osm": 13174943586
+   "osm": 13174943586,
+   "banner": "models/props/mrt/banner-songshan.json",
+   "num": "models/props/mrt/num-3.json"
   },
   {
    "x": 440.93,
@@ -693,7 +830,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 14134499628
+   "osm": 14134499628,
+   "banner": "models/props/mrt/banner-guangci.json",
+   "num": "models/props/mrt/num-1.json"
   },
   {
    "x": 479.57,
@@ -704,7 +843,9 @@
    "kind": "stairs",
    "line": "red",
    "model": "mrt-exit-red.json",
-   "osm": 14134499629
+   "osm": 14134499629,
+   "banner": "models/props/mrt/banner-guangci.json",
+   "num": "models/props/mrt/num-2.json"
   }
  ]
 }

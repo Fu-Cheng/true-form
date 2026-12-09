@@ -2620,7 +2620,7 @@ const mp0=TOWN.mapP;TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r
   const load=m=>ldTask(gl1(dir+m.file).then(g=>{if(!g)return;m.scene=g.scene;TOWN.mods.push(m);if(TOWN.real&&!/^taipei101/.test(m.id))modLate(m)}),'Loading buildings');
   const first=ix.buildings.filter(m=>/^taipei101/.test(m.id)),rest=ix.buildings.filter(m=>!first.includes(m));
   await Promise.all(first.map(load));
-  TOWN.modRest=async()=>{if(d.mrt)ldTask(fetch(d.mrt).then(r=>r.json()).then(M=>{const F=[...new Set(M.exits.map(e=>e.model).concat(Object.values(M.models||{})).filter(Boolean))];M.G={};return Promise.all(F.map(f=>gl1(dir+f).then(g=>{if(g)M.G[f]=g.scene}))).then(()=>{TOWN.mrt=M;if(TOWN.real)placeMRT()})}).catch(e=>console.warn('mrt',e.message)),'Loading buildings');
+  TOWN.modRest=async()=>{if(d.mrt)ldTask(fetch(d.mrt).then(r=>r.json()).then(M=>{const F=[...new Set(M.exits.map(e=>e.model).concat(Object.values(M.models||{})).filter(Boolean))];M.G={};M.P={};const PF=[...new Set(M.exits.flatMap(e=>[e.banner,e.num]).concat([M.pole]).filter(Boolean))];return Promise.all(F.map(f=>gl1(dir+f).then(g=>{if(g)M.G[f]=g.scene})).concat(PF.map(f=>gl1(f).then(g=>{if(g)M.P[f]=g.scene})))).then(()=>{TOWN.mrt=M;if(TOWN.real)placeMRT()})}).catch(e=>console.warn('mrt',e.message)),'Loading buildings');
     const q=rest.slice();await Promise.all([0,1,2].map(async()=>{while(q.length)await load(q.shift())}));preFighters()};
   }).catch(e=>console.warn('building list',e.message));
 TOWN.RIDE=12;TOWN.mapP=ldTask(Promise.all([TOWN.mapP,TOWN.modP]),'Loading town');
@@ -2667,18 +2667,9 @@ function todTick(){if(!TOWN.hemi)return;const now=performance.now();if(TOWN.todT
   const glow=new THREE.Color('#ffcf7a').multiplyScalar(night*.4);for(const f of TOWN.fadeL)for(const m of f.mats)if(m.emissive&&!m.userData.ownEm){m.emissive.copy(glow)}
   const b=document.getElementById('twTime');if(b)b.textContent=(night>.5?'🌙 ':'☀ ')+TODN[TOWN.todI];const wb=document.getElementById('twWx');if(wb)wb.textContent=(W.storm?'⛈ ':W.rain?'🌧 ':W.cloud>.5?'☁ ':'🌤 ')+WXN[TOWN.wxI]+(TOWN.wxI===0&&TOWN.wx.temp!=null?' '+Math.round(TOWN.wx.temp)+'°C':'')}
 /* MRT exits: one small model per entrance (models/buildings/mrt-exits.json), placed once for the whole map, each a solid box */
-/* station-name plates on the white panel of each MRT exit totem: line-colour band with the station name, exit number below */
-const MRTC={red:'#e3002c',blue:'#0070bd',brown:'#c48c31',green:'#008659',orange:'#f8b61c',yellow:'#ffdb00'},MRTSG={};
-function mrtSignTex(e){const k=e.station+'|'+e.exit+'|'+e.line;if(MRTSG[k])return MRTSG[k];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),L=String(e.line||'blue').split('-'),c1=MRTC[L[0]]||'#0070bd';
-  x.fillStyle='#fff';x.fillRect(0,0,256,256);x.fillStyle=c1;x.fillRect(0,0,256,150);if(L[1]){x.fillStyle=MRTC[L[1]]||c1;x.fillRect(0,132,256,18)}
-  x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';let f=96;const n=e.station;do{x.font='900 '+f+'px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';f-=4}while(x.measureText(n).width>232&&f>20);x.fillText(n,128,72);
-  if(e.exit){x.fillStyle=c1;x.beginPath();x.arc(128,203,40,0,7);x.fill();x.fillStyle='#fff';x.font='900 '+(String(e.exit).length>1?44:56)+'px sans-serif';x.fillText(e.exit,128,206)}
-  const t=new THREE.CanvasTexture(c);t.anisotropy=4;return MRTSG[k]=new THREE.MeshBasicMaterial({map:t})}
-function mrtSign(sc,b,e){const m=mrtSignTex(e),w=b.max.z-b.min.z,h=b.max.y-b.min.y,cy=(b.max.y+b.min.y)/2,cz=(b.max.z+b.min.z)/2;
-  for(const sd of [1,-1]){const p=new THREE.Mesh(new THREE.PlaneGeometry(w*.96,h*.96),m);p.position.set(sd>0?b.max.x+.006:b.min.x-.006,cy,cz);p.rotation.y=sd*Math.PI/2;sc.add(p)}}
 function placeMRT(){const M=TOWN.mrt;if(!M||M.placed)return;M.placed=1;for(const e of M.exits){const src=M.G[e.model]||M.G[(M.models||{})[e.kind]];if(!src)continue;const R=new THREE.Group();R.position.set(e.x,0,e.z);R.rotation.y=e.rot||0;const sc=src.clone(true);
-  let pb=null;sc.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!pb&&/^#fff/i.test(m.name||'')){o.geometry.computeBoundingBox();pb=o.geometry.boundingBox.clone()}o.material=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:m.emissive,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity});o.castShadow=o.receiveShadow=true});
-  if(pb&&e.station)mrtSign(sc,pb,e);R.add(sc);fadeable(R);tScene.add(R);const lift=/lift/.test(e.kind+(e.model||'')),hw=lift?.6:.8,hd=lift?.6:1.5,c=Math.cos(e.rot||0),s=Math.sin(e.rot||0);
+  sc.traverse(o=>{if(!o.isMesh)return;const m=o.material;o.material=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:m.emissive,emissiveMap:m.emissiveMap,transparent:m.transparent,opacity:m.opacity});o.castShadow=o.receiveShadow=true});
+  R.add(sc);if(M.P&&!/lift/.test(e.kind||'')){const mt=M.mount||{};for(const[k,f]of[['banner',e.banner],['num',e.num],['pole',M.pole]]){const g=f&&M.P[f];if(!g)continue;const c=g.clone(true);c.traverse(o=>{if(o.isMesh){const m=o.material;o.material=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:m.emissive,emissiveMap:m.emissiveMap});o.castShadow=true}});const q=mt[k]||[0,0,0];c.position.set(q[0],q[1],q[2]);R.add(c)}}fadeable(R);tScene.add(R);const lift=/lift/.test(e.kind+(e.model||'')),hw=lift?.6:.8,hd=lift?.6:1.5,c=Math.cos(e.rot||0),s=Math.sin(e.rot||0);
   const P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>[e.x+u*c+v*s,e.z-u*s+v*c]);addPolys([polyArea(P)<0?P.reverse():P])}}
 /* the dojo sign in front of the gym: a glTF prop (map/buildings.json props.gymSign) when there is one, else a simple standing board */
 function makeGymSign(){let g;
@@ -2857,7 +2848,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209011040';
+const BUILD='20261209011913';
 if(BUILD!=='dev'&&!ART){
   if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v='+BUILD).catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
