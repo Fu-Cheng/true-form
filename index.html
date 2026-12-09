@@ -2646,6 +2646,7 @@ const mp0=TOWN.mapP;TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r
   const first=ix.buildings.filter(m=>/^taipei101/.test(m.id)),rest=ix.buildings.filter(m=>!first.includes(m));
   await Promise.all(first.map(load));
   TOWN.modRest=async()=>{if(d.mrt)ldTask(fetch(d.mrt).then(r=>r.json()).then(M=>{const F=[...new Set(M.exits.map(e=>e.model).concat(Object.values(M.models||{})).filter(Boolean))];M.G={};M.P={};const PF=[...new Set(M.exits.flatMap(e=>[e.banner,e.num]).concat([M.pole]).filter(Boolean))];return Promise.all(F.map(f=>gl1(dir+f).then(g=>{if(g)M.G[f]=g.scene})).concat(PF.map(f=>gl1(f).then(g=>{if(g)M.P[f]=g.scene})))).then(()=>{TOWN.mrt=M;if(TOWN.real)placeMRT()})}).catch(e=>console.warn('mrt',e.message)),'Loading buildings');
+    for(const w of d.world||[])ldTask(gl1(w.file).then(g=>{if(!g)return;const o=g.scene;o.traverse(q=>{if(q.isMesh){const M=q.material;q.material=new THREE.MeshToonMaterial({color:M.color,map:M.map,vertexColors:!!q.geometry.attributes.color,gradientMap:twGrad,emissive:M.emissive,emissiveMap:M.emissiveMap})}});o.position.set(w.x,w.y||0,w.z);o.rotation.y=w.rot||0;tScene.add(o)}),'Loading buildings');
     const q=rest.slice();await Promise.all([0,1,2].map(async()=>{while(q.length)await load(q.shift())}));preFighters()};
   }).catch(e=>console.warn('building list',e.message));
 TOWN.RIDE=12;TOWN.mapP=ldTask(Promise.all([TOWN.mapP,TOWN.modP]),'Loading town');
@@ -2881,7 +2882,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209034914';
+const BUILD='20261209035501';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
