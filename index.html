@@ -2335,7 +2335,8 @@ function makeHum(name,S){const m=specModel(S);if(!m||!m.userData.hum)return null
 function animHum(g,moving,dt){const u=g.userData,H=u.hum,B=H.B,k=H.k,d=B.dim,p=Object.assign(H.p,BASE,HUMB);
   p.tail=0;p.Lx=.05;p.Lz=.1;p.Ly=0;p.Le=.2;p.Rx=.05;p.Rz=.1;p.Ry=0;p.Re=.2;p.fLz=p.fRz=0;p.fx=.07;p.hd=-.1;p.walk=0;p.ph=0;
   if(u.bike)u.bike.position.y=0;
-  if(u.sit){p.hd=d.hipY-.4/k;p.kw=p.jw=1;p.kx=p.jx=-1.45;p.kk=p.jk=1.45;p.Lx=p.Rx=-.3;p.Le=p.Re=.7}
+  H.m.position.z=u.sit?-.32:0;   // sit back against the backrest (seat points mark the middle of the seat)
+  if(u.sit){p.hd=d.hipY-.68/k;p.kw=p.jw=1;p.kx=p.jx=-1.72;p.kk=p.jk=1.62;p.sp=-.16;p.nd=.12;p.Lx=p.Rx=-.38;p.Lz=p.Rz=.06;p.Le=p.Re=.75}
   else if(u.ride){u.ph+=dt*(moving?10:0);p.hd=d.hipY-.74/k;p.sp=.25;p.Lx=p.Rx=-1.05;p.Le=p.Re=.35;
     for(const[s,a,sd]of[[1,0,'L'],[-1,Math.PI,'R']]){const fz=Math.cos(u.ph+a)*.14/k,fy=(.27+Math.sin(u.ph+a)*.14)/k-B.foot0;if(sd==='L'){p.fLz=fz;p.fLy=fy}else{p.fRz=fz;p.fRy=fy}}
     const Bk=u.bike.userData,sp=moving?dt*TOWN.RIDE/.37:0;if(Bk.wF)Bk.wF.rotation.x+=sp;if(Bk.wR)Bk.wR.rotation.x+=sp;if(Bk.cr)Bk.cr.rotation.x=u.ph}
@@ -3223,7 +3224,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209120459';
+const BUILD='20261209120922';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
