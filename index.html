@@ -3176,8 +3176,8 @@ function navList(keepSel){const ul=$('#navList'),q=$('#navQ').value;if(!NAV.P){u
   if(!L.length){ul.innerHTML='<li class="msg">Nothing found on this map.</li>';return}
   ul.innerHTML=L.map((o,i)=>{const d=Math.hypot(o.x-me.x,o.z-me.z)*4;return'<li data-i="'+i+'"'+(i===NAV.sel?' class="sel"':'')+'><i>'+(NAV_IC[o.k]||'📍')+'</i><span><b>'+esc(o.n)+'</b>'+(o.sub?'<small>'+esc(o.sub)+'</small>':'')+'</span><em>'+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+'</em></li>'}).join('');
   ul.querySelectorAll('li[data-i]').forEach(li=>li.addEventListener('click',()=>navGo(L[+li.dataset.i])))}
-function navGo(o){NAV.dst={n:o.n,x:o.x,z:o.z,r:Math.min(o.r||3,30)};NAV.goal=null;NAV.t=0;NAV.done=0;localStorage.setItem('pfNav',JSON.stringify(NAV.dst));navOpen(false);show('#navBar',1);townSay('Going to '+o.n,1)}
-function navStop(){NAV.dst=null;NAV.goal=null;localStorage.removeItem('pfNav');if(NAV.ui)show('#navBar',0);for(const k of['arrow','beacon','route'])if(NAV[k])NAV[k].visible=false}
+function navGo(o){NAV.dst={n:o.n,x:o.x,z:o.z,r:Math.min(o.r||3,30)};NAV.goal=null;NAV.path=null;NAV.rt=null;navNetLoad();NAV.t=0;NAV.done=0;localStorage.setItem('pfNav',JSON.stringify(NAV.dst));navOpen(false);show('#navBar',1);townSay('Going to '+o.n,1)}
+function navStop(){NAV.dst=null;NAV.goal=null;localStorage.removeItem('pfNav');if(NAV.ui)show('#navBar',0);NAV.path=null;NAV.rt=null;for(const k of['arrow','beacon','route'])if(NAV[k])NAV[k].visible=false}
 function navMeshes(){if(NAV.arrow)return;const s=new THREE.Shape();s.moveTo(0,-1.1);s.lineTo(.75,-.1);s.lineTo(.28,-.1);s.lineTo(.28,.8);s.lineTo(-.28,.8);s.lineTo(-.28,-.1);s.lineTo(-.75,-.1);s.closePath();   // tip at -y = +z after the turn below
   const g=new THREE.ShapeGeometry(s);g.rotateX(-Math.PI/2);const A=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.92,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));A.renderOrder=12;
   const e=new THREE.Mesh(g.clone().scale(1.18,1,1.18),new THREE.MeshBasicMaterial({color:'#0b2236',transparent:true,opacity:.55,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));e.renderOrder=11;e.position.y=-.01;A.add(e);
@@ -3187,28 +3187,65 @@ function navMeshes(){if(NAV.arrow)return;const s=new THREE.Shape();s.moveTo(0,-1
   const pin=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,16),new THREE.MeshBasicMaterial({color:'#ff5a4e'}));pin.rotation.x=Math.PI;pin.position.y=5;B.add(pin);B.userData.pin=pin;tScene.add(B);NAV.beacon=B}
 /* a walkable spot at the destination (buildings are solid): the free point round it that is nearest to me */
 function navGoal(D,me){if(!tBlocked(D.x,D.z,.4))return{x:D.x,z:D.z};let best=null,bd=1e9;for(let r=Math.max(1.5,D.r*.4);r<=D.r+10;r+=1.5){for(let i=0;i<28;i++){const a=i/28*Math.PI*2,x=D.x+Math.sin(a)*r,z=D.z+Math.cos(a)*r;if(tBlocked(x,z,.45))continue;const d=Math.hypot(x-me.x,z-me.z);if(d<bd){bd=d;best={x,z}}}if(best)return best}return{x:D.x,z:D.z}}
+/* the walkable road network (map/roadnet.json, tools/roadnet.py): the route follows real streets, footpaths and lanes, like a navigation app */
+function navNetLoad(){if(NAV.netP)return NAV.netP;NAV.netP=fetch('map/roadnet.json?v='+BUILD).then(r=>r.json()).then(D=>{const V=D.V,n=V.length/2,E=D.E.map(([a,b,m])=>{const P=[[V[a*2],V[a*2+1]]];for(let i=0;i<m.length;i+=2)P.push([m[i],m[i+1]]);P.push([V[b*2],V[b*2+1]]);
+    const C=[0];for(let i=1;i<P.length;i++)C.push(C[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return{a,b,P,C,L:C[C.length-1]}});
+  const adj=Array.from({length:n},()=>[]);E.forEach((e,i)=>{adj[e.a].push(i);adj[e.b].push(i)});const G=new Map(),S=16;
+  E.forEach((e,i)=>{for(let k=0;k<e.P.length-1;k++){const p=e.P[k],q=e.P[k+1];for(let cx=Math.floor(Math.min(p[0],q[0])/S);cx<=Math.floor(Math.max(p[0],q[0])/S);cx++)for(let cz=Math.floor(Math.min(p[1],q[1])/S);cz<=Math.floor(Math.max(p[1],q[1])/S);cz++){const key=cx+','+cz;(G.get(key)||G.set(key,[]).get(key)).push(i*4096+k)}}});
+  NAV.net={V,n,E,adj,G,S}}).catch(e=>{NAV.netP=null});return NAV.netP}
+/* nearest point on the network: edge, how far along it, the point */
+function navSnap(x,z){const N=NAV.net,S=N.S,cx=Math.floor(x/S),cz=Math.floor(z/S);let best=null;
+  for(let R=0;R<=6&&!best;R++)for(let i=cx-R;i<=cx+R;i++)for(let j=cz-R;j<=cz+R;j++){if(Math.max(Math.abs(i-cx),Math.abs(j-cz))!==R)continue;const L=N.G.get(i+','+j);if(!L)continue;
+    for(const c of L){const ei=Math.floor(c/4096),k=c%4096,e=N.E[ei],p=e.P[k],q=e.P[k+1],dx=q[0]-p[0],dz=q[1]-p[1],LL=dx*dx+dz*dz||1e-9;let t=((x-p[0])*dx+(z-p[1])*dz)/LL;t=t<0?0:t>1?1:t;
+      const px=p[0]+dx*t,pz=p[1]+dz*t,d=Math.hypot(x-px,z-pz);if(!best||d<best.d)best={e:ei,k,t,x:px,z:pz,d,s:e.C[k]+Math.sqrt(LL)*t}}}
+  return best}
+/* A* from one snapped point to another; returns the polyline along the streets */
+function navRoute(A,B){const N=NAV.net,n=N.n,g=new Float64Array(n+2).fill(Infinity),from=new Int32Array(n+2).fill(-1),fe=new Int32Array(n+2).fill(-1),T=n+1,hp=[];
+  const hx=i=>Math.hypot(N.V[i*2]-B.x,N.V[i*2+1]-B.z);
+  const push=(f,i)=>{hp.push([f,i]);let k=hp.length-1;while(k){const q=(k-1)>>1;if(hp[q][0]<=hp[k][0])break;[hp[q],hp[k]]=[hp[k],hp[q]];k=q}};
+  const pop=()=>{const t=hp[0],l=hp.pop();if(hp.length){hp[0]=l;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<hp.length&&hp[a][0]<hp[m][0])m=a;if(b<hp.length&&hp[b][0]<hp[m][0])m=b;if(m===k)break;[hp[m],hp[k]]=[hp[k],hp[m]];k=m}}return t};
+  const eA=N.E[A.e],eB=N.E[B.e];
+  if(A.e===B.e){const P=[[A.x,A.z]];if(A.s<B.s){for(let k=A.k+1;k<=B.k;k++)P.push(eA.P[k])}else{for(let k=A.k;k>B.k;k--)P.push(eA.P[k])}P.push([B.x,B.z]);return P}
+  g[eA.a]=A.s;g[eA.b]=eA.L-A.s;push(g[eA.a]+hx(eA.a),eA.a);push(g[eA.b]+hx(eA.b),eA.b);let it=0;
+  while(hp.length&&it++<200000){const[f,i]=pop();if(i===T)break;if(f-hx(i)>g[i]+1e-6&&i!==T)continue;
+    if(i===eB.a||i===eB.b){const c=g[i]+(i===eB.a?B.s:eB.L-B.s);if(c<g[T]){g[T]=c;from[T]=i;push(c,T)}}
+    for(const ei of N.adj[i]){const e=N.E[ei],j=e.a===i?e.b:e.a,c=g[i]+e.L;if(c<g[j]){g[j]=c;from[j]=i;fe[j]=ei;push(c+hx(j),j)}}}
+  if(from[T]<0)return null;const out=[[B.x,B.z]],last=from[T];
+  {const e=eB;if(last===e.a){for(let k=B.k;k>=0;k--)out.push(e.P[k])}else{for(let k=B.k+1;k<e.P.length;k++)out.push(e.P[k])}}
+  for(let j=last;fe[j]>=0;j=from[j]){const e=N.E[fe[j]],P=j===e.b?e.P.slice(0,-1).reverse():e.P.slice(1);for(const p of P)out.push(p)}
+  {const j0=out[out.length-1],e=eA,atA=Math.hypot(j0[0]-e.P[0][0],j0[1]-e.P[0][1])<.01;if(atA){for(let k=0;k<=A.k;k++)out.push(e.P[k])}else{for(let k=e.P.length-1;k>A.k;k--)out.push(e.P[k])}}
+  out.push([A.x,A.z]);out.reverse();const C=[out[0]];for(const p of out)if(Math.hypot(p[0]-C[C.length-1][0],p[1]-C[C.length-1][1])>.05)C.push(p);return C}
+function navPlan(me,D){const A=navSnap(me.x,me.z);let B=null;{const s=navSnap(D.x,D.z);B=s}if(!A||!B)return null;const P=navRoute(A,B);if(!P)return null;
+  if(A.d>.8)P.unshift([me.x,me.z]);const C=[0];for(let i=1;i<P.length;i++)C.push(C[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return{P,C,i:0,end:[B.x,B.z]}}
+/* where I am along the route (searching a little ahead of the last spot), and how far off it */
+function navProg(R,me){let best=R.i,bd=1e9,bs=0;for(let i=Math.max(0,R.i-2);i<Math.min(R.P.length-1,R.i+40);i++){const p=R.P[i],q=R.P[i+1],dx=q[0]-p[0],dz=q[1]-p[1],L=dx*dx+dz*dz||1e-9;let t=((me.x-p[0])*dx+(me.z-p[1])*dz)/L;t=t<0?0:t>1?1:t;const d=Math.hypot(me.x-p[0]-dx*t,me.z-p[1]-dz*t);if(d<bd-1e-6){bd=d;best=i;bs=R.C[i]+Math.sqrt(L)*t}}R.i=best;R.s=bs;return bd}
+function navAt(R,s){s=Math.min(s,R.C[R.C.length-1]);let i=R.i;while(i<R.P.length-2&&R.C[i+1]<s)i++;const p=R.P[i],q=R.P[i+1],L=R.C[i+1]-R.C[i]||1,t=(s-R.C[i])/L;return[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t]}
+/* the next real turn ahead: direction change of 35+ degrees, measured over a few metres so street bends do not count */
+function navTurn(R){const tot=R.C[R.C.length-1];for(let s=R.s+3;s<tot-2;s+=1.5){const a=navAt(R,s-3),b=navAt(R,s),c=navAt(R,s+3),h1=Math.atan2(b[0]-a[0],b[1]-a[1]),h2=Math.atan2(c[0]-b[0],c[1]-b[1]);let d=h2-h1;d=Math.atan2(Math.sin(d),Math.cos(d));
+    if(Math.abs(d)>.6)return{s:s-R.s,left:d>0}}return null}
 function navTick(dt){if(!TOWN.real||!TOWN.me)return;navUI();
-  if(!NAV.dst){const s=localStorage.getItem('pfNav');if(s&&!NAV.tried){NAV.tried=1;try{const d=JSON.parse(s);if(d&&Number.isFinite(d.x)){NAV.dst=d;show('#navBar',1)}}catch(e){}}if(!NAV.dst)return}
-  navMeshes();const D=NAV.dst,me=TOWN.me.position,now=performance.now();
+  if(!NAV.dst){const s=localStorage.getItem('pfNav');if(s&&!NAV.tried){NAV.tried=1;try{const d=JSON.parse(s);if(d&&Number.isFinite(d.x)){NAV.dst=d;show('#navBar',1);navNetLoad()}}catch(e){}}if(!NAV.dst)return}
+  navMeshes();const D=NAV.dst,me=TOWN.me.position,now=performance.now(),bar=$('#navBar');
   const dc=Math.hypot(D.x-me.x,D.z-me.z);
-  NAV.t-=dt;if(NAV.t<=0){NAV.t=1;if(dc<140){NAV.goal=navGoal(D,me);const P=followPath(me.x,me.z,NAV.goal.x,NAV.goal.z);NAV.path=P;
-      const pos=[],idx=[];let k=0;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/L*.22,nz=(b[0]-a[0])/L*.22;pos.push(a[0]+nx,.08,a[1]+nz,a[0]-nx,.08,a[1]-nz,b[0]-nx,.08,b[1]-nz,b[0]+nx,.08,b[1]+nz);idx.push(k,k+2,k+1,k,k+3,k+2);k+=4}
-      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);
-      if(NAV.route){NAV.route.geometry.dispose();NAV.route.geometry=g}else{NAV.route=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:'#36c3ff',transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide}));NAV.route.renderOrder=3;tScene.add(NAV.route)}}
-    else{NAV.path=null;NAV.goal=null}}
-  const G2=NAV.goal||D,dg=Math.hypot(G2.x-me.x,G2.z-me.z);
-  if(dg<2.5||dc<D.r*.6+2.5){if(!NAV.done){NAV.done=now;townSay('Arrived at '+D.n,1)}}
+  if(NAV.net&&!NAV.rt&&!NAV.noRt){NAV.rt=navPlan(me,D);if(!NAV.rt)NAV.noRt=now}
+  if(NAV.noRt&&now-NAV.noRt>3000)NAV.noRt=0;
+  let R=NAV.rt,left=dc,tx=D.x,tz=D.z,turn=null;
+  if(R){const off=navProg(R,me);if(off>7){NAV.rt=navPlan(me,D);R=NAV.rt}   // walked off the route: plan again from here
+    if(R){left=R.C[R.C.length-1]-R.s;const a=navAt(R,R.s+3.5);tx=a[0];tz=a[1];turn=navTurn(R);
+      if(left<2.5){if(!NAV.done){NAV.done=now;townSay('Arrived at '+D.n,1)}}}}
+  if(dc<D.r*.6+2.5&&!NAV.done){NAV.done=now;townSay('Arrived at '+D.n,1)}
   if(NAV.done&&now-NAV.done>2500){navStop();return}
-  // where to point: the next corner of the route when there is one, else straight at the place
-  let tx=D.x,tz=D.z;if(NAV.path&&NAV.path.length>1){const P=NAV.path;let j=1;while(j<P.length-1&&Math.hypot(P[j][0]-me.x,P[j][1]-me.z)<1.6)j++;tx=P[j][0];tz=P[j][1]}
+  // the arrow by my feet points along the route: down the street, round the corner
   const dx=tx-me.x,dz=tz-me.z,L=Math.hypot(dx,dz)||1,ux=dx/L,uz=dz/L,A=NAV.arrow,pulse=(now/700)%1;
-  A.visible=!NAV.done;A.position.set(me.x+ux*(2+pulse*.8),.14,me.z+uz*(2+pulse*.8));A.rotation.y=Math.atan2(ux,uz);A.children[0].material.opacity=.95-.35*pulse;
+  A.visible=!NAV.done;A.position.set(me.x+ux*(2.6+pulse*.8),.14,me.z+uz*(2.6+pulse*.8));A.rotation.y=Math.atan2(ux,uz);A.children[0].material.opacity=.95-.35*pulse;
   const B=NAV.beacon;B.visible=true;B.position.set(D.x,0,D.z);B.userData.pin.position.y=Math.max(5,(D.r>8?D.r*.6:0)+5)+.4*Math.sin(now/300);B.userData.pin.scale.setScalar(Math.max(1,Math.min(4,dc/40)));B.userData.ring.scale.setScalar(Math.max(1,D.r*.5));
-  if(NAV.route)NAV.route.visible=!!NAV.path&&!NAV.done;
-  // the banner: name, distance, and an arrow turned the way to go on screen
-  const fx=TOWN.fx==null?0:TOWN.fx,fz=TOWN.fz==null?-1:TOWN.fz,sx=dx*-fz+dz*fx,sf=dx*fx+dz*fz,bar=$('#navBar');
-  bar.querySelector('.ar').style.transform='rotate('+Math.atan2(sx,sf)+'rad)';const m=dc*4;
-  bar.querySelector('.t span').textContent=D.n;bar.querySelector('.t small').textContent=NAV.done?'Arrived':(m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km');}
+  if(NAV.route)NAV.route.visible=false;
+  // the banner: the way to go on screen, the next turn, how far is left along the route
+  const fx=TOWN.fx==null?0:TOWN.fx,fz=TOWN.fz==null?-1:TOWN.fz,sx=dx*-fz+dz*fx,sf=dx*fx+dz*fz;
+  bar.querySelector('.ar').style.transform='rotate('+Math.atan2(sx,sf)+'rad)';const fm=m=>m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km';
+  bar.querySelector('.t span').textContent=D.n;
+  bar.querySelector('.t small').textContent=NAV.done?'Arrived':(!NAV.net?'Loading streets… ':'')+(turn&&turn.s*4<400?(turn.left?'↰ Turn left':'↱ Turn right')+' in '+fm(turn.s*4)+' · ':'')+fm(left*4)+' to go';}
+
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -3225,7 +3262,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209123049';
+const BUILD='20261209123459';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
