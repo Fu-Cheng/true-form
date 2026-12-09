@@ -2772,7 +2772,15 @@ function cutDepth(){const U=TOWN.occ||(TOWN.occ={uP:{value:new THREE.Vector3()},
 // heights are not to scale: a toy town where every building, even 101, fits in the view
 const hMap=h=>Math.max(1,Math.min(7,1.2+h*.2));
 /* one piece of the map (the whole map, or one tile): ground, roads, buildings, trees, names; returns what it added so a tile can be dropped again */
-function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group(),C={key,G,polys:[],labs:[],mods:[],f0:TOWN.fadeL.length};tScene.add(G);
+/* street-name signs at crossings (map tiles S: {x,z,r:[[name,english,angle],..]}): a pole with one green Taipei-style board per road, each board along its road */
+const signPoleG=new THREE.CylinderGeometry(.06,.075,3.5,6);signPoleG.translate(0,1.75,0);
+function signTex(n,en){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='#0b6b3a';x.fillRect(0,0,512,128);x.strokeStyle='#fff';x.lineWidth=6;x.strokeRect(7,7,498,114);x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';
+  let f=62;do{x.font='900 '+f+'px "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';f-=3}while(x.measureText(n).width>470&&f>22);x.fillText(n,256,en?52:66);
+  if(en){let g=24;do{x.font='700 '+g+'px system-ui,sans-serif';g-=1}while(x.measureText(en).width>470&&g>12);x.fillText(en,256,100)}const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function streetSign(s){const g=new THREE.Group();g.position.set(s.x,0,s.z);const pole=new THREE.Mesh(signPoleG.clone(),new THREE.MeshLambertMaterial({color:'#6b7178'}));pole.castShadow=true;g.add(pole);
+  s.r.forEach((r,i)=>{const m=new THREE.MeshBasicMaterial({map:signTex(r[0],r[1]),side:THREE.DoubleSide});const b=new THREE.Mesh(new THREE.PlaneGeometry(3,.75),m);b.position.y=3.2-i*.85;b.rotation.y=-r[2];
+    const off=1.55;b.position.x=Math.cos(r[2])*off;b.position.z=Math.sin(r[2])*off;g.add(b)});return g}
+function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group(),C={key,G,polys:[],labs:[],mods:[],f0:TOWN.fadeL.length};tScene.add(G);if(D.S)for(const sg of D.S)G.add(streetSign(sg));
   const vm=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:twGrad});
   // ground layers: lots, green, water, footpaths, roads
   const flat=[];for(const P of D.P)flat.push(flatShape(P,.01,'#cfc9b8'));
@@ -2867,7 +2875,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209023433';
+const BUILD='20261209024712';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
