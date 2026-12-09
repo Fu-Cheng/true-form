@@ -289,8 +289,20 @@ body.intown #fsBtn{display:none!important}body.intown #touch .sup{display:none}b
 #twAsk button:first-child{background:var(--gold);color:#140f12;border-color:transparent}#twAsk kbd{font-size:11px;opacity:.7;margin-left:4px}
 @media (pointer:coarse){#townUI .tw-hint{top:max(12px,env(safe-area-inset-top));bottom:auto;left:12px;right:auto;margin:0;max-width:52%}html.rot #townUI .tw-hint{top:12px}}
 </style>
+<style>
+#splash{position:fixed;inset:0;z-index:200;background:#141016;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#fff;transition:opacity .35s}
+#splash.off{opacity:0;pointer-events:none}
+#splash .sT{font:400 clamp(38px,9vw,72px)/1 Bungee,Impact,sans-serif;letter-spacing:.02em;text-shadow:0 4px 0 #000}
+#splash .sB{width:min(72vw,420px);height:12px;border-radius:8px;background:#2c2530;overflow:hidden;box-shadow:inset 0 0 0 1px #4a3f50}
+#splash .sB i{display:block;height:100%;width:3%;background:linear-gradient(90deg,#ff5a36,#ffd23f);border-radius:8px;transition:width .25s}
+#splash .sX{font:600 15px system-ui,sans-serif;opacity:.85;min-height:1.2em}
+</style>
+<script>function splashSet(f,t){var b=document.getElementById('splashBar'),x=document.getElementById('splashTx'),s=document.getElementById('splash');if(!s)return;s.classList.remove('off');if(f!=null)b.style.width=Math.max(3,Math.min(100,f*100))+'%';if(t!=null)x.textContent=t}
+function splashOff(){var s=document.getElementById('splash');if(s)s.classList.add('off')}</script>
 </head>
 <body>
+<div id="splash"><div class="sT">TRUE FORM</div><div class="sB"><i id="splashBar"></i></div><div class="sX" id="splashTx">Loading…</div></div>
+<script>splashSet(.05,'Loading 3D engine…')</script>
 <div id="app">
 <canvas id="gl"></canvas>
 
@@ -361,10 +373,10 @@ body.intown #fsBtn{display:none!important}body.intown #touch .sup{display:none}b
 </div>
 
 </div>
-<script src="three.min.js"></script>
-<script src="vendor/GLTFLoader.js"></script>
-<script src="vendor/peerjs.min.js"></script>
-<script src="vendor/mqtt.min.js"></script>
+<script src="three.min.js"></script><script>splashSet(0.55)</script>
+<script src="vendor/GLTFLoader.js"></script><script>splashSet(0.62)</script>
+<script src="vendor/peerjs.min.js"></script><script>splashSet(0.7)</script>
+<script src="vendor/mqtt.min.js"></script><script>splashSet(0.85)</script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -2455,12 +2467,13 @@ $('#twOut').addEventListener('click',()=>{show('#touch',0);townAsk(false);if(TOW
 /* log in: any user name, the password is 123 */
 async function pwOk(t){if(GATE)return gateOk(t);return t.trim()==='123'}
 function loginUpright(on){if(!matchMedia('(pointer:coarse)').matches)return;ROT.noRot=on;resize()}   // phones: the log-in stands upright so the keyboard matches the screen
-function showLogin(){loginUpright(true);show('#login',1);show('#select',0);const u=$('#loginU');u.value=localStorage.getItem('pfUser')||'';$('#loginP').value='';$('#loginM').textContent='';setTimeout(()=>(u.value?$('#loginP'):u).focus(),50)}
+function showLogin(){splashSet(1,'');setTimeout(splashOff,150);loginUpright(true);show('#login',1);show('#select',0);const u=$('#loginU');u.value=localStorage.getItem('pfUser')||'';$('#loginP').value='';$('#loginM').textContent='';setTimeout(()=>(u.value?$('#loginP'):u).focus(),50)}
 let STARTED=null;
 $('#loginF').addEventListener('submit',async e=>{e.preventDefault();const n=$('#loginU').value.trim().replace(/\s+/g,' ').slice(0,12);
   if(!n){$('#loginM').textContent='Type a user name.';$('#loginU').focus();return}
   if(!await pwOk($('#loginP').value)){$('#loginM').textContent='Wrong password. Try again.';$('#loginP').select();return}
-  localStorage.setItem('pfUser',n);TOWN.name=n;show('#login',0);loginUpright(false);await ldTask(Promise.all([STARTED,TOWN.mapP]),'Loading town');enterTown();if(TOWN.modRest){const r=TOWN.modRest;TOWN.modRest=null;setTimeout(r,300)}else preFighters()});
+  localStorage.setItem('pfUser',n);TOWN.name=n;show('#login',0);loginUpright(false);splashSet(.05,'Loading town…');const spI=setInterval(()=>{const I=TOWN.map;let f=.05;if(I&&I.tiles){const g=I.special&&I.special.B.find(b=>!b.tp)||{p:[[0,0]]};const gx=g.p.reduce((a,q)=>a+q[0],0)/g.p.length,gz=g.p.reduce((a,q)=>a+q[1],0)/g.p.length,K=tilesNear(gx,gz,2),d=K.filter(k=>{const v=TOWN.tileData.get(k);return v&&!(v instanceof Promise)}).length;f=.1+.6*d/Math.max(1,K.length)+(TOWN.mods.some(m=>/^taipei101/.test(m.id))?.25:0)}splashSet(f,'Loading town… '+Math.round(f*100)+'%')},120);
+  await ldTask(Promise.all([STARTED,TOWN.mapP]),'Loading town');clearInterval(spI);splashSet(1,'');enterTown();setTimeout(splashOff,250);if(TOWN.modRest){const r=TOWN.modRest;TOWN.modRest=null;setTimeout(r,300)}else preFighters()});
 
 /* ---------- meeting people in town: press P next to someone for Talk / Fight; K closes ---------- */
 TOWN.uid=Math.random().toString(36).slice(2,10);TOWN.ex={};TOWN.seq=0;
@@ -2589,7 +2602,9 @@ $('#twShoutX').addEventListener('click',townClose);$('#twShoutI').addEventListen
 /* ---------- the real town: streets and buildings around Taipei 101 from OpenStreetMap (map/xinyi.json, built by tools/osm2town.py; 1 unit = 4 m) ---------- */
 /* the map: map/tiles/index.json (tiles load as you walk) or, failing that, one map/xinyi.json */
 TOWN.tileData=new Map();
-function tileFetch(k){if(!TOWN.tileData.has(k))TOWN.tileData.set(k,fetch('map/tiles/'+k+'.json').then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{TOWN.tileData.set(k,d||{B:[],R:[],G:[],W:[],T:[],P:[],L:[]});return d}));return TOWN.tileData.get(k)}
+/* a tile that fails to download (weak phone signal) is tried again, up to 6 times, a little later each time; it is never stored as empty */
+function tileFetch(k){if(TOWN.tileData.has(k))return TOWN.tileData.get(k);const go=n=>fetch('map/tiles/'+k+'.json').then(r=>{if(r.status===404)return null;if(!r.ok)throw new Error(r.status);return r.json()}).catch(e=>n<6?new Promise(ok=>setTimeout(ok,800*(n+1))).then(()=>go(n+1)):(TOWN.tileData.delete(k),undefined));
+  const P=go(0).then(d=>{if(d===undefined)return null;TOWN.tileData.set(k,d||{B:[],R:[],G:[],W:[],T:[],P:[],L:[]});return d});TOWN.tileData.set(k,P);return P}
 function tilesNear(x,z,R){const I=TOWN.map,S=I.tile,tx=Math.floor(x/S),tz=Math.floor(z/S),have=I.set||(I.set=new Set(I.tiles)),o=[];for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const k=(tx+dx)+'_'+(tz+dz);if(have.has(k))o.push(k)}return o}
 TOWN.mapP=fetch('map/tiles/index.json').then(r=>r.ok?r.json():null).catch(()=>null).then(async d=>{
   if(d&&d.tiles){TOWN.map=d;const g=d.special&&d.special.B.find(b=>!b.tp)||{p:[[0,0]]};let x=0,z=0;for(const q of g.p){x+=q[0];z+=q[1]}x/=g.p.length;z/=g.p.length;await Promise.all(tilesNear(x,z,2).map(tileFetch));return}
@@ -2848,9 +2863,9 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209012711';
+const BUILD='20261209013317';
 if(BUILD!=='dev'&&!ART){
-  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v='+BUILD).catch(()=>{});
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js?v=2').catch(()=>{});
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
     if(v&&v.build&&v.build!==BUILD&&sessionStorage.getItem('pfReload')!==v.build&&(G.mode==='select'||G.mode==='town')){sessionStorage.setItem('pfReload',v.build);location.reload()}}).catch(()=>{});
   check();document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
