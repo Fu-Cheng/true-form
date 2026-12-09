@@ -2927,21 +2927,21 @@ function mtFree(par,x,z){const r=.3;
   if(Math.abs(x)>1.19-r)return false;let inCar=false;for(let i=0;i<MT.box.length;i++){const b=MT.box[i];if(z>=b[0]+r&&z<=b[1]-r){inCar=true;break}if(i&&z>MT.box[i-1][1]-r&&z<b[0]+r&&Math.abs(x)<.6-r+.1)return true}
   if(!inCar)return false;for(const q of MT.bench)if(x>q[0]-r&&x<q[2]+r&&z>q[1]-r+.1&&z<q[3]+r-.1)return false;return true}
 function mtUI(){if(MT.ui)return;MT.ui=1;const st=document.createElement('style');st.textContent=`
-#mtUI{position:absolute;inset:0;pointer-events:none;z-index:6;font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff}#mtUI.hide{display:none}
+#mtUI{position:absolute;inset:0;pointer-events:none;z-index:9;font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff}#mtUI.hide{display:none}
 #mtBar{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(16,18,26,.86);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 14px 8px 12px;display:flex;gap:10px;align-items:center;max-width:min(92vw,720px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #mtBar i{width:12px;height:12px;border-radius:50%;flex:none;background:#e3002c;box-shadow:0 0 0 3px rgba(255,255,255,.2)}#mtBar b{font:900 16px/1.25 "Noto Sans TC",sans-serif}#mtBar small{display:block;font:600 12px/1.3 system-ui,sans-serif;opacity:.75}
 #mtMap{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:min(94vw,760px);background:rgba(250,250,247,.96);border-radius:14px;padding:6px 8px 4px;pointer-events:auto;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#1d2230}
 #mtMap.hide{display:none}#mtMap svg{display:block;width:100%;height:auto}#mtMap .h{display:flex;justify-content:space-between;align-items:center;font:800 13px system-ui,sans-serif;padding:2px 4px 0}#mtMap .h button{border:0;background:#1d2230;color:#fff;border-radius:8px;font:800 12px system-ui;padding:5px 10px;cursor:pointer}
-.mts{cursor:pointer}.mts circle{fill:#fff;stroke-width:4}.mts text{font:700 14px "Noto Sans TC",sans-serif;fill:#1d2230}.mts:hover text,.mts.dst text{fill:#c0392b}.mts.dst circle{fill:#ffd23f}.mts.cur circle{fill:#1d2230}.mts.cur text{font-weight:900}
+.mts{cursor:pointer}.mts circle{fill:#fff;stroke-width:4}.mts text{font:700 14px "Noto Sans TC",sans-serif;fill:#1d2230}.mts:hover text,.mts.dst text{fill:#c0392b}.mts.dst circle{fill:#ffd23f}.mts.cur circle{fill:#1d2230}.mts.sel circle{stroke:#1d2230!important;stroke-width:6;r:12}.mts.sel text{fill:#c0392b;font-weight:900}.mts.cur text{font-weight:900}
 #mtTrain{fill:#ffd23f;stroke:#1d2230;stroke-width:3}
 #mtBtns{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(10px,env(safe-area-inset-top)) + 150px);display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #mtBtns button{min-width:58px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(18,16,24,.7);color:#fff;font:800 13px "Noto Sans TC",system-ui;cursor:pointer;padding:0 10px}#mtBtns button.on{background:#ffd23f;color:#141018;border-color:#fff}#mtBtns button.hide{display:none}
 #mtFade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}
-#mtHint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26%);transform:translateX(-50%);background:rgba(16,18,26,.85);border-left:6px solid #e3002c;border-radius:10px;padding:8px 14px;font:800 15px "Noto Sans TC",sans-serif;color:#fff;pointer-events:auto;cursor:pointer;white-space:nowrap}#mtHint.hide{display:none}#mtHint kbd{background:#ffd23f;color:#141018;border-radius:5px;padding:1px 7px;margin-right:6px;font:900 13px system-ui}
+#mtHint{position:absolute;z-index:9;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26%);transform:translateX(-50%);background:rgba(16,18,26,.85);border-left:6px solid #e3002c;border-radius:10px;padding:8px 14px;font:800 15px "Noto Sans TC",sans-serif;color:#fff;pointer-events:auto;cursor:pointer;white-space:nowrap}#mtHint.hide{display:none}#mtHint kbd{background:#ffd23f;color:#141018;border-radius:5px;padding:1px 7px;margin-right:6px;font:900 13px system-ui}
 body.metro #twBike,body.metro #twCompass,body.metro #twTime,body.metro #twWx,body.metro #twCredit,body.metro #twFollow,body.metro #mtHint,body.metro #twLog{display:none!important}`;document.head.appendChild(st);
-  const u=document.createElement('div');u.id='mtUI';u.className='hide';u.innerHTML='<div id="mtBar"><i></i><div><b></b><small></small></div></div><div id="mtMap" class="hide"><div class="h"><span>Taipei Metro · tap a station</span><button type="button" data-x>✕</button></div><div class="m"></div></div><div id="mtBtns"><button type="button" id="mtMapB">🗺 Map</button><button type="button" id="mtFF" class="hide">⏩ Fast</button><button type="button" id="mtOut">⬆ Exit</button></div>';
-  document.body.appendChild(u);const f=document.createElement('div');f.id='mtFade';document.body.appendChild(f);
-  const h=document.createElement('div');h.id='mtHint';h.className='hide';document.body.appendChild(h);
+  const u=document.createElement('div');u.id='mtUI';u.className='hide';u.innerHTML='<div id="mtBar"><i></i><div><b></b><small></small></div></div><div id="mtMap" class="hide"><div class="h"><span>Tap a station, or move the stick and press P</span><button type="button" data-x>✕</button></div><div class="m"></div></div><div id="mtBtns"><button type="button" id="mtMapB">🗺 Map</button><button type="button" id="mtFF" class="hide">⏩ Fast</button><button type="button" id="mtOut">⬆ Exit</button></div>';
+  const AP=$('#app')||document.body;AP.appendChild(u);const f=document.createElement('div');f.id='mtFade';document.body.appendChild(f);
+  const h=document.createElement('div');h.id='mtHint';h.className='hide';AP.appendChild(h);
   const tap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn(e)});
   tap(h,()=>{if(MT.near)enterMetro(MT.near)});tap($('#mtMapB'),()=>mtMapShow(!MT.mapOn));tap($('#mtFF'),()=>{MT.ff=!MT.ff;$('#mtFF').classList.toggle('on',MT.ff)});tap($('#mtOut'),()=>exitMetro());
   tap($('#mtMap [data-x]'),()=>mtMapShow(false));$('#mtMap').addEventListener('pointerdown',e=>e.stopPropagation());mtMapDraw()}
@@ -2956,8 +2956,13 @@ function mtMapDraw(){const p=mtMapPos(),L=MT.lines;let s='<svg viewBox="0 0 800 
     s+=`<g class="mts" data-n="${n}"><circle cx="${x}" cy="${y}" r="${n==='台北車站'?11:8}" style="stroke:${col}"/>${t}</g>`}
   s+='<circle id="mtTrain" r="7" cx="-20" cy="-20"/></svg>';const m=$('#mtMap .m');m.innerHTML=s;
   m.querySelectorAll('.mts').forEach(g=>g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();mtPick(g.dataset.n)}))}
-function mtMapMark(){document.querySelectorAll('#mtMap .mts').forEach(g=>{g.classList.toggle('cur',g.dataset.n===MT.st);g.classList.toggle('dst',!!MT.dst&&g.dataset.n===MT.dst)})}
-function mtMapShow(on){MT.mapOn=!!on;show('#mtMap',MT.mapOn);$('#mtMapB').classList.toggle('on',MT.mapOn);mtMapMark()}
+function mtMapMark(){document.querySelectorAll('#mtMap .mts').forEach(g=>{g.classList.toggle('cur',g.dataset.n===MT.st);g.classList.toggle('dst',!!MT.dst&&g.dataset.n===MT.dst);g.classList.toggle('sel',MT.mapOn&&g.dataset.n===MT.sel)})}
+function mtMapNav(dx,dz,yesP,dt){const p=mtMapPos();if(!MT.sel||!p[MT.sel])MT.sel=MT.st;
+  if(yesP&&MT.sel!==MT.st){mtPick(MT.sel);return}
+  const dir=dx||dz?(dx+','+dz):'';MT.navT=(MT.navT||0)-dt;if(!dir){MT.navD='';return}if(dir===MT.navD&&MT.navT>0)return;MT.navD=dir;MT.navT=MT.navT>-1&&dir===MT.navD?.28:.4;
+  const [x0,y0]=p[MT.sel];let best=null,bs=1e9;for(const n in p){if(n===MT.sel)continue;const ex=p[n][0]-x0,ey=p[n][1]-y0,d=Math.hypot(ex,ey),along=(ex*dx+ey*dz)/Math.hypot(dx,dz);if(along<d*.5)continue;const sc=d+(d-along)*3;if(sc<bs){bs=sc;best=n}}
+  if(best){MT.sel=best;mtMapMark()}}
+function mtMapShow(on){if(on)MT.sel=MT.dst&&MT.dst!==MT.st?MT.dst:MT.st;MT.mapOn=!!on;show('#mtMap',MT.mapOn);$('#mtMapB').classList.toggle('on',MT.mapOn);mtMapMark()}
 function mtBar(t,sub,col){const b=$('#mtBar');if(!b)return;const k=t+'|'+sub+'|'+col;if(MT.barK===k)return;MT.barK=k;b.querySelector('b').textContent=t;b.querySelector('small').textContent=sub||'';b.querySelector('i').style.background=col||'#888'}
 function mtFade(fn){const f=$('#mtFade');f.style.opacity=1;setTimeout(()=>{fn();setTimeout(()=>f.style.opacity=0,60)},380)}
 function mtSetStation(n){MT.st=n;const k=MT.k||(MT.lines.R.st.some(s=>s[1]===n)?'R':'BL'),col=MT.lines[k].col;mtSignTex(n,col);for(const m of MT.acc)m.color.set(col);mtMapMark()}
@@ -3006,6 +3011,7 @@ function mtFrame(dt){if(!MT.ready||!MT.scene||!MT.me||!MT.me.parent){R.render(tS
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
   const yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;
   {const m=K('KeyM');if(m&&!MT.pM&&!MT.inT)mtMapShow(!MT.mapOn);MT.pM=m}if(noP&&MT.mapOn)mtMapShow(false);
+  if(MT.mapOn&&!MT.inT){mtMapNav(dx,dz,yesP,dt);dx=dz=0}
   mtTick(dt);
   // walking (the stick is read relative to the camera, which looks across the tracks)
   const ca=MT.ca,fx=Math.cos(ca),fz=Math.sin(ca);const wx0=-fz*dx-fx*dz,wz0=fx*dx-fz*dz;let wx=wx0,wz=wz0;
@@ -3051,7 +3057,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209074003';
+const BUILD='20261209080014';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
