@@ -2942,9 +2942,9 @@ function mtFree(par,x,z){const r=.3;
   if(!inCar)return false;for(const q of MT.bench)if(x>q[0]-r&&x<q[2]+r&&z>q[1]-r+.1&&z<q[3]+r-.1)return false;return true}
 function mtUI(){if(MT.ui)return;MT.ui=1;const st=document.createElement('style');st.textContent=`
 #mtUI{position:absolute;inset:0;pointer-events:none;z-index:9;font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff}#mtUI.hide{display:none}
-#mtBar{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(16,18,26,.86);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 14px 8px 12px;display:flex;gap:10px;align-items:center;max-width:min(92vw,720px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#mtBar{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(16,18,26,.86);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:8px 14px 8px 12px;display:flex;gap:10px;align-items:center;max-width:min(54vw,620px);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 #mtBar i{width:12px;height:12px;border-radius:50%;flex:none;background:#e3002c;box-shadow:0 0 0 3px rgba(255,255,255,.2)}#mtBar b{font:900 16px/1.25 "Noto Sans TC",sans-serif}#mtBar small{display:block;font:600 12px/1.3 system-ui,sans-serif;opacity:.75}
-#mtMap{position:absolute;left:50%;top:calc(max(10px,env(safe-area-inset-top)) + 64px);transform:translateX(-50%);width:min(94vw,760px);background:rgba(250,250,247,.93);border-radius:14px;padding:6px 8px 4px;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#1d2230}
+#mtMap{position:absolute;left:calc(50% - 36px);top:calc(max(10px,env(safe-area-inset-top)) + 70px);transform:translateX(-50%);width:min(94vw,760px);background:rgba(250,250,247,.93);border-radius:14px;padding:6px 8px 4px;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.45);color:#1d2230}
 #mtMap.hide{display:none}#mtMap svg{display:block;width:100%;height:auto}#mtMap .h{display:flex;justify-content:space-between;align-items:center;font:800 13px system-ui,sans-serif;padding:2px 4px 0}#mtMap .h button{border:0;background:#1d2230;color:#fff;border-radius:8px;font:800 12px system-ui;padding:5px 10px;cursor:pointer}
 .mts{cursor:pointer;pointer-events:auto}#mtMap .h button{pointer-events:auto}.mts circle{fill:#fff;stroke-width:4}.mts text{font:700 14px "Noto Sans TC",sans-serif;fill:#1d2230}.mts:hover text,.mts.dst text{fill:#c0392b}.mts.dst circle{fill:#ffd23f}.mts.cur circle{fill:#1d2230}.mts.sel circle{stroke:#1d2230!important;stroke-width:6;r:12}.mts.sel text{fill:#c0392b;font-weight:900}.mts.cur text{font-weight:900}
 #mtTrain{fill:#ffd23f;stroke:#1d2230;stroke-width:3}
@@ -2952,8 +2952,8 @@ function mtUI(){if(MT.ui)return;MT.ui=1;const st=document.createElement('style')
 #mtBtns button{min-width:58px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(18,16,24,.7);color:#fff;font:800 13px "Noto Sans TC",system-ui;cursor:pointer;padding:0 10px}#mtBtns button.on{background:#ffd23f;color:#141018;border-color:#fff}#mtBtns button.hide{display:none}
 #mtFade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .35s;z-index:40}
 #mtHint{position:absolute;z-index:9;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26%);transform:translateX(-50%);background:rgba(16,18,26,.85);border-left:6px solid #e3002c;border-radius:10px;padding:8px 14px;font:800 15px "Noto Sans TC",sans-serif;color:#fff;pointer-events:auto;cursor:pointer;white-space:nowrap}#mtHint.hide{display:none}#mtHint kbd{background:#ffd23f;color:#141018;border-radius:5px;padding:1px 7px;margin-right:6px;font:900 13px system-ui}
-body.metro #twBike,body.metro #twCompass,body.metro #twTime,body.metro #twWx,body.metro #twCredit,body.metro #twFollow,body.metro #mtHint,body.metro #twLog{display:none!important}`;document.head.appendChild(st);
-  const u=document.createElement('div');u.id='mtUI';u.className='hide';u.innerHTML='<div id="mtBar"><i></i><div><b></b><small></small></div></div><div id="mtMap" class="hide"><div class="h"><span>Tap a station, or move the stick and press P</span><button type="button" data-x>✕</button></div><div class="m"></div></div><div id="mtBtns"><button type="button" id="mtMapB">🗺 Map</button><button type="button" id="mtFF" class="hide">⏩ Fast</button><button type="button" id="mtOut">⬆ Exit</button></div>';
+body.mtmap .tw-on{display:none!important}body.metro #twBike,body.metro #twCompass,body.metro #twTime,body.metro #twWx,body.metro #twCredit,body.metro #twFollow,body.metro #mtHint,body.metro #twLog{display:none!important}`;document.head.appendChild(st);
+  const u=document.createElement('div');u.id='mtUI';u.className='hide';u.innerHTML='<div id="mtBar"><i></i><div><b></b><small></small></div></div><div id="mtMap" class="hide"><div class="h"><span>Choose where to go</span><button type="button" data-x>✕</button></div><div class="m"></div></div><div id="mtBtns"><button type="button" id="mtMapB">🗺 Map</button><button type="button" id="mtFF" class="hide">⏩ Fast</button><button type="button" id="mtOut">⬆ Exit</button></div>';
   const AP=$('#app')||document.body;AP.appendChild(u);const f=document.createElement('div');f.id='mtFade';document.body.appendChild(f);
   const h=document.createElement('div');h.id='mtHint';h.className='hide';AP.appendChild(h);
   const tap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn(e)});
@@ -2962,7 +2962,7 @@ body.metro #twBike,body.metro #twCompass,body.metro #twTime,body.metro #twWx,bod
 /* the line map: blue line across the top, red line down from Taipei Main and across to 101 */
 function mtMapPos(){if(MT.mp)return MT.mp;const p={};const B=MT.lines.BL.st,R=MT.lines.R.st;B.forEach((s,i)=>p[s[1]]=[70+i*60,62]);
   const ry=[[70,122],[70,182]];[['R09',0],['R08',1]].forEach(([c,i])=>p[R.find(s=>s[0]===c)[1]]=ry[i]);R.slice(0,5).forEach((s,i)=>p[s[1]]=[510-i*90,236]);return MT.mp=p}
-function mtMapDraw(){const p=mtMapPos(),L=MT.lines;let s='<svg viewBox="0 0 800 300" xmlns="http://www.w3.org/2000/svg">';
+function mtMapDraw(){const p=mtMapPos(),L=MT.lines;let s='<svg viewBox="0 0 800 318" xmlns="http://www.w3.org/2000/svg">';
   s+=`<path d="M70 62H730" stroke="${L.BL.col}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M70 62V206Q70 236 100 236H510" stroke="${L.R.col}" stroke-width="9" fill="none" stroke-linecap="round"/>`;
   s+=`<text x="738" y="92" text-anchor="end" style="font:800 13px system-ui;fill:${L.BL.col}">板南線 Blue line</text><text x="14" y="294" text-anchor="start" style="font:800 13px system-ui;fill:${L.R.col}">淡水信義線 Red line</text>`;
   for(const n of MT.names){const [x,y]=p[n],col=n==='台北車站'?'#1d2230':(L.BL.st.some(q=>q[1]===n)?L.BL.col:L.R.col);let t;
@@ -2976,7 +2976,7 @@ function mtMapNav(dx,dz,yesP,dt){const p=mtMapPos();if(!MT.sel||!p[MT.sel])MT.se
   const dir=dx||dz?(dx+','+dz):'';MT.navT=(MT.navT||0)-dt;if(!dir){MT.navD='';return}if(dir===MT.navD&&MT.navT>0)return;MT.navD=dir;MT.navT=MT.navT>-1&&dir===MT.navD?.28:.4;
   const [x0,y0]=p[MT.sel];let best=null,bs=1e9;for(const n in p){if(n===MT.sel)continue;const ex=p[n][0]-x0,ey=p[n][1]-y0,d=Math.hypot(ex,ey),along=(ex*dx+ey*dz)/Math.hypot(dx,dz);if(along<d*.5)continue;const sc=d+(d-along)*3;if(sc<bs){bs=sc;best=n}}
   if(best){MT.sel=best;mtMapMark()}}
-function mtMapShow(on){if(on)MT.sel=MT.dst&&MT.dst!==MT.st?MT.dst:MT.st;MT.mapOn=!!on;show('#mtMap',MT.mapOn);$('#mtMapB').classList.toggle('on',MT.mapOn);mtMapMark()}
+function mtMapShow(on){if(on)MT.sel=MT.dst&&MT.dst!==MT.st?MT.dst:MT.st;MT.mapOn=!!on;document.body.classList.toggle('mtmap',MT.mapOn);if(on){const m=$('#mtMap');m.style.width=Math.round(Math.max(300,Math.min(VW()*.72,700,(VH()-120)*2.45)))+'px'}show('#mtMap',MT.mapOn);$('#mtMapB').classList.toggle('on',MT.mapOn);mtMapMark()}
 function mtBar(t,sub,col){const b=$('#mtBar');if(!b)return;const k=t+'|'+sub+'|'+col;if(MT.barK===k)return;MT.barK=k;b.querySelector('b').textContent=t;b.querySelector('small').textContent=sub||'';b.querySelector('i').style.background=col||'#888'}
 function mtFade(fn){const f=$('#mtFade');f.style.opacity=1;setTimeout(()=>{fn();setTimeout(()=>f.style.opacity=0,60)},380)}
 function mtSetStation(n){MT.st=n;const k=MT.k||(MT.lines.R.st.some(s=>s[1]===n)?'R':'BL'),col=MT.lines[k].col;mtSignTex(n,col);for(const m of MT.acc)m.color.set(col);mtDirB(k);mtMapMark()}
@@ -2989,13 +2989,13 @@ function enterMetro(e){if(TOWN.metro||G.mode!=='town')return;const me=TOWN.me;fo
   mtUI();MT.entry=e;TOWN.metro=1;TOWN.ex.mt=1;townSend(true);
   const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(!MT.me){MT.me=makeChibi(TOWN.name);MT.me.scale.setScalar(.55)}MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
     MT.route=null;MT.dst=null;MT.k=null;MT.ph='idle';MT.open=0;MT.s=1;MT.ca=0;MT.ff=0;$('#mtFF').classList.remove('on');for(const k in MT.TH)MT.TH[k].visible=false;MT.H=null;MT.inT=false;MT.camI=0;MT.hd0=TOWN.hd;
-    mtSetStation(e.station);mtMapShow(true);mtBar(e.station+' '+mtEn(e.station),'Tap a station on the map to ride there',MT.lines[MT.lines.R.st.some(s=>s[1]===e.station)?'R':'BL'].col)})};
+    mtSetStation(e.station);mtMapShow(false);mtBar(e.station+' '+mtEn(e.station),'Tap 🗺 Map to choose where to go',MT.lines[MT.lines.R.st.some(s=>s[1]===e.station)?'R':'BL'].col)})};
   if(MT.ready)go();else{ldTask(mtLoad(),'Loading MRT');mtLoad().then(go).catch(err=>{console.warn('mrt',err);TOWN.metro=0;delete TOWN.ex.mt})}}
 /* back up to the street at one of this station's exits */
 function exitMetro(){if(!TOWN.metro)return;mtFade(()=>{const n=MT.st,M=TOWN.mrt,me=TOWN.me;let ex=MT.entry&&MT.entry.station===n?MT.entry:null;
   if(!ex&&M){const L=M.exits.filter(e=>e.station===n);L.sort((a,b)=>(parseInt(a.exit)||99)-(parseInt(b.exit)||99));ex=L[0]}
   if(ex){const r=ex.rot||0;townSpawn(me,{x:ex.x+Math.sin(r)*3.1,z:ex.z+Math.cos(r)*3.1,r0:0,r1:1.4});me.rotation.y=r;TOWN.hd=r}else{const s=mtSt(n);if(s)townSpawn(me,{x:s[3],z:s[4],r0:0,r1:3})}
-  TOWN.metro=0;delete TOWN.ex.mt;MT.ph='off';MT.route=null;if(MT.me&&MT.me.parent)MT.me.parent.remove(MT.me);document.body.classList.remove('metro');show('#mtUI',0);TOWN.camInit=0;TOWN.tgt=null;keys.clear();townSend(true)})}
+  TOWN.metro=0;delete TOWN.ex.mt;MT.ph='off';MT.route=null;if(MT.me&&MT.me.parent)MT.me.parent.remove(MT.me);document.body.classList.remove('metro','mtmap');MT.mapOn=false;show('#mtUI',0);TOWN.camInit=0;TOWN.tgt=null;keys.clear();townSend(true)})}
 function mtPick(n){if(!MT.ready||MT.inT)return;if(n===MT.st){mtBar('You are at '+n,mtEn(n));return}const R=mtRoute(MT.st,n);if(!R)return;MT.route=R;MT.li=0;MT.dst=n;mtMapMark();mtMapShow(false);
   const leg=R[0],d=leg.j>leg.i?1:-1;if(MT.H&&MT.ph!=='idle'&&MT.k===leg.k&&MT.dir===d){MT.si=leg.i;return}   // the train that is already here goes the right way
   if(MT.H&&MT.ph!=='idle'){MT.ph='close';MT.after='leave'}else MT.wait=1.2}
@@ -3026,7 +3026,7 @@ function mtTick(dt){const f=MT.ff?6:1,dtt=dt*f,leg=mtLeg(),L=leg&&MT.lines[leg.k
   MT.r=MT.ph==='arr'?MT.x-MT.D:MT.ph==='run'?(MT.x<MT.D/2?MT.x:MT.x-MT.D):MT.ph==='leave'?MT.x:0;
   // messages
   const here=MT.st,col=L?L.col:(MT.lines[MT.k||'R']||MT.lines.R).col,to=L?L.to[MT.dir>0?1:0]:'';
-  if(MT.ph==='idle')leg?mtBar('Train coming soon · '+to,'To '+MT.dst+' '+mtEn(MT.dst),col):mtBar(here+' '+mtEn(here),'Tap a station on the map to ride there',col);
+  if(MT.ph==='idle')leg?mtBar('Train coming soon · '+to,'To '+MT.dst+' '+mtEn(MT.dst),col):mtBar(here+' '+mtEn(here),MT.mapOn?'Tap a station, or move the stick and press P':'Tap 🗺 Map to choose where to go',col);
   else if(MT.ph==='arr')mtBar('Train arriving · '+to,MT.dst?'To '+MT.dst+' '+mtEn(MT.dst):'',col);
   else if(MT.ph==='run'){const nx=MT.lines[MT.k].st[MT.x<MT.D/2?MT.si+MT.dir:MT.si];mtBar('Next stop '+nx[1]+' '+nx[2],MT.route&&MT.dst?'Going to '+MT.dst+' · '+to:to,col)}
   else if(MT.dock){const atEnd=leg&&MT.si===leg.j,last=atEnd&&(!MT.route||MT.li===MT.route.length-1);
@@ -3093,7 +3093,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209085442';
+const BUILD='20261209091522';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
