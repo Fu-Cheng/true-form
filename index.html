@@ -693,7 +693,8 @@ function animalHD(S){
 // characters modelled in Blender (tools/catsmith.py): a skinned GLB whose bones carry the game's names.
 // The game poses bones from an identity rest, so the skin is re-bound to fresh bones placed where the GLB's bind pose has them.
 const GLBS={};
-function preloadGLB(url){if(GLBS[url])return GLBS[url];return GLBS[url]=new Promise(ok=>{if(!gltf)return ok(GLBS[url]=null);gltf.load(url,g=>ok(GLBS[url]=g),undefined,()=>ok(GLBS[url]=null))})}
+function vurl(u){let b='';try{b=BUILD}catch(e){}return b&&/^models\//.test(u)&&!/[?&]v=/.test(u)?u+(u.includes('?')?'&':'?')+'v='+b:u}
+function preloadGLB(url){if(GLBS[url])return GLBS[url];return GLBS[url]=new Promise(ok=>{if(!gltf)return ok(GLBS[url]=null);gltf.load(vurl(url),g=>ok(GLBS[url]=g),undefined,()=>ok(GLBS[url]=null))})}
 function glbModel(S,g){
   let ref=null;g.scene.traverse(o=>{if(o.isSkinnedMesh&&!ref)ref=o});if(!ref)return null;
   const sk=ref.skeleton,pos={},par={},names=sk.bones.map(b=>b.name),m4=new THREE.Matrix4();
@@ -1713,7 +1714,7 @@ async function charData(e){
   if(e.sample!==undefined)return{spec:e.spec,make:()=>specModel(e.spec),thumb:e.photo?squareThumb(await loadImg(e.photo).catch(()=>null))||thumbOf(e):thumbOf(e)};
   if(e.specUrl){const[sp,im]=await Promise.all([fetch(e.specUrl,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('spec');return r.json()}),loadImg(e.thumb).catch(()=>null)]);
     return{spec:sp,make:()=>specModel(sp),thumb:squareThumb(im)}}
-  const[g,im]=await Promise.all([gltf.loadAsync(e.glb),e.thumb?loadImg(e.thumb).catch(()=>null):null]);
+  const[g,im]=await Promise.all([gltf.loadAsync(vurl(e.glb)),e.thumb?loadImg(e.thumb).catch(()=>null):null]);
   return{model:g.scene,make:null,thumb:squareThumb(im),yaw:e.yaw||0};
 }
 function squareThumb(im){const th=document.createElement('canvas');th.width=th.height=192;const x=th.getContext('2d');x.fillStyle='#2a1d22';x.fillRect(0,0,192,192);
@@ -3096,7 +3097,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209111959';
+const BUILD='20261209112535';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
