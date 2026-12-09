@@ -3026,7 +3026,7 @@ function mtDirB(k){const L=MT.lines[k];if(MT.dirK===k||!MT.dirB)return;MT.dirK=k
 function enterMetro(e){if(TOWN.metro||G.mode!=='town')return;const me=TOWN.me;followStop();townClose&&TOWN.ui&&townClose();
   if(me.userData.ride){setRide(me,false);delete TOWN.ex.bk;document.body.classList.remove('riding')}   // the bike is folded away at the gates
   mtUI();MT.entry=e;TOWN.metro=1;TOWN.ex.mt=1;townSend(true);
-  const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(MT.me&&(MT.me.userData.nm!==TOWN.name||(MT.me.userData.a||'')!==(TOWN.ex.a||'')||(TOWN.ex.a&&!MT.me.userData.hum&&avReady(TOWN.ex.a)))){if(MT.me.parent)MT.me.parent.remove(MT.me);MT.me=null}if(!MT.me){MT.me=makeAvatar(TOWN.name,TOWN.ex.a);MT.me.userData.nm=TOWN.name;MT.me.scale.setScalar(.55)}MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
+  const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(MT.me&&(MT.me.userData.nm!==TOWN.name||(MT.me.userData.a||'')!==(TOWN.ex.a||'')||(TOWN.ex.a&&!MT.me.userData.hum&&avReady(TOWN.ex.a)))){if(MT.me.parent)MT.me.parent.remove(MT.me);MT.me=null}if(!MT.me){MT.me=makeAvatar(TOWN.name,TOWN.ex.a);MT.me.userData.nm=TOWN.name}MT.me.scale.setScalar(mtSc());MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
     MT.route=null;MT.dst=null;MT.k=null;MT.ph='idle';MT.open=0;MT.s=1;MT.ca=0;MT.ff=0;$('#mtFF').classList.remove('on');for(const k in MT.TH)MT.TH[k].visible=false;MT.H=null;MT.inT=false;MT.camI=0;MT.hd0=TOWN.hd;
     mtSetStation(e.station);mtMapShow(false);mtBar(e.station+' '+mtEn(e.station),'Tap 🗺 Map to choose where to go',MT.lines[MT.lines.R.st.some(s=>s[1]===e.station)?'R':'BL'].col)})};
   if(MT.ready)go();else{ldTask(mtLoad(),'Loading MRT');mtLoad().then(go).catch(err=>{console.warn('mrt',err);TOWN.metro=0;delete TOWN.ex.mt})}}
@@ -3041,6 +3041,8 @@ function mtPick(n){if(!MT.ready||MT.inT)return;if(n===MT.st){mtBar('You are at '
 function mtArrive(){const leg=MT.route[MT.li],d=leg.j>leg.i?1:-1;MT.k=leg.k;MT.dir=d;MT.s=d>0?1:-1;MT.si=leg.i;for(const k in MT.TH)MT.TH[k].visible=false;MT.H=MT.TH[leg.k];MT.H.visible=true;
   MT.ph='arr';MT.q=.5;MT.T=mtSegT(leg.k,leg.i,leg.i+d);MT.open=0;MT.boarded=false;mtSetStation(MT.st)}
 function mtInDoor(){const me=MT.me;if(!me||!me.parent)return false;return me.parent===MT.W?MT.s*me.position.x>3.45&&Math.abs(me.position.z)<15:me.parent===MT.H&&me.position.x<-.8}   // someone in the doorway: the doors wait
+// avatar size underground: a person about half the car width tall (car 2.5 wide); human models are 1.75 tall at scale 1
+function mtSc(){return MT.me&&MT.me.userData.hum?.74:.62}
 function mtYaw(o){const v=new THREE.Vector3(0,0,1).applyQuaternion(o.quaternion);o.rotation.set(0,Math.atan2(v.x,v.z),0)}   // attach() can leave a flipped euler (x=z=PI) on a train turned round: keep pure yaw
 function mtLeg(){return MT.route&&MT.route[MT.li]}
 function mtHere(){const leg=mtLeg();return leg?MT.lines[leg.k].st[MT.si]:null}
@@ -3090,7 +3092,7 @@ function mtFrame(dt){if(!MT.ready||!MT.scene||!MT.me||!MT.me.parent){R.render(tS
   // stepping between platform and train through an open door
   if(MT.H&&MT.dock){if(me.parent===MT.W&&MT.s*me.position.x>4.45){MT.H.attach(me);mtYaw(me);me.position.y=.4;me.position.x=-.55;MT.inT=true;MT.hd0=TOWN.hd;MT.ca=MT.s>0?Math.PI/2:-Math.PI/2;MT.boarded=true;mtMapShow(false)}else if(me.parent===MT.H&&me.position.x<-1.2){MT.W.attach(me);mtYaw(me);me.position.y=0;me.position.x=MT.s*3.25;MT.inT=false;MT.hd0=TOWN.hd;MT.ca=MT.s>0?0:Math.PI}}
   if(yesP&&!MT.sit&&!MT.stoodNow){const S=me.parent===MT.W?MT.pSeat:MT.tSeat,p=me.position;let b=null,bd=1.15;for(const q of S||[]){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;b=q}}
-    if(b){MT.sit={p0:p.clone(),q:b};p.set(b.x,b.y-.22,b.z);me.rotation.y=b.ry;me.userData.sit=true;MT.pY2=1}else if(me.parent===MT.W&&p.z>13){exitMetro();return}}
+    if(b){MT.sit={p0:p.clone(),q:b};p.set(b.x,b.y-.4*mtSc(),b.z);me.rotation.y=b.ry;me.userData.sit=true;MT.pY2=1}else if(me.parent===MT.W&&p.z>13){exitMetro();return}}
   if(me.parent===MT.W&&!MT.sit){const z=me.position.z;me.position.y=z>16?Math.min(4.8,(z-16)/12*4.8):0;if(z>27.5){exitMetro();return}}
   // frames: whichever you stand in stays still, the other one moves
   const tzW=MT.s*MT.r,off=MT.inT?tzW:0;MT.W.position.z=-off;MT.W.visible=Math.abs(off)<125;MT.tun.position.z=-(((off%12)+12)%12);
@@ -3104,9 +3106,9 @@ function mtFrame(dt){if(!MT.ready||!MT.scene||!MT.me||!MT.me.parent){R.render(tS
   // camera: from the platform side, looking across at the train
   {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*1.1*dt}if(MT.hd0==null)MT.hd0=TOWN.hd;
   const base=MT.inT?(MT.s>0?Math.PI/2:-Math.PI/2):(MT.s>0?0:Math.PI),want=base-(TOWN.hd-MT.hd0)*.45;let da=want-MT.ca;da=Math.atan2(Math.sin(da),Math.cos(da));MT.ca+=da*(MT.camI?Math.min(1,Math.abs(da)>.6?dt*2.5:dt*12):1);
-  const P=me.getWorldPosition(new THREE.Vector3()),narrow=VW()<=860,Dd=narrow?8.2:7.4,Hh=narrow?10:9.2;MT.cam.aspect=VW()/VH();MT.cam.fov=narrow?52:46;MT.cam.updateProjectionMatrix();
+  const P=me.getWorldPosition(new THREE.Vector3()),narrow=VW()<=860,Dd=narrow?6.4:6,Hh=narrow?7.2:6.8;MT.cam.aspect=VW()/VH();MT.cam.fov=narrow?52:46;MT.cam.updateProjectionMatrix();
   if(MT.inT){   // inside the car: the camera rides in the car just behind you
-    MT.cam.fov=narrow?74:66;MT.cam.updateProjectionMatrix();const fx=Math.cos(MT.ca),fz=Math.sin(MT.ca),cw=new THREE.Vector3(P.x-fx*1.5,P.y+1.15,P.z-fz*1.5),l=MT.H.worldToLocal(cw.clone());l.x=Math.max(-1.02,Math.min(1.02,l.x));l.y=Math.min(l.y,2.4);MT.H.localToWorld(l);
+    MT.cam.fov=narrow?74:66;MT.cam.updateProjectionMatrix();const fx=Math.cos(MT.ca),fz=Math.sin(MT.ca),cw=new THREE.Vector3(P.x-fx*1.8,P.y+2.1*mtSc(),P.z-fz*1.8),l=MT.H.worldToLocal(cw.clone());l.x=Math.max(-1.02,Math.min(1.02,l.x));l.y=Math.min(l.y,2.4);MT.H.localToWorld(l);
     if(MT.camI===2)MT.cam.position.lerp(l,Math.min(1,dt*10));else MT.cam.position.copy(l);MT.camI=2;MT.cam.lookAt(P.x+fx*3,P.y+.7,P.z+fz*3)}
   else{const cw=new THREE.Vector3(P.x-Math.cos(MT.ca)*Dd,P.y+Hh,P.z-Math.sin(MT.ca)*Dd);if(MT.camI===1)MT.cam.position.lerp(cw,Math.min(1,dt*8));else MT.cam.position.copy(cw);MT.camI=1;
   MT.cam.lookAt(P.x+Math.cos(MT.ca)*1.4,P.y+.5,P.z+Math.sin(MT.ca)*1.4)}
@@ -3207,7 +3209,6 @@ function navTick(dt){if(!TOWN.real||!TOWN.me)return;navUI();
   const fx=TOWN.fx==null?0:TOWN.fx,fz=TOWN.fz==null?-1:TOWN.fz,sx=dx*-fz+dz*fx,sf=dx*fx+dz*fz,bar=$('#navBar');
   bar.querySelector('.ar').style.transform='rotate('+Math.atan2(sx,sf)+'rad)';const m=dc*4;
   bar.querySelector('.t span').textContent=D.n;bar.querySelector('.t small').textContent=NAV.done?'Arrived':(m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km');}
-
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -3224,7 +3225,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209120922';
+const BUILD='20261209123049';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
