@@ -2467,7 +2467,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     if(d<.01){ex=Math.sin(nameHash(TOWN.name));ez=Math.cos(nameHash(TOWN.name));d=.01}
     if(moving&&(dx*-ex+dz*-ez)/d>.3)continue;   // I am the one pushing
     const k=(R2-d)*Math.min(1,dt*20),nx=me.position.x+ex/d*k,nz=me.position.z+ez/d*k;if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}}
-  animChibi(me,moving,dt);followTick(dt);{const n=performance.now();if(!TOWN.posT||n-TOWN.posT>3000){TOWN.posT=n;posSave()}}
+  animChibi(me,moving,dt);followTick(dt);{const n=performance.now();if(!TOWN.posT||n-TOWN.posT>3000){TOWN.posT=n;posSave();if(TOWN.ex.a&&!TOWN.me.userData.hum&&avReady(TOWN.ex.a)){const o=TOWN.me,v=makeAvatar(TOWN.name,TOWN.ex.a);tScene.remove(o);v.userData.nm=TOWN.name;v.position.copy(o.position);v.rotation.y=o.rotation.y;if(o.userData.ride)setRide(v,true);TOWN.me=v}}}   // your model finished loading after you came in: swap it in
   // the gym door
   const D=TOWN.door,atDoor=D.nx!=null?Math.hypot(me.position.x-D.x,me.position.z-D.z)<2.6:Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
   TOWN.atDoor=atDoor;
@@ -3131,7 +3131,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261209120302';
+const BUILD='20261209120442';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
