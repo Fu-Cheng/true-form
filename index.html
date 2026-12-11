@@ -2476,7 +2476,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     if(d<.01){ex=Math.sin(nameHash(TOWN.name));ez=Math.cos(nameHash(TOWN.name));d=.01}
     if(moving&&(dx*-ex+dz*-ez)/d>.3)continue;   // I am the one pushing
     const k=(R2-d)*Math.min(1,dt*20),nx=me.position.x+ex/d*k,nz=me.position.z+ez/d*k;if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}}
-  animChibi(me,moving,dt);followTick(dt);if(typeof navTick==='function')navTick(dt);if(typeof simTick==='function')simTick(dt);{const n=performance.now();if(!TOWN.posT||n-TOWN.posT>3000){TOWN.posT=n;posSave();if(TOWN.ex.a&&!TOWN.me.userData.hum&&avReady(TOWN.ex.a)){const o=TOWN.me,v=makeAvatar(TOWN.name,TOWN.ex.a);tScene.remove(o);v.userData.nm=TOWN.name;v.position.copy(o.position);v.rotation.y=o.rotation.y;if(o.userData.ride)setRide(v,true);TOWN.me=v}}}   // your model finished loading after you came in: swap it in
+  animChibi(me,moving,dt);followTick(dt);if(typeof navTick==='function')navTick(dt);if(typeof simTick==='function')simTick(dt);if(typeof poTick==='function')poTick(dt);{const n=performance.now();if(!TOWN.posT||n-TOWN.posT>3000){TOWN.posT=n;posSave();if(TOWN.ex.a&&!TOWN.me.userData.hum&&avReady(TOWN.ex.a)){const o=TOWN.me,v=makeAvatar(TOWN.name,TOWN.ex.a);tScene.remove(o);v.userData.nm=TOWN.name;v.position.copy(o.position);v.rotation.y=o.rotation.y;if(o.userData.ride)setRide(v,true);TOWN.me=v}}}   // your model finished loading after you came in: swap it in
   // the gym door
   const D=TOWN.door,atDoor=D.nx!=null?Math.hypot(me.position.x-D.x,me.position.z-D.z)<2.6:Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
   TOWN.atDoor=atDoor;
@@ -3639,6 +3639,111 @@ function simTick(dt){if(!SIM.on||!TOWN.real||!TOWN.me)return;
     if(um)put(M.umb,i,-.12,1.75,.12,0);else{o.position.set(0,-50,0);o.rotation.set(0,0,0);o.scale.set(0,0,0);o.updateMatrix();M.umb.setMatrixAt(i,o.matrix)}
     if(a.ci!==i){simColors(a,i);a.ci=i}i++}
   for(const k of['body','head','hair','umb'])M[k].count=i;M.leg.count=M.arm.count=i*2;for(const k of['body','head','hair','leg','arm','umb'])M[k].instanceMatrix.needsUpdate=true}
+/* ---------- town police (警察): officers who walk out of the real police stations and patrol, patrol cars and police motorcycles on the real roads ----------
+   Stations are the buildsmith police_station models (models/buildings/police-*, in the use-list) at their real OSM spots; map/police.json lists them
+   with their front door, plus which roadnet edges cars may drive on (tools/police.py). Officers are a few InstancedMeshes (like the townsfolk);
+   vehicles are clones of models/vehicles/police-car.json / police-moto.json. Friendly ambience only: no arrests, nothing networked.
+   Counts are capped near the player (phones: 6 officers on foot, 3 vehicles) and everything far away is dropped. ?police=0 turns it off. */
+const PO={on:!/[?&]police=0/.test(location.search),D:null,P:null,ce:null,foot:[],veh:[],guard:[],F:null,mod:{},modP:null,t:0,lt:0,cap:null,stT:new Map(),t0:0};
+function poLoad(){if(PO.P)return PO.P;PO.P=fetch('map/police.json?v='+BUILD).then(r=>r.json()).then(D=>{PO.D=D;const m=new Map();D.CE.forEach((e,i)=>m.set(e,i));PO.ce=m}).catch(e=>{console.warn('police',e);PO.on=false});return PO.P}
+function poModels(){if(PO.modP)return PO.modP;const toon=g=>{g.traverse(o=>{if(o.isMesh){const s=o.material,lit=/light_/.test(s.name||'');o.material=lit?new THREE.MeshBasicMaterial({color:s.color.clone(),name:s.name}):new THREE.MeshToonMaterial({color:s.color.clone(),map:s.map||null,gradientMap:twGrad,name:s.name});o.castShadow=!lit;o.receiveShadow=false}});return g};
+  PO.modP=Promise.all(['police-car','police-moto'].map(k=>gl1('models/vehicles/'+k+'.json?v='+BUILD).then(g=>{if(g)PO.mod[k]=toon(g.scene)}))).then(()=>{});return PO.modP}
+/* ---- officer figures: shirt, vest, cap + brim, head, legs, arms. One InstancedMesh per part */
+const POC={shirt:'#a8c4e6',vest:'#c6ec3c',navy:'#1b2742',skin:['#f2cfb1','#e8bd98','#d6a57f','#c99572'],cap:'#1b2742',brim:'#0f1626',belt:'#15161a'};
+function poFigBuild(N){if(PO.F)return PO.F;const T=(c)=>new THREE.MeshToonMaterial({color:c,gradientMap:twGrad});
+  const mk=(geo,n,c)=>{const m=new THREE.InstancedMesh(geo,T(c),n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.count=0;m.frustumCulled=false;m.castShadow=false;tScene.add(m);return m};
+  const legG=new THREE.CylinderGeometry(.075,.07,.42,6);legG.translate(0,-.21,0);const armG=new THREE.CylinderGeometry(.06,.055,.36,6);armG.translate(0,-.18,0);
+  const head=mk(new THREE.SphereGeometry(.25,10,8),N,'#fff');for(let i=0;i<N;i++)head.setColorAt(i,new THREE.Color(POC.skin[i%POC.skin.length]));
+  PO.F={N,body:mk(new THREE.CylinderGeometry(.19,.23,.55,8),N,POC.shirt),vest:mk(new THREE.CylinderGeometry(.215,.245,.36,8),N,POC.vest),belt:mk(new THREE.CylinderGeometry(.235,.235,.07,8),N,POC.belt),
+    head,cap:mk(new THREE.CylinderGeometry(.25,.23,.16,10),N,POC.cap),brim:mk(new THREE.BoxGeometry(.3,.025,.16),N,POC.brim),leg:mk(legG,N*2,POC.navy),arm:mk(armG,N*2,POC.shirt),
+    o:new THREE.Object3D(),m:new THREE.Matrix4(),p:new THREE.Matrix4(),i:0};return PO.F}
+/* draw one officer: x,y,z feet (or hips-.46 when riding), yaw, ph walk phase, pose 0 stand / 1 walk / 2 ride */
+function poFig(x,y,z,yaw,ph,pose,h){const F=PO.F,i=F.i;if(i>=F.N)return;F.i++;const o=F.o,pm=F.p,m=F.m;
+  o.position.set(x,y,z);o.rotation.set(0,yaw,0);o.scale.setScalar(h||1);o.updateMatrix();pm.copy(o.matrix);
+  const put=(mesh,idx,lx,ly,lz,rx)=>{o.position.set(lx,ly,lz);o.rotation.set(rx||0,0,0);o.scale.set(1,1,1);o.updateMatrix();m.multiplyMatrices(pm,o.matrix);mesh.setMatrixAt(idx,m)};
+  const sw=pose===1?Math.sin(ph):pose===0?Math.sin(ph*.3)*.04:0,bob=pose===1?Math.abs(Math.cos(ph))*.04:0;
+  put(F.body,i,0,.72+bob,0);put(F.vest,i,0,.8+bob,0);put(F.belt,i,0,.5+bob,0);put(F.head,i,0,1.27+bob,0);put(F.cap,i,0,1.45+bob,-.01,-.08);put(F.brim,i,0,1.39+bob,.21,.12);
+  if(pose===2){put(F.leg,i*2,-.1,.46,0,-1.4);put(F.leg,i*2+1,.1,.46,0,-1.4);put(F.arm,i*2,-.25,.96,0,-1.05);put(F.arm,i*2+1,.25,.96,0,-1.05)}
+  else{put(F.leg,i*2,-.1,.46+bob,0,sw*.55);put(F.leg,i*2+1,.1,.46+bob,0,-sw*.55);put(F.arm,i*2,-.25,.96+bob,0,-sw*.5);put(F.arm,i*2+1,.25,.96+bob,0,sw*.5)}}
+function poFigEnd(){const F=PO.F,n=F.i;for(const k of['body','vest','belt','head','cap','brim'])F[k].count=n;F.leg.count=F.arm.count=n*2;for(const k of['body','vest','belt','head','cap','brim','leg','arm'])F[k].instanceMatrix.needsUpdate=true;F.i=0}
+/* ---- moving along the road network: edge e, distance s, direction d (+1 a->b), side offset off (right of travel) */
+function poPos(a){const e=NAV.net.E[a.e],C=e.C,P=e.P;let k=a.k||0;while(k<P.length-2&&C[k+1]<a.s)k++;while(k>0&&C[k]>a.s)k--;a.k=k;const p=P[k],q=P[k+1],L=(C[k+1]-C[k])||1e-6,t=Math.min(1,Math.max(0,(a.s-C[k])/L)),dx=(q[0]-p[0])/L,dz=(q[1]-p[1])/L,sg=a.d;
+  return{x:p[0]+(q[0]-p[0])*t-dz*sg*a.off,z:p[1]+(q[1]-p[1])*t+dx*sg*a.off,yaw:Math.atan2(dx*sg,dz*sg)}}
+function poHalfW(ei){const i=PO.ce.get(ei);return i==null?null:PO.D.CW[i]}
+function poCanDrive(ei,d){const i=PO.ce.get(ei);if(i==null)return false;const o=PO.D.CO[i];return!o||o===d}
+function poLane(a){const w=poHalfW(a.e);if(a.car){const i=PO.ce.get(a.e),one=i!=null&&PO.D.CO[i];a.off=w==null?0:one?Math.min(w*.3,.6):Math.max(.5,Math.min(w*.5,2.2))}else{a.off=w==null?((a.r%5)-2)*.08:w+.35;for(let n=0;n<3&&a.off>.3;n++){const p=poPos(a);if(!tBlocked(p.x,p.z,.25))break;a.off*=.55}}}
+function poEnter(a,j,v){const f=NAV.net.E[j];a.e=j;a.d=f.a===v?1:-1;a.s=a.d>0?0:f.L;a.k=a.d>0?0:Math.max(0,f.P.length-2);poLane(a)}
+/* at the end of an edge pick the next one: cars only on drivable roads and legal directions; officers heading home pick the edge that gets them closer */
+function poNext(a){const N=NAV.net,e=N.E[a.e],v=a.d>0?e.b:e.a;let c=N.adj[v].filter(j=>j!==a.e);
+  if(a.car)c=c.filter(j=>poCanDrive(j,N.E[j].a===v?1:-1));
+  if(!c.length){if(!a.car||poCanDrive(a.e,-a.d)){a.d=-a.d;a.s=a.d>0?0:e.L;a.k=a.d>0?0:Math.max(0,e.P.length-2);poLane(a);return true}return false}
+  let j;const H=a.home;if(H&&(a.back||Math.hypot(N.V?0:0,0)<0)){}
+  if(H){const far=(jj)=>{const f=N.E[jj],w=f.a===v?f.b:f.a,q=f.a===v?f.P[f.P.length-1]:f.P[0];return Math.hypot(q[0]-H.door[0],q[1]-H.door[1])};
+    const me=e.P[a.d>0?e.P.length-1:0],dh=Math.hypot(me[0]-H.door[0],me[1]-H.door[1]);
+    if(a.back||dh>(a.car?120:45)){c.sort((p,q)=>far(p)-far(q));j=Math.random()<.85?c[0]:c[Math.floor(Math.random()*c.length)]}}
+  if(j==null)j=c[Math.floor(Math.random()*c.length)];poEnter(a,j,v);return true}
+/* nearest road point to (x,z): cars only on drivable edges */
+function poSnap(x,z,car){const N=NAV.net,S=N.S,cx=Math.floor(x/S),cz=Math.floor(z/S);let best=null,bd=1e9;
+  for(let r=0;r<=2&&!best;r++)for(let i=cx-r;i<=cx+r;i++)for(let j=cz-r;j<=cz+r;j++){const L=N.G.get(i+','+j);if(!L)continue;for(const c of L){const ei=Math.floor(c/4096),k=c%4096;if(car&&PO.ce.get(ei)==null)continue;const e=N.E[ei],p=e.P[k],q=e.P[k+1],dx=q[0]-p[0],dz=q[1]-p[1],LL=dx*dx+dz*dz||1e-9;let t=((x-p[0])*dx+(z-p[1])*dz)/LL;t=t<0?0:t>1?1:t;const d=Math.hypot(x-p[0]-dx*t,z-p[1]-dz*t);if(d<bd){bd=d;best={e:ei,k,s:e.C[k]+t*(e.C[k+1]-e.C[k]),d}}}}
+  return best}
+/* ---- spawning */
+function poNear(px,pz,r){const L=[];for(const s of PO.D.S){const d=Math.hypot(s.door[0]-px,s.door[1]-pz);if(d<r)L.push([d,s])}return L.sort((a,b)=>a[0]-b[0]).map(q=>q[1])}
+function poOut(s,car){const sn=poSnap(s.door[0]+s.dir[0]*1.5,s.door[1]+s.dir[1]*1.5,car);if(!sn||sn.d>(car?14:10))return null;
+  const r=(Math.random()*4294967296)>>>0,a={e:sn.e,k:sn.k,s:sn.s,d:Math.random()<.5?1:-1,car,home:s,r,ph:Math.random()*6,t:car?50+Math.random()*60:45+Math.random()*60,stop:0,sp:car?(car==='moto'?5.6:6.2):1.15+Math.random()*.3,back:false};
+  if(car&&!poCanDrive(a.e,a.d))a.d=-a.d;poLane(a);const p=poPos(a);a.out={x:s.door[0],z:s.door[1],tx:p.x,tz:p.z};a.x=a.out.x;a.z=a.out.z;a.yaw=Math.atan2(p.x-a.x,p.z-a.z);return a}
+function poRoad(px,pz,r0,r1,car){for(let n=0;n<6;n++){const an=Math.random()*Math.PI*2,rr=r0+Math.random()*(r1-r0),sn=poSnap(px+Math.sin(an)*rr,pz+Math.cos(an)*rr,car);if(!sn||sn.d>6)continue;
+  const r=(Math.random()*4294967296)>>>0,a={e:sn.e,k:sn.k,s:sn.s,d:Math.random()<.5?1:-1,car,home:null,r,ph:Math.random()*6,t:1e9,stop:0,sp:car?(car==='moto'?5.6:6.2):1.15+Math.random()*.3};
+  if(car&&!poCanDrive(a.e,a.d))a.d=-a.d;poLane(a);const p=poPos(a);if(Math.hypot(p.x-px,p.z-pz)<r0)continue;a.x=p.x;a.z=p.z;a.yaw=p.yaw;return a}return null}
+/* ---- vehicles: a clone of the model with its own light materials (so cars don't flash in step) */
+function poVehMesh(kind){const src=PO.mod[kind==='moto'?'police-moto':'police-car'];if(!src)return null;const g=src.clone(true),W=[],Lr=[],Lb=[];
+  g.traverse(o=>{if(/^wheel/.test(o.name))W.push(o);if(o.isMesh&&o.material&&/light_r/.test(o.material.name)){o.material=o.material.clone();Lr.push(o.material)}if(o.isMesh&&o.material&&/light_b/.test(o.material.name)){o.material=o.material.clone();Lb.push(o.material)}});
+  g.userData={W,Lr,Lb,fork:g.getObjectByName('fork')};tScene.add(g);return g}
+const POL={r:new THREE.Color('#ff2a2a'),rd:new THREE.Color('#5a1010'),b:new THREE.Color('#2a6bff'),bd:new THREE.Color('#10204a')};
+function poVehDraw(a,dt,v){const g=a.g,U=g.userData;g.position.set(a.x,0,a.z);g.rotation.y=a.yaw;const wr=a.car==='moto'?.32:.3;for(const w of U.W)w.rotation.x+=v*dt/wr;
+  if(a.car==='moto'){g.rotation.z=-Math.max(-.25,Math.min(.25,(a.turn||0)*.18));if(U.fork)U.fork.rotation.y=Math.max(-.3,Math.min(.3,(a.turn||0)*.25))}
+  a.fl=(a.fl||Math.random()*2)+dt;const ph=Math.floor(a.fl*4)%4,on1=ph===0||ph===1,on2=ph===2||ph===3;for(const m of U.Lr)m.color.copy(on1?POL.r:POL.rd);for(const m of U.Lb)m.color.copy(on2?POL.b:POL.bd)}
+/* ---- the tick */
+function poTick(dt){if(!PO.on||!TOWN.real||!TOWN.me||TOWN.metro||TOWN.stn){if(PO.F&&PO.F.body.count)poHide();return}
+  if(!PO.t0){PO.t0=performance.now();return}if(performance.now()-PO.t0<3000)return;   /* let the town settle first: loads in the background, no pill */
+  if(!NAV.net){navNetLoad();return}if(!PO.D){poLoad();return}poModels();
+  if(!PO.cap){const ph=VW()<=1000||/iPhone|Android/.test(navigator.userAgent);PO.cap=ph?{foot:6,veh:3}:{foot:12,veh:5}}
+  const F=poFigBuild(PO.cap.foot*2+PO.cap.veh+8),me=TOWN.me.position,R1=62;
+  /* who should be here: one officer on duty at every station door nearby, patrols leaving the nearest stations, and a few on the roads anywhere */
+  PO.t-=dt;if(PO.t<=0){PO.t=1;const near=poNear(me.x,me.z,70),now=performance.now();
+    for(const s of poNear(me.x,me.z,170))if(s.mod&&!s.mod.req){const m=s.mod;m.req=1;gl1('models/buildings/'+m.file+'?v='+BUILD).then(g=>{if(!g)return;m.scene=g.scene;TOWN.mods.push(m);if(TOWN.real)modLate(m)})}   /* station models load only when you come near */
+    PO.guard=near.slice(0,3);
+    for(const s of near){const T=PO.stT.get(s)||0;if(now<T)continue;const nf=PO.foot.length,nv=PO.veh.length;let a=null;
+      if(Math.random()<.5&&nf<PO.cap.foot)a=poOut(s,null);else if(nv<PO.cap.veh&&PO.mod['police-car'])a=poOut(s,Math.random()<.45?'moto':'car');
+      if(a){(a.car?PO.veh:PO.foot).push(a);PO.stT.set(s,now+(18+Math.random()*22)*1000);break}}
+    if(PO.foot.length<Math.min(2,PO.cap.foot)&&Math.random()<.25){const a=poRoad(me.x,me.z,30,R1-4,null);if(a)PO.foot.push(a)}
+    if(PO.veh.length<Math.min(2,PO.cap.veh)&&PO.mod['police-car']&&Math.random()<.2){const a=poRoad(me.x,me.z,40,R1-2,Math.random()<.4?'moto':'car');if(a)PO.veh.push(a)}}
+  /* officers on foot (walk in pairs, side by side) */
+  for(let i=PO.foot.length-1;i>=0;i--){const a=PO.foot[i];if(Math.hypot(a.x-me.x,a.z-me.z)>R1+8){PO.foot.splice(i,1);continue}a.t-=dt;if(a.t<0&&a.home)a.back=true;
+    if(a.out){const dx=a.out.tx-a.x,dz=a.out.tz-a.z,d=Math.hypot(dx,dz);if(d<.1){a.out=null}else{const st=Math.min(d,a.sp*dt);a.x+=dx/d*st;a.z+=dz/d*st;a.yaw=Math.atan2(dx,dz);a.ph+=dt*a.sp*5.2}}
+    else if(a.inn){const dx=a.inn.x-a.x,dz=a.inn.z-a.z,d=Math.hypot(dx,dz);if(d<.15){PO.foot.splice(i,1);continue}const st=Math.min(d,a.sp*dt);a.x+=dx/d*st;a.z+=dz/d*st;a.yaw=Math.atan2(dx,dz);a.ph+=dt*a.sp*5.2}
+    else{if(a.stop>0)a.stop-=dt;else{a.s+=a.d*a.sp*dt;const e=NAV.net.E[a.e];if(a.s<0||a.s>e.L){a.s=Math.max(0,Math.min(e.L,a.s));poNext(a)}if(Math.random()<dt*.02)a.stop=2+Math.random()*4;a.ph+=dt*a.sp*5.2}
+      const p=poPos(a);a.x=p.x;a.z=p.z;a.yaw=p.yaw;if(a.back&&Math.hypot(a.x-a.home.door[0],a.z-a.home.door[1])<9)a.inn={x:a.home.door[0],z:a.home.door[1]}}
+    let x=a.x,z=a.z;const dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz);if(d<1.4&&d>.01){x=me.x+dx/d*1.4;z=me.z+dz/d*1.4}
+    const mv=a.stop<=0,rx=Math.cos(a.yaw)*.36,rz=-Math.sin(a.yaw)*.36;let yw=a.yaw;if(!mv&&d<5)yw=Math.atan2(me.x-x,me.z-z);   /* when they stop near you they turn to look */
+    poFig(x-rx,0,z-rz,yw,a.ph,mv?1:0,1);poFig(x+rx,0,z+rz,yw,a.ph+.7,mv?1:0,1.04)}
+  /* on duty at the door */
+  for(const s of PO.guard){const yw=Math.atan2(s.dir[0],s.dir[1]),ox=Math.cos(yw)*.9,oz=-Math.sin(yw)*.9;poFig(s.door[0]+s.dir[0]*.25+ox*1.3,0,s.door[1]+s.dir[1]*.25+oz*1.3,yw,performance.now()/400,0,1)}
+  /* vehicles */
+  for(let i=PO.veh.length-1;i>=0;i--){const a=PO.veh[i];if(Math.hypot(a.x-me.x,a.z-me.z)>R1+10){if(a.g)tScene.remove(a.g);PO.veh.splice(i,1);continue}if(!a.g){a.g=poVehMesh(a.car);if(!a.g){PO.veh.splice(i,1);continue}}
+    a.t-=dt;if(a.t<0&&a.home)a.back=true;
+    /* stop for the player and for the police car in front */
+    const fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);let want=a.sp;const blk=(bx,bz,len)=>{const dx=bx-a.x,dz=bz-a.z,ah=dx*fx+dz*fz,sd=Math.abs(dx*fz-dz*fx);return ah>0&&ah<len&&sd<1.3};
+    if(blk(me.x,me.z,4.2))want=0;for(const b of PO.veh)if(b!==a&&blk(b.x,b.z,4.6))want=0;
+    if(!a.out){const e=NAV.net.E[a.e],left=a.d>0?e.L-a.s:a.s;if(left<4)want=Math.min(want,3.2)}
+    a.v=(a.v||0)+Math.max(-9*dt,Math.min(4*dt,want-(a.v||0)));const st=a.v*dt;
+    if(a.out){const dx=a.out.tx-a.x,dz=a.out.tz-a.z,d=Math.hypot(dx,dz);if(d<.2)a.out=null;else{a.x+=dx/d*Math.min(d,st);a.z+=dz/d*Math.min(d,st);const ty=Math.atan2(dx,dz);a.yaw+=Math.atan2(Math.sin(ty-a.yaw),Math.cos(ty-a.yaw))*Math.min(1,dt*5)}}
+    else{a.s+=a.d*st;const e=NAV.net.E[a.e];if(a.s<0||a.s>e.L){a.s=Math.max(0,Math.min(e.L,a.s));if(!poNext(a)){tScene.remove(a.g);PO.veh.splice(i,1);continue}}
+      const p=poPos(a);const dy=Math.atan2(Math.sin(p.yaw-a.yaw),Math.cos(p.yaw-a.yaw));a.turn=dy;a.yaw+=dy*Math.min(1,dt*6);const k=Math.min(1,dt*8);a.x+=(p.x-a.x)*k;a.z+=(p.z-a.z)*k;
+      if(a.back&&Math.hypot(a.x-a.home.door[0],a.z-a.home.door[1])<10){tScene.remove(a.g);PO.veh.splice(i,1);continue}}   /* back at the station: drives in */
+    poVehDraw(a,dt,a.v);if(a.car==='moto'){const yw=a.yaw,c=Math.cos(yw),s=Math.sin(yw),sx=0,sz=-.3,lean=a.g.rotation.z;poFig(a.x+s*sz+c*sx-Math.cos(yw)*lean*.5,.78-.46+.02,a.z+c*sz-s*sx+Math.sin(yw)*lean*.5,yw,0,2,.95)}
+    else poFig(a.x+Math.cos(a.yaw)*-.35*-1+Math.sin(a.yaw)*-.1,.2,a.z-Math.sin(a.yaw)*-.35*-1+Math.cos(a.yaw)*-.1,a.yaw,0,2,.8)}
+  poFigEnd()}
+function poHide(){if(PO.F){PO.F.i=0;poFigEnd()}for(const a of PO.veh)if(a.g)tScene.remove(a.g);PO.veh.length=0;PO.foot.length=0}
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -3655,7 +3760,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261211180908';
+const BUILD='20261211181045';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
