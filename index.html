@@ -3132,7 +3132,7 @@ function mtFrame(dt){if(!MT.ready||!MT.scene||!MT.me||!MT.me.parent){R.render(tS
     if(MT.camI===2)MT.cam.position.lerp(l,Math.min(1,dt*10));else MT.cam.position.copy(l);MT.camI=2;MT.cam.lookAt(P.x+fx*3,P.y+.7,P.z+fz*3)}
   else{const cw=new THREE.Vector3(P.x-Math.cos(MT.ca)*Dd,P.y+Hh,P.z-Math.sin(MT.ca)*Dd);if(MT.camI===1)MT.cam.position.lerp(cw,Math.min(1,dt*8));else MT.cam.position.copy(cw);MT.camI=1;
   MT.cam.lookAt(P.x+Math.cos(MT.ca)*1.4,P.y+.5,P.z+Math.sin(MT.ca)*1.4)}
-  townSend();R.render(MT.scene,MT.cam)}
+  if(typeof simMetroTick==='function')simMetroTick(dt);townSend();R.render(MT.scene,MT.cam)}
 /* in town: show "P Enter station" next to an MRT exit */
 function mtTownTick(){const me=TOWN.me;if(!me)return null;const e=(TOWN.ui||TOWN.metro)?null:mtNearExit(me.position);MT.near=e;mtUI();const h=$('#mtHint');
   if(TOWN.atDoor&&!TOWN.ui&&!TOWN.metro){if(h.dataset.n!=='GYM'){h.dataset.n='GYM';h.innerHTML='<kbd>P</kbd>Enter the GYM';h.style.borderLeftColor='#ffd23f'}show('#mtHint',1);return null}
@@ -4084,6 +4084,79 @@ function tpFrame(dt){if(!TP.ready||!TP.me||!TP.me.parent){R.render(tScene,tCam);
 function tpMsg(t){TP.msg=t}
 function tpSeg(ax,az,bx,bz,b,e){const x0=b[0]-e,z0=b[1]-e,x1=b[2]+e,z1=b[3]+e;let t0=0,t1=1;const dx=bx-ax,dz=bz-az;
   for(const[p,q]of[[-dx,ax-x0],[dx,x1-ax],[-dz,az-z0],[dz,z1-az]]){if(p===0){if(q<0)return false}else{const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}return t1>t0&&t0<.96}
+/* ---------- townsfolk underground: people on the MRT platform and in the cars ----------
+   Same figures as the street (InstancedMeshes, a few draw calls), one set in the metro scene.
+   Platform: people queue at the doors, stroll, sit on the benches, come down the stairs.
+   Trains: seated and standing passengers. At a stop, some get off and walk up the stairs, the queue gets on.
+   Each person lives in a frame (the platform MT.W or a train group), like the player does. */
+const SMT={L:[],M:null,st:null,cap:0,t:0,tp:new Map(),SC:.8,cw:new THREE.Vector3()};
+function smtSet(){if(SMT.M)return SMT.M;const N=SMT.cap,mat=()=>new THREE.MeshToonMaterial({color:'#fff',gradientMap:twGrad}),S=MT.scene,
+  mk=(geo,n,m2)=>{const m=new THREE.InstancedMesh(geo,m2||mat(),n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<n;i++)m.setColorAt(i,new THREE.Color('#fff'));m.count=0;m.frustumCulled=false;S.add(m);return m};
+  const legG=new THREE.CylinderGeometry(.075,.07,.42,6);legG.translate(0,-.21,0);const armG=new THREE.CylinderGeometry(.06,.055,.36,6);armG.translate(0,-.18,0);
+  SMT.M={body:mk(new THREE.CylinderGeometry(.19,.23,.55,8),N),head:mk(new THREE.SphereGeometry(.25,10,8),N),hair:mk(new THREE.SphereGeometry(.27,10,6,0,Math.PI*2,0,Math.PI*.55),N),leg:mk(legG,N*2),arm:mk(armG,N*2),o:new THREE.Object3D(),m:new THREE.Matrix4(),p:new THREE.Matrix4()};return SMT.M}
+function smtColors(a,i){const M=SMT.M,c=new THREE.Color(),r=a.r,P=(L,k)=>L[(r>>>k)%L.length];
+  M.body.setColorAt(i,c.set(P(SIMC.top,0)));M.head.setColorAt(i,c.set(P(SIMC.skin,4)));M.hair.setColorAt(i,c.set(a.old?SIMC.hair[5+(r>>>8)%2]:P(SIMC.hair.slice(0,5),8)));
+  const pc=P(SIMC.pants,12);M.leg.setColorAt(i*2,c.set(pc));M.leg.setColorAt(i*2+1,c);const tc=P(SIMC.top,0);M.arm.setColorAt(i*2,c.set(tc));M.arm.setColorAt(i*2+1,c);
+  for(const k of['body','head','hair','leg','arm'])M[k].instanceColor.needsUpdate=true}
+function smtNew(g,x,z,st){const r=(Math.random()*4294967296)>>>0;return{g,x,z,y:0,yaw:Math.random()*6.28,st,r,old:r%9===0,h:(.9+((r>>>20)%5)*.04)*SMT.SC,sp:.9+Math.random()*.4,ph:Math.random()*6,am:0,t:Math.random()*4}}
+/* how many: the hour (as on the street) and the station; rain sends more people underground */
+function smtLevel(){let v=simLevel();const W=TOWN.wxW||{};if(W.rain)v=Math.min(1,simHourCurve(simHour())*1.1);if(/台北車站|臺北車站|忠孝復興|市政府|台北101/.test(MT.st||''))v*=1.3;return Math.min(1.2,v)}
+function smtFreeP(x,z){if(Math.abs(x)>3.3||z<-19||z>15.6)return false;for(const b of MT.pBench||[])if(x>b[0]-.3&&x<b[2]+.3&&z>b[1]-.3&&z<b[3]+.3)return false;return true}
+function smtSeatTaken(S,q){return SMT.L.some(a=>a.seat===q)}
+/* a new platform crowd for this station */
+function smtPlatform(){SMT.L=SMT.L.filter(a=>a.g!==MT.W);const n=Math.round(SMT.pcap*smtLevel()),DZ=MT.DZ||[];
+  for(let i=0;i<n;i++){const k=Math.random();let a=null;
+    if(k<.5&&DZ.length){const s=Math.random()<.5?1:-1,d=DZ[Math.floor(Math.random()*DZ.length)],q=SMT.L.filter(b=>b.g===MT.W&&b.door===d&&b.s===s).length;if(q>3)continue;   // queue beside a door, Taipei style: two lines either side
+      const side=q%2?1:-1,row=Math.floor(q/2);a=smtNew(MT.W,s*(2.9-row*.55),s*d+side*.62,'wait');a.s=s;a.door=d;a.yaw=s>0?Math.PI/2:-Math.PI/2}
+    else if(k<.68&&MT.pSeat&&MT.pSeat.length){const q=MT.pSeat[Math.floor(Math.random()*MT.pSeat.length)];if(smtSeatTaken(MT.pSeat,q))continue;a=smtNew(MT.W,q.x,q.z,'sit');a.seat=q;a.y=q.y;a.yaw=q.ry}
+    else{let x,z,t=0;do{x=(Math.random()*2-1)*3.1;z=-18+Math.random()*33}while(!smtFreeP(x,z)&&++t<20);if(t>=20)continue;a=smtNew(MT.W,x,z,Math.random()<.6?'stroll':'stand');a.tz=z}
+    if(a)SMT.L.push(a)}}
+/* passengers of a train group: seated + standing */
+function smtTrain(H,n){SMT.L=SMT.L.filter(a=>a.g!==H);const S=MT.tSeat||[],B=MT.box||[];
+  for(let i=0;i<n;i++){let a=null;if(Math.random()<.65&&S.length){const q=S[Math.floor(Math.random()*S.length)];if(smtSeatTaken(S,q))continue;a=smtNew(H,q.x,q.z,'sit');a.seat=q;a.y=q.y;a.yaw=q.ry}
+    else if(B.length){const b=B[Math.floor(Math.random()*B.length)],z=b[0]+.5+Math.random()*(b[1]-b[0]-1),x=(Math.random()*2-1)*.55;if(!mtFree(H,x,z))continue;a=smtNew(H,x,z,'stand');a.y=.4;a.yaw=Math.random()<.5?Math.PI/2:-Math.PI/2}
+    if(a)SMT.L.push(a)}}
+function smtWalk(a,tx,tz,dt,free){const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);if(d<.06)return true;const st=Math.min(d,a.sp*dt),nx=a.x+dx/d*st,nz=a.z+dz/d*st;
+  if(!free||free(nx,nz)){a.x=nx;a.z=nz}else if(free(nx,a.z))a.x=nx;else if(free(a.x,nz))a.z=nz;else{a.x+=dz/d*st*.6;a.z-=dx/d*st*.6}   // slide round
+  const w=Math.atan2(dx,dz);a.yaw+=Math.atan2(Math.sin(w-a.yaw),Math.cos(w-a.yaw))*Math.min(1,dt*8);a.mv=1;return false}
+function simMetroTick(dt){if(!SIM.on||!MT.scene||!MT.W)return;if(!SMT.cap){const ph=VW()<=1000||/iPhone|Android/.test(navigator.userAgent);SMT.cap=ph?64:110;SMT.pcap=ph?26:44;SMT.tcap=ph?18:30}
+  const M=smtSet(),me=MT.me;
+  if(SMT.st!==MT.st){SMT.st=MT.st;smtPlatform()}
+  // trains: fill one when it pulls in (not the one you ride in: it keeps its people)
+  for(const H of[MT.H,MT.A&&MT.A.H]){if(!H)continue;const on=H.visible;if(on&&!SMT.tp.get(H)){SMT.tp.set(H,1);if(!(MT.inT&&H===MT.H))smtTrain(H,Math.round(SMT.tcap*smtLevel()*(.5+Math.random()*.5)))}}
+  for(const[H]of SMT.tp)if(!H.visible&&!(MT.inT&&H===MT.H)){SMT.tp.delete(H);SMT.L=SMT.L.filter(a=>a.g!==H)}
+  // a stop: some get off, the queue gets on
+  const dock=MT.H&&MT.dock&&MT.open>.9,H=MT.H,s=MT.s;
+  if(dock&&!SMT.stopK){SMT.stopK=1;for(const a of SMT.L){if(a.g===H&&Math.random()<.35){a.st='alight';a.door=(MT.DZ||[0]).reduce((b,d)=>Math.abs(d-a.z)<Math.abs(b-a.z)?d:b);a.seat=null;a.y=.4}else if(a.g===MT.W&&a.st==='wait'&&a.s===s&&Math.random()<.85){a.st='board'}}}
+  if(!MT.dock)SMT.stopK=0;
+  // keep the platform alive: new people come down the stairs now and then
+  SMT.t-=dt;if(SMT.t<=0){SMT.t=1.5+Math.random()*2;const n=SMT.L.filter(a=>a.g===MT.W).length;if(n<SMT.pcap*smtLevel()&&MT.W.visible){const a=smtNew(MT.W,(Math.random()*2-1)*1.8,26,'down');a.tz=4+Math.random()*10;a.tx=(Math.random()*2-1)*3;a.y=4.8;SMT.L.push(a)}}
+  const pw=me&&me.parent?me.position:null,pg=me&&me.parent;
+  for(let i=SMT.L.length-1;i>=0;i--){const a=SMT.L[i];a.mv=0;
+    if(a.st==='stroll'){if(smtWalk(a,a.x,a.tz,dt,smtFreeP)){a.t-=dt;if(a.t<=0){a.tz=-17+Math.random()*31;a.t=1+Math.random()*4}}}
+    else if(a.st==='stand'||a.st==='wait'){a.t-=dt;if(a.st==='stand'&&a.t<=0){a.t=3+Math.random()*6;if(Math.random()<.3){a.st='stroll';a.tz=-17+Math.random()*31}}}
+    else if(a.st==='down'){a.y=a.z>16?Math.min(4.8,(a.z-16)/12*4.8):0;if(smtWalk(a,a.z>16?a.x*.5:a.tx,a.z>16?15.5:a.tz,dt,a.z>16?null:smtFreeP))a.st=Math.random()<.5?'stand':'stroll',a.tz=a.z}
+    else if(a.st==='up'){a.y=a.z>16?Math.min(4.8,(a.z-16)/12*4.8):0;if(smtWalk(a,a.z<15?Math.max(-1.8,Math.min(1.8,a.x)):a.x,28,dt,null)||a.z>27){SMT.L.splice(i,1);continue}}
+    else if(a.st==='board'){if(!dock){a.st='wait';continue}const tz=s*a.door;if(Math.abs(a.z-tz)>.12&&s*a.x<3.4)smtWalk(a,a.x,tz,dt,null);else smtWalk(a,s*4.6,tz,dt,null);
+      if(s*a.x>4.45){a.g=H;a.x=-.55;a.z=a.door;a.y=.4;const S=MT.tSeat||[];const q=S.filter(q=>!smtSeatTaken(S,q)).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0];if(q&&Math.random()<.6){a.st='toSeat';a.seat=q}else{a.st='in';a.tz=a.z+(Math.random()-.5)*3;a.tx=(Math.random()-.5)*.9}}}
+    else if(a.st==='toSeat'||a.st==='in'){const q=a.seat,tx=q?q.x+Math.sin(q.ry)*.35:a.tx,tz=q?q.z+Math.cos(q.ry)*.35:a.tz;if(smtWalk(a,tx,tz,dt,(x,z)=>mtFree(H,x,z)||Math.abs(x)<1.3)){if(q){a.st='sit';a.x=q.x;a.z=q.z;a.y=q.y;a.yaw=q.ry}else{a.st='stand';a.yaw=Math.random()<.5?Math.PI/2:-Math.PI/2}}}
+    else if(a.st==='alight'){if(!dock){a.st='stand';continue}if(Math.abs(a.z-a.door)>.12&&a.x>-.9)smtWalk(a,-.5,a.door,dt,null);else smtWalk(a,-1.4,a.door,dt,null);
+      if(a.x<-1.25){a.g=MT.W;a.x=s*3.3;a.z=s*a.door;a.y=0;a.st='up'}}
+    // make room for the player in the same frame, smoothly
+    if(pg===a.g&&a.st!=='sit'&&!/board|alight/.test(a.st)){const dx=a.x-pw.x,dz=a.z-pw.z,d=Math.hypot(dx,dz)||.01;if(d<.75){const k=Math.min(.75-d,1.6*dt),nx=a.x+dx/d*k,nz=a.z+dz/d*k;if(a.g===MT.W?smtFreeP(nx,nz):mtFree(a.g,nx,nz)){a.x=nx;a.z=nz}}}
+    if(a.st==='sit'&&me&&me.userData.sit&&pg===a.g&&Math.hypot(a.x-pw.x,a.z-pw.z)<.35){a.st='stand';a.seat=null;a.y=a.g===MT.W?0:.4;a.z+=.6}   // you sat where someone was: they get up
+  }
+  // draw
+  const o=M.o,m=M.m,pm=M.p;let i=0;MT.W.updateMatrixWorld();if(MT.H)MT.H.updateMatrixWorld();if(MT.A&&MT.A.H)MT.A.H.updateMatrixWorld();
+  for(const a of SMT.L){if(i>=SMT.cap)break;const g=a.g;if(!g.visible||(g!==MT.W&&!g.parent))continue;const sit=a.st==='sit';if(MT.inT&&MT.cam){SMT.cw.set(a.x,a.y+.6,a.z).applyMatrix4(g.matrixWorld);if(SMT.cw.distanceTo(MT.cam.position)<1.1)continue}   // nobody's head right in the camera
+    a.am+=((a.mv?1:0)-a.am)*Math.min(1,dt*6);if(a.mv)a.ph+=dt*a.sp*8.6/a.h;const sw=Math.sin(a.ph)*a.am,idle=Math.sin(performance.now()/900+a.r%7)*.02,h=a.h;
+    o.position.set(a.x,(sit?a.y-.46*h+.02:a.y)+Math.abs(Math.cos(a.ph))*.03*a.am,a.z);o.rotation.set(0,a.yaw,idle);o.scale.setScalar(h);o.updateMatrix();pm.multiplyMatrices(g.matrixWorld,o.matrix);
+    const put=(mesh,idx,lx,ly,lz,rx)=>{o.position.set(lx,ly,lz);o.rotation.set(rx||0,0,0);o.scale.set(1,1,1);o.updateMatrix();m.multiplyMatrices(pm,o.matrix);mesh.setMatrixAt(idx,m)};
+    put(M.body,i,0,.72,0,a.old?.12:0);put(M.head,i,0,1.27-(a.old?.04:0),a.old?.08:0);put(M.hair,i,0,1.31-(a.old?.04:0),a.old?.06:-.02,-.25);
+    if(sit){put(M.leg,i*2,-.1,.46,0,-1.45);put(M.leg,i*2+1,.1,.46,0,-1.45);put(M.arm,i*2,-.25,.96,.05,-.5);put(M.arm,i*2+1,.25,.96,.05,-.5)}
+    else{put(M.leg,i*2,-.1,.46,0,sw*.45);put(M.leg,i*2+1,.1,.46,0,-sw*.45);put(M.arm,i*2,-.25,.96,0,-sw*.4);put(M.arm,i*2+1,.25,.96,0,sw*.4)}
+    if(a.ci!==i){smtColors(a,i);a.ci=i}i++}
+  for(const k of['body','head','hair'])M[k].count=i;M.leg.count=M.arm.count=i*2;for(const k of['body','head','hair','leg','arm'])M[k].instanceMatrix.needsUpdate=true}
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
