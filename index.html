@@ -3865,6 +3865,59 @@ function drUI(){if(DR.ui)return;DR.ui=1;
   const b=document.createElement('button');b.id='twHome';b.type='button';b.innerHTML='<span>🚪</span><small>H</small>';b.title='Door home (H)';
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();DR.tap=true});const u=$('#townUI');if(u)u.appendChild(b)}
 
+/* ---------- town menu: one ☰ button (top right) holds the online list, Search, Home door, Time, Weather, Look and Log out; stick, P, K, bike and compass stay on screen ---------- */
+const MN={open:false};
+function mnInit(){if($('#twMenuB'))return;
+  const st=document.createElement('style');st.textContent=`
+#twMenuB{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));pointer-events:auto;display:flex;align-items:center;gap:7px;height:42px;padding:0 13px 0 11px;border-radius:21px;border:1px solid rgba(255,255,255,.35);background:rgba(18,16,24,.72);color:#fff;font:800 14px "Noto Sans TC",system-ui,sans-serif;cursor:pointer;z-index:4;-webkit-tap-highlight-color:transparent}
+#twMenuB i{font-style:normal;font-size:19px;line-height:1}#twMenuB .n{display:flex;align-items:center;gap:4px;font-size:12px;opacity:.85}#twMenuB .n:before{content:'';width:7px;height:7px;border-radius:50%;background:#5ee27a}
+#twMenuB .dot{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#ff4d4f;color:#fff;font:800 11px/18px system-ui;text-align:center;padding:0 4px;display:none}#twMenuB.unread .dot{display:block}
+#twMenuB.on{background:var(--gold);color:#140f12;border-color:#fff}#twMenuB.on .n:before{background:#1d8a3a}
+html.rot #twMenuB{top:12px;right:12px}
+#twDrawer{position:absolute;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 50px);width:250px;max-height:calc(100% - max(12px,env(safe-area-inset-top)) - 62px);overflow-y:auto;overscroll-behavior:contain;pointer-events:auto;background:rgba(18,16,24,.92);border:1px solid rgba(255,255,255,.18);border-top:3px solid var(--gold);border-radius:14px;padding:10px;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:4;transform-origin:top right;animation:mnIn .14s ease-out}
+@keyframes mnIn{from{opacity:0;transform:scale(.94) translateY(-6px)}}
+#twDrawer.hide{display:none}html.rot #twDrawer{top:62px;right:12px;max-height:calc(100% - 74px)}
+#twDrawer .tw-on{position:static!important;display:block!important;background:none!important;border:0!important;padding:0 2px!important;min-width:0!important;max-width:none!important;font-size:14px;color:#fff!important}
+#twDrawer .tw-h{margin-bottom:8px}#twDrawer #twList{max-height:26vh}
+#twDrawer .mg{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.12)}
+#twDrawer .mg>button{position:relative!important;inset:auto!important;transform:none!important;width:auto!important;height:58px!important;margin:0!important;border-radius:11px!important;border:1px solid rgba(255,255,255,.2)!important;background:rgba(255,255,255,.08)!important;color:#fff!important;font:800 15px "Noto Sans TC",system-ui,sans-serif!important;padding:0 6px!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#twDrawer .mg>button:after{content:attr(data-l) attr(data-k);display:block;font:600 11px "Noto Sans TC",system-ui,sans-serif;opacity:.6;letter-spacing:.02em}
+#twDrawer .mg>button:active{background:rgba(255,210,63,.3)!important}
+#twDrawer #twHome span{font-size:20px}#twDrawer #twHome small{display:none}
+#twDrawer .mft{display:flex;gap:7px;margin-top:10px}#twDrawer .mft>*{flex:1}
+#twDrawer #twOut,#twDrawer #twAv{margin:0!important;min-height:38px;border-radius:10px!important;font-size:13px!important}#twDrawer #twOut{border-color:rgba(255,120,110,.5)!important;color:#ffb3ab!important}
+#townUI>.tw-on{display:none!important}
+body.mnon #touch{display:none!important}
+@media (pointer:coarse){#twDrawer .mg>button:after{content:attr(data-l)}}
+@media (max-height:500px){#twDrawer{width:330px}#twDrawer .mg{grid-template-columns:repeat(4,1fr)}#twDrawer .mg>button{height:54px!important;font-size:14px!important}}
+html.rot #twDrawer{width:330px}html.rot #twDrawer .mg{grid-template-columns:repeat(4,1fr)}html.rot #twDrawer .mg>button{height:54px!important;font-size:14px!important}
+body:not(.intown) #twMenuB,body:not(.intown) #twDrawer,body.chatup #twMenuB,body.chatup #twDrawer,body.navup #twMenuB,body.navup #twDrawer,body.mtmap #twMenuB,body.mtmap #twDrawer{display:none!important}
+#twCompass{top:calc(max(12px,env(safe-area-inset-top)) + 26px)}html.rot #twCompass{top:38px}`;document.head.appendChild(st);
+  const b=document.createElement('button');b.id='twMenuB';b.type='button';b.title='Menu (Tab)';b.setAttribute('aria-expanded','false');b.innerHTML='<i>☰</i><span>Menu</span><span class="n">1</span><span class="dot"></span>';
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation()});b.addEventListener('click',e=>{e.stopPropagation();mnOpen(!MN.open)});
+  const d=document.createElement('div');d.id='twDrawer';d.className='hide';d.setAttribute('role','dialog');d.setAttribute('aria-label','Menu');d.innerHTML='<div class="mg"></div><div class="mft"></div>';
+  $('#townUI').append(b,d);
+  ['pointerdown','touchstart','wheel'].forEach(t=>d.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+  // a tile that takes you somewhere (Search, Home door, a player in the list) closes the menu; Time / Weather / Look stay open so you can keep tapping
+  d.addEventListener('click',e=>{const t=e.target.closest('#twNav,#twHome,#twList li,#twOut');if(t)setTimeout(()=>mnOpen(false),0)});
+  d.addEventListener('pointerup',e=>{if(e.target.closest('#twNav,#twHome,#twList li'))setTimeout(()=>mnOpen(false),0)});
+  // tap anywhere else: just closes the menu (the tap does not walk you there)
+  addEventListener('pointerdown',e=>{if(!MN.open||e.target.closest('#twDrawer,#twMenuB'))return;mnOpen(false);e.stopPropagation();e.preventDefault()},true);
+  addEventListener('keydown',e=>{if(G.mode!=='town'||/INPUT|TEXTAREA/.test(e.target.tagName))return;
+    if(e.code==='Tab'&&!TOWN.ui&&!(typeof NAV!=='undefined'&&NAV.open)){e.preventDefault();mnOpen(!MN.open)}
+    else if(MN.open&&(e.code==='Escape'||e.code==='KeyK')){e.preventDefault();e.stopImmediatePropagation();mnOpen(false)}},true);
+  mnSync();setInterval(mnSync,400)}
+function mnOpen(on){MN.open=on;show('#twDrawer',on);const b=$('#twMenuB');if(b){b.classList.toggle('on',on);b.setAttribute('aria-expanded',on?'true':'false')}document.body.classList.toggle('mnon',on);if(on)mnSync()}
+const MN_TILES=[['twNav','Search','  /'],['twHome','Home door','  H'],['twTime','Time',''],['twWx','Weather','']];
+function mnSync(){const d=$('#twDrawer');if(!d)return;const g=d.querySelector('.mg'),f=d.querySelector('.mft');
+  const on=$('#townUI>.tw-on');if(on)d.prepend(on);
+  let moved=false;MN_TILES.forEach(([id,l,k])=>{const e=document.getElementById(id);if(e&&e.parentNode!==g){e.dataset.l=l;e.dataset.k=k;moved=true}});
+  if(moved)MN_TILES.forEach(([id])=>{const e=document.getElementById(id);if(e)g.appendChild(e)});   // keep a fixed order whatever loaded first
+  const nav=$('#twNav');if(nav&&nav.textContent.indexOf('Search')>=0)nav.textContent='🔍';
+  ['twAv','twOut'].forEach(id=>{const e=document.getElementById(id);if(e&&e.parentNode!==f)f.appendChild(e)});
+  const av=$('#twAv');if(av&&av.textContent==='Look')av.textContent=matchMedia('(pointer:coarse)').matches?'👤 Look':'👤 Look  V';if($('#twOut')&&$('#twOut').textContent==='Log out')$('#twOut').textContent='⏻ Log out';
+  const b=$('#twMenuB');if(b){const n=$('#twN');b.querySelector('.n').textContent=n?n.textContent:'1';const u=document.querySelectorAll('#twList em').length;b.classList.toggle('unread',u>0);b.querySelector('.dot').textContent=u||''}}
+mnInit();
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
