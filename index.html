@@ -2476,7 +2476,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
     if(d<.01){ex=Math.sin(nameHash(TOWN.name));ez=Math.cos(nameHash(TOWN.name));d=.01}
     if(moving&&(dx*-ex+dz*-ez)/d>.3)continue;   // I am the one pushing
     const k=(R2-d)*Math.min(1,dt*20),nx=me.position.x+ex/d*k,nz=me.position.z+ez/d*k;if(!tBlocked(nx,nz,.35)){me.position.x=nx;me.position.z=nz}}
-  animChibi(me,moving,dt);followTick(dt);if(typeof navTick==='function')navTick(dt);{const n=performance.now();if(!TOWN.posT||n-TOWN.posT>3000){TOWN.posT=n;posSave();if(TOWN.ex.a&&!TOWN.me.userData.hum&&avReady(TOWN.ex.a)){const o=TOWN.me,v=makeAvatar(TOWN.name,TOWN.ex.a);tScene.remove(o);v.userData.nm=TOWN.name;v.position.copy(o.position);v.rotation.y=o.rotation.y;if(o.userData.ride)setRide(v,true);TOWN.me=v}}}   // your model finished loading after you came in: swap it in
+  animChibi(me,moving,dt);followTick(dt);if(typeof navTick==='function')navTick(dt);if(typeof simTick==='function')simTick(dt);{const n=performance.now();if(!TOWN.posT||n-TOWN.posT>3000){TOWN.posT=n;posSave();if(TOWN.ex.a&&!TOWN.me.userData.hum&&avReady(TOWN.ex.a)){const o=TOWN.me,v=makeAvatar(TOWN.name,TOWN.ex.a);tScene.remove(o);v.userData.nm=TOWN.name;v.position.copy(o.position);v.rotation.y=o.rotation.y;if(o.userData.ride)setRide(v,true);TOWN.me=v}}}   // your model finished loading after you came in: swap it in
   // the gym door
   const D=TOWN.door,atDoor=D.nx!=null?Math.hypot(me.position.x-D.x,me.position.z-D.z)<2.6:Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
   TOWN.atDoor=atDoor;
@@ -3577,6 +3577,68 @@ function navTick(dt){if(!TOWN.real||!TOWN.me)return;navUI();
   bar.querySelector('.ar').style.transform='rotate('+Math.atan2(sx,sf)+'rad)';const fm=m=>m<1000?Math.round(m/5)*5+' m':(m/1000).toFixed(1)+' km';
   bar.querySelector('.t span').textContent=D.n;
   bar.querySelector('.t small').textContent=NAV.done?'Arrived':(!NAV.net?'Loading streets… ':'')+(turn&&turn.s*4<400?(turn.left?'↰ Turn left':'↱ Turn right')+' in '+fm(turn.s*4)+' · ':'')+fm(left*4)+' to go';}
+/* ---------- simulated townsfolk (模擬市民) ----------
+   Lightweight people who walk the real road network (map/roadnet.json, shared with place search).
+   How many depends on the area (101, MRT exits, station), the hour (rush hours busy, late night empty)
+   and the weather (rain thins the street and opens umbrellas). All of them are drawn with a handful of
+   InstancedMeshes (a few draw calls in total), no names, never in the online list, not part of the network. */
+const SIM={on:!/[?&]npc=0/.test(location.search)&&localStorage.getItem('pfNpc')!=='0',list:[],cap:0,M:null,W:new Map(),WS:8,t:0,want:0,hot:null};
+/* road widths from the map tiles as they load: people keep to the side of wide roads (the pavement), the middle of footpaths */
+{const _bc=buildChunk;buildChunk=function(D,key){try{if(D&&D.R)for(const r of D.R){const p=r.p;for(let k=0;k<p.length-1;k++){const a=p[k],b=p[k+1],S=SIM.WS;for(let cx=Math.floor(Math.min(a[0],b[0])/S);cx<=Math.floor(Math.max(a[0],b[0])/S);cx++)for(let cz=Math.floor(Math.min(a[1],b[1])/S);cz<=Math.floor(Math.max(a[1],b[1])/S);cz++){const q=cx+','+cz;(SIM.W.get(q)||SIM.W.set(q,[]).get(q)).push([a[0],a[1],b[0],b[1],r.w||1,r.f?1:0])}}}}catch(e){}return _bc(D,key)}}
+function simWidth(x,z){const S=SIM.WS,cx=Math.floor(x/S),cz=Math.floor(z/S);let best=null,bd=3;
+  for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){const L=SIM.W.get(i+','+j);if(!L)continue;for(const s of L){const dx=s[2]-s[0],dz=s[3]-s[1],LL=dx*dx+dz*dz||1e-9;let t=((x-s[0])*dx+(z-s[1])*dz)/LL;t=t<0?0:t>1?1:t;const d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);if(d<bd){bd=d;best=s}}}
+  return best?{w:best[4],f:best[5]}:{w:1.2,f:0}}
+/* how busy the street is right now: hour of day (Taipei, or the Time button), weekday, weather */
+function simHourCurve(h){const K=[[0,.07],[5,.05],[6.5,.25],[8,1],[9.5,.7],[11,.55],[12.3,.9],[13.5,.6],[16,.6],[18,1],[19.5,.85],[21,.6],[22.5,.35],[24,.07]];let i=0;while(i<K.length-2&&K[i+1][0]<=h)i++;const a=K[i],b=K[i+1];return a[1]+(b[1]-a[1])*Math.min(1,Math.max(0,(h-a[0])/(b[0]-a[0])))}
+function simHour(){const I=TOWN.todI;return TODH[I]==null?taipeiHour():I===3?(TOWN.ss||18)-.3:TODH[I]}
+function simLevel(){const h=simHour();let v=simHourCurve(h);const d=new Date(Date.now()+8*3600e3).getUTCDay();if(TODH[TOWN.todI]==null&&(d===0||d===6))v=h>=10&&h<23?Math.max(v,.75):v*.8;   // weekends: no rush, busy all afternoon and evening
+  const W=TOWN.wxW||wxNow();if(W.storm)v*=.25;else if(W.rain)v*=1-.45*W.rain;return v}
+/* hot spots: around 101, every MRT exit, 台北車站 */
+function simHot(x,z){if(!SIM.hot){const H=[[0,0,30,1.2],[0,-12,18,.6]];const M=TOWN.mrt;if(M&&M.exits){for(const e of M.exits)H.push([e.x,e.z,14,/台北車站|臺北車站/.test(e.station||'')?.9:.55])}if(M&&M.exits)SIM.hot=H;else return 1}
+  let v=.35;for(const[hx,hz,r,w]of SIM.hot){const dx=x-hx,dz=z-hz,d2=dx*dx+dz*dz;if(d2<r*r*9)v+=w*Math.exp(-d2/(r*r))}return Math.min(1.6,v)}
+/* the figures: body, head, hair, two legs, two arms, umbrella, each one InstancedMesh */
+const SIMC={skin:['#ffe0c8','#f5c9a6','#e0ac85','#c99572','#b97d57'],hair:['#1c1815','#2b1d16','#3a2a20','#4a3020','#6b4a33','#8a8a8a','#d8d2c8','#7a4a25'],
+  top:['#f2f2f2','#e8e8e8','#20232a','#2f3e57','#5b6c7d','#8a2b2b','#c9a227','#3f6e5a','#d97b6c','#6d5a8a','#b0b7c0','#ffffff','#344a7a','#e7d3b0','#7c8b5a'],
+  pants:['#1f2430','#2b2d42','#3d405b','#4a4e57','#2c3e50','#5c4033','#a89f91','#1d3557','#222'],umb:['#1b1b1f','#2f3e57','#8a2b2b','#3f6e5a','#c9a227','#d6d6d6','#5b3f8a','#e07a8a']};
+function simBuild(){if(SIM.M)return SIM.M;const N=SIM.cap,mat=c=>new THREE.MeshToonMaterial({color:'#fff',gradientMap:twGrad}),
+  mk=(geo,n)=>{const m=new THREE.InstancedMesh(geo,mat(),n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<n;i++)m.setColorAt(i,new THREE.Color('#fff'));m.count=0;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=false;tScene.add(m);return m};
+  const legG=new THREE.CylinderGeometry(.075,.07,.42,6);legG.translate(0,-.21,0);const armG=new THREE.CylinderGeometry(.06,.055,.36,6);armG.translate(0,-.18,0);
+  const hairG=new THREE.SphereGeometry(.27,10,6,0,Math.PI*2,0,Math.PI*.55);const umbG=new THREE.ConeGeometry(.62,.26,10,1,true);umbG.translate(0,.13,0);const umb=new THREE.InstancedMesh(umbG,new THREE.MeshToonMaterial({color:'#fff',gradientMap:twGrad,side:THREE.DoubleSide}),N);umb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);for(let i=0;i<N;i++)umb.setColorAt(i,new THREE.Color('#fff'));umb.count=0;umb.frustumCulled=false;tScene.add(umb);
+  SIM.M={body:mk(new THREE.CylinderGeometry(.19,.23,.55,8),N),head:mk(new THREE.SphereGeometry(.25,10,8),N),hair:mk(hairG,N),leg:mk(legG,N*2),arm:mk(armG,N*2),umb,o:new THREE.Object3D(),m:new THREE.Matrix4(),p:new THREE.Matrix4()};return SIM.M}
+function simColors(a,i){const M=SIM.M,c=new THREE.Color(),r=a.r,P=(L,k)=>L[(r>>>k)%L.length];
+  M.body.setColorAt(i,c.set(P(SIMC.top,0)));M.head.setColorAt(i,c.set(P(SIMC.skin,4)));M.hair.setColorAt(i,c.set(a.old?SIMC.hair[5+(r>>>8)%2]:P(SIMC.hair.slice(0,5),8)));
+  const pc=P(SIMC.pants,12);M.leg.setColorAt(i*2,c.set(pc));M.leg.setColorAt(i*2+1,c);const tc=P(SIMC.top,0);M.arm.setColorAt(i*2,c.set(tc));M.arm.setColorAt(i*2+1,c);M.umb.setColorAt(i,c.set(P(SIMC.umb,16)));
+  for(const k of['body','head','hair','leg','arm','umb'])M[k].instanceColor.needsUpdate=true}
+/* walking along the network */
+function simPos(a){const e=NAV.net.E[a.e],C=e.C,P=e.P;let k=a.k;while(k<P.length-2&&C[k+1]<a.s)k++;while(k>0&&C[k]>a.s)k--;a.k=k;const p=P[k],q=P[k+1],L=(C[k+1]-C[k])||1e-6,t=(a.s-C[k])/L,dx=(q[0]-p[0])/L,dz=(q[1]-p[1])/L,sg=a.d;   // d: +1 along, -1 against
+  return{x:p[0]+(q[0]-p[0])*t+(-dz*sg)*a.off,z:p[1]+(q[1]-p[1])*t+(dx*sg)*a.off,yaw:Math.atan2(dx*sg,dz*sg)}}
+function simLane(a){const e=NAV.net.E[a.e],m=e.P[Math.floor(e.P.length/2)],R=simWidth(m[0],m[1]);let off=R.f||R.w<1.4?(((a.r>>>3)%7)-3)*.08:R.w/2+.35+((a.r>>>5)%5)*.12;   // footpaths: in the middle; roads: on the pavement, each person a little different
+  a.off=off;for(let i=0;i<3&&a.off>.3;i++){const p=simPos(a);if(!tBlocked(p.x,p.z,.25))break;a.off*=.55}}
+function simNext(a){const N=NAV.net,e=N.E[a.e],v=a.d>0?e.b:e.a,L=N.adj[v];let c=L.filter(j=>j!==a.e);if(!c.length)c=L;
+  const j=c[Math.floor(Math.random()*c.length)],f=N.E[j];a.e=j;a.d=f.a===v?1:-1;a.s=a.d>0?0:f.L;a.k=a.d>0?0:Math.max(0,f.P.length-2);simLane(a)}
+function simSpawn(px,pz,r0,r1){const N=NAV.net;for(let t=0;t<8;t++){const an=Math.random()*Math.PI*2,rr=r0+Math.random()*(r1-r0),x=px+Math.sin(an)*rr,z=pz+Math.cos(an)*rr;
+  if(Math.random()>simHot(x,z)/1.6)continue;const L=N.G.get(Math.floor(x/N.S)+','+Math.floor(z/N.S));if(!L||!L.length)continue;const c=L[Math.floor(Math.random()*L.length)],ei=Math.floor(c/4096),k=c%4096,e=N.E[ei];
+  const r=(Math.random()*4294967296)>>>0,a={e:ei,k,s:e.C[k]+Math.random()*(e.C[k+1]-e.C[k]),d:Math.random()<.5?1:-1,sp:1.1+Math.random()*.6,ph:Math.random()*6,r,old:r%9===0,h:.9+((r>>>20)%5)*.04,umbOK:(r>>>24)%6!==0,stop:0};
+  if(a.old)a.sp*=.75;simLane(a);const p=simPos(a);if(tBlocked(p.x,p.z,.2))continue;return a}return null}
+function simTick(dt){if(!SIM.on||!TOWN.real||!TOWN.me)return;
+  if(!NAV.net){navNetLoad();return}
+  if(!SIM.cap)SIM.cap=VW()<=1000||/iPhone|Android/.test(navigator.userAgent)?70:150;const M=simBuild(),me=TOWN.me.position,R1=58;
+  SIM.t-=dt;if(SIM.t<=0){SIM.t=.5;SIM.want=Math.round(SIM.cap*Math.min(1,simLevel()*simHot(me.x,me.z)*.8))}
+  const L=SIM.list;
+  for(let i=L.length-1;i>=0;i--){const p=L[i].p;if(!p||Math.hypot(p.x-me.x,p.z-me.z)>R1+8||(L.length>SIM.want+4&&Math.hypot(p.x-me.x,p.z-me.z)>34&&Math.random()<.05)){L.splice(i,1)}}   // far away, or too many: leave quietly out of sight
+  for(let n=0;n<4&&L.length<Math.min(SIM.want,SIM.cap);n++){const a=simSpawn(me.x,me.z,L.length<SIM.want*.5&&!SIM.seeded?3:36,R1);if(a)L.push(a);else break}if(L.length>=SIM.want*.5)SIM.seeded=1;
+  const W=TOWN.wxW||{},rain=W.rain>0,o=M.o,m=M.m,pm=M.p;let i=0;
+  for(const a of L){if(a.stop>0)a.stop-=dt;else{a.s+=a.d*a.sp*(rain?1.15:1)*dt;const e=NAV.net.E[a.e];if(a.s<0||a.s>e.L)simNext(a);if(Math.random()<dt*.012)a.stop=1+Math.random()*3}   // now and then someone stops (phone, shop window)
+    const p=simPos(a);let x=p.x,z=p.z;const dx=x-me.x,dz=z-me.z,d=Math.hypot(dx,dz);if(d<1.3&&d>.01){x=me.x+dx/d*1.3;z=me.z+dz/d*1.3}   // step round the player
+    a.p={x,z};const mv=a.stop<=0;if(mv)a.ph+=dt*a.sp*5.2;const sw=mv?Math.sin(a.ph):0,bob=mv?Math.abs(Math.cos(a.ph))*.04:0,h=a.h;
+    o.position.set(x,bob,z);o.rotation.set(0,p.yaw,0);o.scale.setScalar(h);o.updateMatrix();pm.copy(o.matrix);
+    const put=(mesh,idx,lx,ly,lz,rx,sx)=>{o.position.set(lx,ly,lz);o.rotation.set(rx||0,0,0);o.scale.set(sx||1,1,sx||1);o.updateMatrix();m.multiplyMatrices(pm,o.matrix);mesh.setMatrixAt(idx,m)};
+    put(M.body,i,0,.72,0,a.old?.12:0);put(M.head,i,0,1.27-(a.old?.04:0),a.old?.08:0);put(M.hair,i,0,1.31-(a.old?.04:0),a.old?.06:-.02,-.25);
+    put(M.leg,i*2,-.1,.46,0,sw*.55);put(M.leg,i*2+1,.1,.46,0,-sw*.55);
+    const um=rain&&a.umbOK;put(M.arm,i*2,-.25,.96,um?.12:0,um?-1.2:-sw*.5);put(M.arm,i*2+1,.25,.96,0,sw*.5);
+    if(um)put(M.umb,i,-.12,1.75,.12,0);else{o.position.set(0,-50,0);o.rotation.set(0,0,0);o.scale.set(0,0,0);o.updateMatrix();M.umb.setMatrixAt(i,o.matrix)}
+    if(a.ci!==i){simColors(a,i);a.ci=i}i++}
+  for(const k of['body','head','hair','umb'])M[k].count=i;M.leg.count=M.arm.count=i*2;for(const k of['body','head','hair','leg','arm','umb'])M[k].instanceMatrix.needsUpdate=true}
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
