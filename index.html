@@ -2430,7 +2430,7 @@ function onTownPeers(list){const seen=new Set();
   for(const{peer,presence:p}of list){if(!p||typeof p!=='object'||!Number.isFinite(+p.x)||!Number.isFinite(+p.z))continue;
     const n=String(p.n||'?').slice(0,12);seen.add(peer);let o=TOWN.others.get(peer);
     const a=AVS[p.a]||AVC[p.a]?p.a:'';if(!o||o.n!==n||o.a!==a||(a&&AVS[a]&&!o.av.userData.hum&&avReady(a))||(AVC[a]&&AVC[a].hairM&&!o.av.userData.hairOK&&GLBS[AVC[a].hairM]&&!(GLBS[AVC[a].hairM] instanceof Promise))){const old=o&&o.av;if(old)tScene.remove(old);o={...(o||{}),n,a,av:makeAvatar(n,a),x:+p.x,z:+p.z};if(old){o.av.position.copy(old.position);o.av.rotation.y=old.rotation.y}else o.av.position.set(o.x,0,o.z);TOWN.others.set(peer,o)}
-    {const B=TOWN.bnd||[-28,-28,28,28];o.tx=clamp(+p.x,B[0],B[2]);o.tz=clamp(+p.z,B[1],B[3])}o.r=+p.r||0;o.g=!!p.g;o.mt=!!p.mt;setRide(o.av,!!p.bk);townSocial(o,p)}
+    {const B=TOWN.bnd||[-28,-28,28,28];o.tx=clamp(+p.x,B[0],B[2]);o.tz=clamp(+p.z,B[1],B[3])}o.r=+p.r||0;o.g=!!p.g;o.mt=!!p.mt;setRide(o.av,!!p.bk);townSocial(o,p);if(typeof drPeer==='function')drPeer(peer,o,p)}
   for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id);if(o.u&&TOWN.chats[o.u]&&(TOWN.chats[o.u].ok||TOWN.chats[o.u].pending)){const open=TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u;chatEnd(o.u,false);if(open){TOWN.ui=null;townClose()}townLog('',o.n+' left the chat')}}
   townList()}
 function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym||TOWN.metro||TOWN.stn,{mt:TOWN.metro,sn:TOWN.stn}]].concat([...TOWN.others.values()].map(o=>[o.n,o.g,o]));
@@ -2465,6 +2465,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   if(dx||dz)TOWN.tgt=null;
   if(TOWN.hold)TOWN.tgt=townPick(TOWN.hold.x,TOWN.hold.y)||TOWN.tgt;
   if(!dx&&!dz&&TOWN.tgt){const ex=TOWN.tgt.x-me.position.x,ez=TOWN.tgt.z-me.position.z,d=Math.hypot(ex,ez);if(d<.15&&!TOWN.hold)TOWN.tgt=null;else if(d>.15){dx=ex/d;dz=ez/d}}
+  if(typeof drCtl==='function'){const c=drCtl(dx,dz,dt);if(c){dx=c[0];dz=c[1];TOWN.tgt=null}}   // the home door can walk you
   const L=Math.hypot(dx,dz),moving=L>0;if(TOWN.ui&&L)dx=dz=0;
   if(moving){dx/=L;dz/=L;let sp=(me.userData.ride?TOWN.RIDE:5.2)*dt;for(let i=0;i<6&&tBumps(me.position.x+dx*sp,me.position.z+dz*sp);i++)sp*=.5;   // walk up to the other player, not into them
     const nx=me.position.x+dx*sp,nz=me.position.z+dz*sp;
@@ -2485,7 +2486,7 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   if(!TOWN.mtN||++TOWN.mtN>3){TOWN.mtN=1;mtTownTick();if(typeof snTownTick==='function')snTownTick()}
   if(TOWN.mat)TOWN.mat.material.opacity=.35+.25*Math.sin(performance.now()/300);
   if(TOWN.spray){const s=1+.12*Math.sin(performance.now()/180);TOWN.spray.scale.set(s,1.2/s,s)}
-  for(const o of TOWN.others.values()){const av=o.av;av.visible=!o.g;const ex=o.tx-av.position.x,ez=o.tz-av.position.z,d=Math.hypot(ex,ez);
+  for(const o of TOWN.others.values()){const av=o.av;av.visible=!o.g&&!o.dh;const ex=o.tx-av.position.x,ez=o.tz-av.position.z,d=Math.hypot(ex,ez);
     if(d>6){av.position.x=o.tx;av.position.z=o.tz}else{av.position.x+=ex*Math.min(1,dt*8);av.position.z+=ez*Math.min(1,dt*8)}
     {const mx=av.position.x-me.position.x,mz=av.position.z-me.position.z,md=Math.hypot(mx,mz);if(md<PR&&!o.g){const u=md>.01?1/md:0;av.position.x=me.position.x+(u?mx*u:1)*PR;av.position.z=me.position.z+(u?mz*u:0)*PR}}   // never draw two players inside each other, whatever the lag
     let dr=o.r-av.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));av.rotation.y+=dr*Math.min(1,dt*10);animChibi(av,d>.05,dt)}
@@ -3760,6 +3761,110 @@ function poTick(dt){if(!PO.on||!TOWN.real||!TOWN.me||TOWN.metro||TOWN.stn){if(PO
       if(Math.abs(lx)<hx&&Math.abs(lz)<hz){let nx=lx,nz=lz;if(hx-Math.abs(lx)<hz-Math.abs(lz))nx=Math.sign(lx||1)*hx;else nz=Math.sign(lz||1)*hz;me.x=a.x+nx*c+nz*sn;me.z=a.z-nx*sn+nz*c}}}
   poFigEnd()}
 function poHide(){if(PO.F){PO.F.i=0;poFigEnd()}for(const a of PO.veh)if(a.g)tScene.remove(a.g);PO.veh.length=0;PO.foot.length=0}
+/* ---------- Home door (任意門): press H or the 🚪 button, a door rises out of the ground in front of you; walk in and you come out of a second door at the place everyone starts from (TOWN.spawn). Outdoors only (not in the MRT or inside Taipei Main Station). Other players see both doors. ---------- */
+const DR={st:null,t:0,me:null,mine:[],old:[],peers:new Map(),seq:0,pH:false};
+const DR_W=1.4,DR_H=2.85,DR_S=1.4,DR_CLIP=new THREE.Plane(new THREE.Vector3(0,1,0),.002);   // the door is cut at the ground, so it looks like it grows out of it
+function drMat(c,o){return new THREE.MeshToonMaterial(Object.assign({color:c,gradientMap:twGrad,clippingPlanes:[DR_CLIP]},o||{}))}
+function drArch(w,h){const s=new THREE.Shape(),r=w/2;s.moveTo(-r,0);s.lineTo(r,0);s.lineTo(r,h-r);s.absarc(0,h-r,r,0,Math.PI,false);s.lineTo(-r,0);return s}
+function drSwirl(){if(DR.tex)return DR.tex;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  const rg=g.createRadialGradient(128,128,4,128,128,182);rg.addColorStop(0,'#ffffff');rg.addColorStop(.22,'#fff3c4');rg.addColorStop(.5,'#ff9fc8');rg.addColorStop(.8,'#9b74ff');rg.addColorStop(1,'#4a3bb8');g.fillStyle=rg;g.fillRect(0,0,256,256);
+  g.globalCompositeOperation='lighter';for(let a=0;a<5;a++){g.beginPath();for(let i=0;i<=80;i++){const t=i/80,ang=a*Math.PI*2/5+t*5.2,r=8+t*170;const x=128+Math.cos(ang)*r,y=128+Math.sin(ang)*r;i?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=10;g.stroke()}
+  for(let i=0;i<40;i++){const x=Math.random()*256,y=Math.random()*256;g.fillStyle='rgba(255,255,255,'+(.3+Math.random()*.6)+')';g.beginPath();g.arc(x,y,1+Math.random()*2,0,7);g.fill()}
+  const t=new THREE.CanvasTexture(c);t.center.set(.5,.5);DR.tex=t;return t}
+/* one door: rises, opens, holds open until released, closes, sinks, goes */
+function drMake(x,z,th,label){R.localClippingEnabled=true;const g=new THREE.Group();g.position.set(x,-DR_H*DR_S-.4,z);g.rotation.y=th;g.scale.setScalar(DR_S);tScene.add(g);
+  const w=DR_W,h=DR_H;
+  // frame: a cream arch with the opening cut out, on a low stone step
+  const fs=drArch(w+.38,h+.19);fs.holes.push(drArch(w,h));const fg=new THREE.ExtrudeGeometry(fs,{depth:.24,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:2,curveSegments:20});fg.translate(0,0,-.12);
+  const fr=new THREE.Mesh(fg,drMat('#f7ebd3'));fr.castShadow=true;g.add(fr);
+  const step=new THREE.Mesh(new THREE.BoxGeometry(w+.7,.14,.9),drMat('#cfc6b6'));step.position.y=.07;step.castShadow=step.receiveShadow=true;g.add(step);
+  // the door leaf: hinged on its left edge, opens towards you
+  const hinge=new THREE.Group();hinge.position.set(-w/2,0,.05);g.add(hinge);
+  const lg=new THREE.ExtrudeGeometry(drArch(w-.04,h-.02),{depth:.08,bevelEnabled:false,curveSegments:20});lg.translate(w/2,0,-.04);
+  const leaf=new THREE.Mesh(lg,drMat('#ee6a8d'));leaf.castShadow=true;hinge.add(leaf);
+  for(const sz of[1,-1]){const pz=sz*.045;   // both faces: a gold inset line, a round window, a brass knob
+    const tr=new THREE.Mesh(new THREE.TorusGeometry(.2,.025,8,28),drMat('#f2c14e'));tr.position.set(w/2,h-.62,pz);hinge.add(tr);
+    const wn=new THREE.Mesh(new THREE.CircleGeometry(.19,24),drMat('#bfe9ff',{emissive:'#6fc2ff',emissiveIntensity:.35,side:THREE.DoubleSide}));wn.position.set(w/2,h-.62,pz+sz*.002);hinge.add(wn);
+    const pn=new THREE.Mesh(new THREE.BoxGeometry(w-.44,.9,.02),drMat('#e25680'));pn.position.set(w/2,.85,pz);hinge.add(pn);
+    const kn=new THREE.Mesh(new THREE.SphereGeometry(.07,12,10),drMat('#f2c14e'));kn.position.set(w-.2,1.25,sz*.11);hinge.add(kn)}
+  // inside the opening: the light of the other place (hides what is behind the door)
+  const pg=new THREE.ShapeGeometry(drArch(w,h),20),uv=pg.attributes.uv,ps=pg.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,(ps.getX(i)+w/2)/w,ps.getY(i)/h);
+  const portal=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:drSwirl(),transparent:true,opacity:0,clippingPlanes:[DR_CLIP]}));portal.position.z=.01;portal.visible=false;g.add(portal);
+  const back=new THREE.Mesh(new THREE.ShapeGeometry(drArch(w,h),20),new THREE.MeshBasicMaterial({color:'#f7ebd3',transparent:true,opacity:0,clippingPlanes:[DR_CLIP]}));back.rotation.y=Math.PI;back.position.z=-.01;back.visible=false;g.add(back);   // from behind, the open door shows nothing special
+  // a glowing ring on the ground and sparkles while it moves
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.55,1.55,40),new THREE.MeshBasicMaterial({color:'#ffb3d1',transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));ring.rotation.x=-Math.PI/2;ring.position.set(x,.06,z);tScene.add(ring);
+  const sp=[];for(let i=0;i<16;i++){const m=new THREE.Mesh(new THREE.OctahedronGeometry(.07),new THREE.MeshBasicMaterial({color:i%3?'#ffe08a':'#ffd0e6',transparent:true,opacity:0,depthWrite:false}));tScene.add(m);sp.push({m,a:Math.random()*7,r:.5+Math.random()*1.1,v:.8+Math.random()*1.6,y:0})}
+  let lab=null;if(label){lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tLabel(label,{w:512,h:110,font:'900 50px "Noto Sans TC",sans-serif',col:'#fff',stroke:'rgba(120,30,70,.85)'}),transparent:true,depthTest:false,opacity:0}));lab.scale.set(2.1,.45,1);lab.position.set(0,h+.75,0);lab.renderOrder=9;g.add(lab)}
+  return{g,hinge,portal,back,ring,sp,lab,x,z,th,ph:'rise',t:0,rel:false,wait:false}}
+function drEase(t){t=Math.min(1,Math.max(0,t));return 1-(1-t)*(1-t)*(1-t)}
+function drSfx(k){try{if(!AC)return;if(k==='rise'){noise(.7,.14,180);tone(140,280,.6,'triangle',.07)}else if(k==='open'){tone(660,990,.22,'sine',.08);setTimeout(()=>tone(990,1320,.3,'sine',.06),110)}else if(k==='whoosh'){noise(.55,.18,1400);tone(300,1400,.5,'sine',.05)}else if(k==='close'){noise(.08,.22,500);tone(170,90,.14,'sine',.22)}}catch(e){}}
+function drUpd(d,dt,mine){if(d.wait)return;d.t+=dt;const T=d.t,g=d.g;
+  if(d.ph==='rise'){if(T===dt&&mine)drSfx('rise');const k=drEase(T/.75);g.position.y=(-DR_H*DR_S-.4)*(1-k)+Math.sin(T*40)*.02*(1-k);d.ring.material.opacity=.85*Math.min(1,T*4);d.ring.scale.setScalar((.6+.5*k)*DR_S);if(T>=.75){g.position.y=0;d.ph='open';d.t=0;if(mine)drSfx('open')}}
+  else if(d.ph==='open'){const k=drEase(T/.5);d.hinge.rotation.y=-1.95*k;d.portal.visible=d.back.visible=true;d.portal.material.opacity=d.back.material.opacity=Math.min(1,T*3);d.ring.material.opacity=.85-.5*k;if(T>=.5){d.ph='hold';d.t=0}}
+  else if(d.ph==='hold'){d.ring.material.opacity=.3+.12*Math.sin(T*4);if(d.rel){d.ph='close';d.t=0;if(mine)drSfx('close')}}
+  else if(d.ph==='close'){const k=drEase(T/.4);d.hinge.rotation.y=-1.95*(1-k);if(T>=.4){d.portal.visible=d.back.visible=false;d.ph='sink';d.t=0}}
+  else if(d.ph==='sink'){const k=Math.min(1,T/.7),e=k*k;g.position.y=(-DR_H*DR_S-.4)*e;d.ring.material.opacity=.7*(1-k);if(T>=.7){d.ph='gone';drKill(d)}}
+  if(d.lab)d.lab.material.opacity=d.ph==='hold'?Math.min(1,T*3):0;
+  if(d.portal.visible&&d.portal.material.map)d.portal.material.map.rotation-=dt*1.6;
+  const busy=d.ph==='rise'||d.ph==='sink'||d.ph==='open'&&T<.25;for(const s of d.sp){if(busy&&s.m.material.opacity<.05&&Math.random()<dt*6){s.y=0;s.m.material.opacity=1}s.y+=dt*s.v;s.a+=dt*2;s.m.position.set(d.x+Math.cos(s.a)*s.r,s.y,d.z+Math.sin(s.a)*s.r);s.m.rotation.y+=dt*5;s.m.material.opacity=Math.max(0,s.m.material.opacity-dt*.9)}}
+function drKill(d){tScene.remove(d.g,d.ring);for(const s of d.sp){tScene.remove(s.m);s.m.geometry.dispose();s.m.material.dispose()}d.g.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(o.material.map&&o.material.map!==DR.tex)o.material.map.dispose();o.material.dispose()}});d.ring.geometry.dispose();d.ring.material.dispose();d.ph='gone'}
+/* where the doors go */
+function drLocal(d,p){const dx=p.x-d.x,dz=p.z-d.z,c=Math.cos(d.th),s=Math.sin(d.th);return{x:dx*c-dz*s,z:dx*s+dz*c}}
+function drWorld(d,lx,lz){const c=Math.cos(d.th),s=Math.sin(d.th);return{x:d.x+lx*c+lz*s,z:d.z-lx*s+lz*c}}
+function drFree(x,z,th){const c=Math.cos(th),s=Math.sin(th);for(const[lx,lz]of[[0,0],[-1.1,0],[1.1,0],[0,1.2],[0,2.4],[0,-.7]])if(tBlocked(x+lx*c+lz*s,z-lx*s+lz*c,.3))return false;return true}
+function drHome(){const S=TOWN.spawn||{x:0,z:5},D=TOWN.door||{},nx=D.nx!=null?D.nx:0,nz=D.nz!=null?D.nz:1;return{x:S.x+nx*1.2,z:S.z+nz*1.2,th:Math.atan2(nx,nz)}}
+function drExitSpot(){const H=drHome();for(let i=0;i<40;i++){const r=i?.6+i*.18:0,a=i*2.4,x=H.x+Math.sin(a)*r,z=H.z+Math.cos(a)*r;if(drFree(x,z,H.th))return{x,z,th:H.th}}return H}
+function drIndoor(){return!!(TOWN.metro||TOWN.stn||TOWN.inGym||G.mode!=='town')}
+function drStart(){const me=TOWN.me;if(!me||DR.st||TOWN.ui)return;
+  if(drIndoor()){townSay('The door only opens outdoors. Go outside first.');return}
+  const H=drHome();if(Math.hypot(me.position.x-H.x,me.position.z-H.z)<7){townSay('You are already at home.');return}
+  if(me.userData.ride){setRide(me,false);delete TOWN.ex.bk;document.body.classList.remove('riding')}   // the bike is put away before you go through
+  if(typeof followStop==='function'&&TOWN.follow)followStop();TOWN.tgt=null;
+  const fol=TOWN.real&&camFollow(),base=fol?me.rotation.y:Math.PI;   // follow view: in front of you; north-up view: just north of you, facing the camera
+  let spot=null;for(const da of[0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,Math.PI])for(const r of[2.8,3.6,2.2]){const a=base+da,x=me.position.x+Math.sin(a)*r,z=me.position.z+Math.cos(a)*r,th=a+Math.PI;if(drFree(x,z,th)){spot={x,z,th};break}if(spot)break}
+  if(!spot){townSay('No room for the door here. Step into the open.');return}
+  DR.seq=(DR.seq+1)%1000;DR.me=drMake(spot.x,spot.z,spot.th,'Walk in → Home');DR.mine.push(DR.me);DR.st='out';DR.t=0;TOWN.ex.dr=[1,+spot.x.toFixed(2),+spot.z.toFixed(2),+spot.th.toFixed(3),DR.seq];townSend(true)}
+function drFx(on){let f=$('#drFx');if(!f){f=document.createElement('div');f.id='drFx';document.body.appendChild(f)}f.classList.toggle('on',!!on)}
+function drSteer(d,lx,lz){const me=TOWN.me.position,w=drWorld(d,lx,lz),ex=w.x-me.x,ez=w.z-me.z,l=Math.hypot(ex,ez);return l<.05?[0,0]:[ex/l,ez/l]}
+/* called by townFrame each frame with the stick direction; returns a direction to use instead, or null to leave you in control */
+function drCtl(dx,dz,dt){drUI();const me=TOWN.me;
+  const h=keys.has('KeyH')||DR.tap,hp=h&&!DR.pH;DR.pH=h;DR.tap=false;
+  for(const[k,r]of DR.peers){if(r.d&&r.d.ph!=='gone')drUpd(r.d,dt,false);if(!TOWN.others.has(k)){if(r.d&&r.d.ph!=='gone')drKill(r.d);DR.peers.delete(k)}}
+  for(const m of DR.old)if(m.ph!=='gone')drUpd(m,dt,false);DR.old=DR.old.filter(m=>m.ph!=='gone');
+  for(const m of DR.mine)if(m.ph!=='gone')drUpd(m,dt,true);DR.mine=DR.mine.filter(m=>m.ph!=='gone');const d=DR.me;DR.t+=dt;if(!!DR.st!==DR.on){DR.on=!!DR.st;document.body.classList.toggle('drgo',DR.on)}
+  if(!DR.st){if(hp&&!TOWN.ui&&!(typeof NAV!=='undefined'&&NAV.open))drStart();return null}
+  const L=drLocal(d,me.position);
+  switch(DR.st){
+  case'out':if(d.ph==='hold'){DR.st='wait';DR.t=0}return[0,0];
+  case'wait':{if(hp){DR.st='auto';DR.t=0;return drSteer(d,0,.9)}
+    const far=Math.hypot(L.x,L.z);if(far>12||DR.t>20){d.rel=true;delete TOWN.ex.dr;DR.st=null;townSend(true);return null}
+    if(L.z<1&&L.z>-.25&&Math.abs(L.x)<.85){DR.st='in';DR.t=0;return drSteer(d,0,-.7)}
+    if(dx||dz){const nl=drLocal(d,{x:me.position.x+dx*.3,z:me.position.z+dz*.3});if(Math.abs(nl.z)<.35&&Math.abs(nl.x)<1.35)return[0,0]}   // the frame and the closed side are solid
+    return null}
+  case'auto':{if(L.z<1&&Math.abs(L.x)<.25||DR.t>3){DR.st='in';DR.t=0}return drSteer(d,0,.9)}
+  case'in':{if(L.z<-.55||DR.t>1.6){me.visible=false;TOWN.ex.dh=1;delete TOWN.ex.dr;d.rel=true;DR.st='fade';DR.t=0;drSfx('whoosh');townSend(true);return[0,0]}return drSteer(d,0,-.8)}
+  case'fade':{if(DR.t===dt)setTimeout(()=>drFx(1),380);if(DR.t<.85)return[0,0];
+    const S=drExitSpot(),x=DR.me=drMake(S.x,S.z,S.th,null);DR.mine.push(x);x.wait=true;const p=drWorld(x,0,-.55);me.position.set(p.x,0,p.z);me.rotation.y=S.th;
+    if(TOWN.real&&camFollow())TOWN.hd=S.th+Math.PI;TOWN.camInit=0;TOWN.tgt=null;TOWN.ex.dr=[2,+S.x.toFixed(2),+S.z.toFixed(2),+S.th.toFixed(3),DR.seq];townSend(true);if(typeof posSave==='function')posSave();DR.st='load';DR.t=0;return[0,0]}
+  case'load':{const T=TOWN.tiles,ok=!T||!TOWN.map||!TOWN.map.tiles||tilesNear(me.position.x,me.position.z,1).every(k=>T.on.has(k));if(DR.t>.4&&ok||DR.t>6){drFx(0);d.wait=false;DR.st='xopen';DR.t=0}return[0,0]}
+  case'xopen':{if(d.ph==='open'&&d.t>.2||d.ph==='hold'){me.visible=true;delete TOWN.ex.dh;townSend(true);DR.st='xwalk';DR.t=0}return[0,0]}
+  case'xwalk':{if(L.z>1.9||DR.t>2.5){d.rel=true;delete TOWN.ex.dr;DR.st=null;townSend(true);return null}return drSteer(d,0,2.1)}}
+  return null}
+/* other players' doors (presence: dr=[1 entrance | 2 exit, x, z, angle, n], dh=1 while they are inside) */
+function drPeer(peer,o,p){o.dh=!!p.dh;const r=DR.peers.get(peer)||{key:''},dr=Array.isArray(p.dr)&&p.dr.length>=5&&p.dr.slice(1,4).every(v=>Number.isFinite(+v))?p.dr:null,key=dr?dr.join(','):'';
+  if(key!==r.key){if(r.d&&r.d.ph!=='gone'){r.d.rel=true;DR.old.push(r.d)}r.key=key;r.d=null;
+    if(dr&&TOWN.me&&Math.hypot(+dr[1]-TOWN.me.position.x,+dr[2]-TOWN.me.position.z)<70)r.d=drMake(+dr[1],+dr[2],+dr[3],null)}
+  DR.peers.set(peer,r)}
+function drUI(){if(DR.ui)return;DR.ui=1;
+  const st=document.createElement('style');st.textContent=
+   '#twHome{position:absolute;right:calc(max(16px,env(safe-area-inset-right)) + 68px);bottom:calc(env(safe-area-inset-bottom) + 210px);width:58px;height:58px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(18,16,24,.6);color:#fff;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:26px;line-height:1;cursor:pointer;touch-action:none}'+
+   '#twHome small{font-size:10px;opacity:.7;margin-top:2px}html.rot #twHome{right:76px;bottom:142px;width:50px;height:50px;font-size:22px}@media (max-height:500px){#twHome{right:calc(max(16px,env(safe-area-inset-right)) + 60px);bottom:calc(env(safe-area-inset-bottom) + 142px);width:50px;height:50px;font-size:22px}}'+
+   'body:not(.intown) #twHome,body.twui #twHome,body.metro #twHome,body.stn #twHome,body.mtmap #twHome,body.drgo #mtHint{display:none!important}'+
+   '#drFx{position:fixed;inset:0;z-index:55;pointer-events:none;opacity:0;transition:opacity .45s ease;background:radial-gradient(circle at 50% 50%,#fff 0,#fff6d6 22%,#ffb3d1 55%,#8f6bff 100%)}#drFx.on{opacity:1}';
+  document.head.appendChild(st);
+  const b=document.createElement('button');b.id='twHome';b.type='button';b.innerHTML='<span>🚪</span><small>H</small>';b.title='Door home (H)';
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();DR.tap=true});const u=$('#townUI');if(u)u.appendChild(b)}
+
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -3776,7 +3881,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261211232436';
+const BUILD='20261211234023';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
