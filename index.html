@@ -2433,10 +2433,10 @@ function onTownPeers(list){const seen=new Set();
     {const B=TOWN.bnd||[-28,-28,28,28];o.tx=clamp(+p.x,B[0],B[2]);o.tz=clamp(+p.z,B[1],B[3])}o.r=+p.r||0;o.g=!!p.g;o.mt=!!p.mt;setRide(o.av,!!p.bk);townSocial(o,p);if(typeof drPeer==='function')drPeer(peer,o,p)}
   for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id);if(o.u&&TOWN.chats[o.u]&&(TOWN.chats[o.u].ok||TOWN.chats[o.u].pending)){const open=TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u;chatEnd(o.u,false);if(open){TOWN.ui=null;townClose()}townLog('',o.n+' left the chat')}}
   townList()}
-function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym||TOWN.metro||TOWN.stn,{mt:TOWN.metro,sn:TOWN.stn}]].concat([...TOWN.others.values()].map(o=>[o.n,o.g,o]));
+function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym||TOWN.metro||TOWN.stn||TOWN.tp,{mt:TOWN.metro,sn:TOWN.stn,tp:TOWN.tp}]].concat([...TOWN.others.values()].map(o=>[o.n,o.g,o]));
   $('#twN').textContent=rows.length;const ul=$('#twList');ul.textContent='';
-  for(const[n,g,o]of rows){const li=document.createElement('li');li.textContent=n;const c=o&&o.u&&TOWN.chats[o.u];if(c&&c.unread){const q=document.createElement('em');q.textContent=c.unread;li.appendChild(q)}if(o&&o.u){li.className='can';li.onclick=()=>{if(G.mode==='town'){townClose();townChat(o)}}}if(g){const s=document.createElement('span');s.textContent=o&&o.mt?' · on the MRT':o&&o.sn?' · in Taipei Main Station':' · in the gym';li.appendChild(s)}ul.appendChild(li)}}
-function townSend(force){if(!TOWN.net||!TOWN.me)return;const m=TOWN.me.position,p={x:+m.x.toFixed(2),z:+m.z.toFixed(2),r:+TOWN.me.rotation.y.toFixed(2),n:TOWN.name,g:TOWN.inGym||TOWN.metro||TOWN.stn?1:0,u:TOWN.uid,...TOWN.ex};
+  for(const[n,g,o]of rows){const li=document.createElement('li');li.textContent=n;const c=o&&o.u&&TOWN.chats[o.u];if(c&&c.unread){const q=document.createElement('em');q.textContent=c.unread;li.appendChild(q)}if(o&&o.u){li.className='can';li.onclick=()=>{if(G.mode==='town'){townClose();townChat(o)}}}if(g){const s=document.createElement('span');s.textContent=o&&o.mt?' · on the MRT':o&&o.tp?' · in Xingtian Temple':o&&o.sn?' · in Taipei Main Station':' · in the gym';li.appendChild(s)}ul.appendChild(li)}}
+function townSend(force){if(!TOWN.net||!TOWN.me)return;const m=TOWN.me.position,p={x:+m.x.toFixed(2),z:+m.z.toFixed(2),r:+TOWN.me.rotation.y.toFixed(2),n:TOWN.name,g:TOWN.inGym||TOWN.metro||TOWN.stn||TOWN.tp?1:0,u:TOWN.uid,...TOWN.ex};
   const k=JSON.stringify(p),now=performance.now();if(!force&&(k===TOWN.sent||now-TOWN.sentT<120)&&now-TOWN.sentT<2000)return;TOWN.sent=k;TOWN.sentT=now;TOWN.net.set(p)}
 function enterTown(at){buildTown();const myA=TOWN.ex.a||'';if(!TOWN.me||TOWN.me.userData.nm!==TOWN.name||(TOWN.me.userData.a||'')!==myA){const old=TOWN.me;if(old)tScene.remove(old);TOWN.me=makeAvatar(TOWN.name,myA);TOWN.me.userData.nm=TOWN.name;if(old&&old.userData.nm===TOWN.name){TOWN.me.position.copy(old.position);TOWN.me.rotation.y=old.rotation.y}else townSpawn(TOWN.me,TOWN.spawn||{x:0,z:5,r0:3,r1:4.8})}
   if(at&&at.x!=null){TOWN.me.position.set(at.x,0,at.z);TOWN.me.rotation.y=at.r||0;if(Number.isFinite(at.hd)){TOWN.hd=at.hd;TOWN.camInit=0}if(at.bk){setRide(TOWN.me,true);TOWN.ex.bk=1;document.body.classList.add('riding')}}
@@ -2449,7 +2449,7 @@ function enterGym(){if(G.mode!=='town')return;preFighters();followStop();TOWN.as
   G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect();if(TOWN.fighter){const e=ROSTER.find(x=>x.id===TOWN.fighter);if(e&&cards[0].entry!==e)choose(cards[0],e)}}
 async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view'&&!TOWN.fight)return;if(G.mode==='view')closeViewer();const f=TOWN.fight;TOWN.fight=null;if(NET.role)await netLeave();NET.alt=null;document.body.classList.remove('townfight');if(f)G.net=false,G.cpu=true,syncSeg();enterTown('gym')}
 function townFrame(dt){const me=TOWN.me;if(!me)return;
-  if(TOWN.metro){mtFrame(dt);return}if(TOWN.stn&&typeof snFrame==='function'){snFrame(dt);return}
+  if(TOWN.metro){mtFrame(dt);return}if(TOWN.stn&&typeof snFrame==='function'){snFrame(dt);return}if(TOWN.tp&&typeof tpFrame==='function'){tpFrame(dt);return}
   let dx=0,dz=0;const K=c=>keys.has(c);
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
   // follow view (like a map app's navigation mode): up walks the way you face, left/right turn you and the camera with you
@@ -2482,8 +2482,8 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;
   const D=TOWN.door,atDoor=D.nx!=null?Math.hypot(me.position.x-D.x,me.position.z-D.z)<2.6:Math.abs(me.position.x-D.x)<1.6&&me.position.z<D.z+1.7;
   TOWN.atDoor=atDoor;
   if(TOWN.ui){townUIKeys(yesP,noP,dx,dz);}
-  else if(yesP){const t=townNear();if(t)townMenu(t);else if(atDoor){enterGym();return}else if(typeof SN!=='undefined'&&SN.near){enterStation(SN.near);return}else if(MT.near){enterMetro(MT.near);return}}
-  if(!TOWN.mtN||++TOWN.mtN>3){TOWN.mtN=1;mtTownTick();if(typeof snTownTick==='function')snTownTick()}
+  else if(yesP){const t=townNear();if(t)townMenu(t);else if(atDoor){enterGym();return}else if(typeof TP!=='undefined'&&TP.near){enterTemple();return}else if(typeof SN!=='undefined'&&SN.near){enterStation(SN.near);return}else if(MT.near){enterMetro(MT.near);return}}
+  if(!TOWN.mtN||++TOWN.mtN>3){TOWN.mtN=1;mtTownTick();if(typeof snTownTick==='function')snTownTick();if(typeof tpTownTick==='function')tpTownTick()}
   if(TOWN.mat)TOWN.mat.material.opacity=.35+.25*Math.sin(performance.now()/300);
   if(TOWN.spray){const s=1+.12*Math.sin(performance.now()/180);TOWN.spray.scale.set(s,1.2/s,s)}
   for(const o of TOWN.others.values()){const av=o.av;av.visible=!o.g&&!o.dh;const ex=o.tx-av.position.x,ez=o.tz-av.position.z,d=Math.hypot(ex,ez);
@@ -2852,7 +2852,7 @@ function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group
   // buildings: extruded footprints, coloured by kind
   const PAL=[[['#f3e3c7','#e7d2ae','#f6ead8','#e9dcc8','#f2d9c4','#f0d0c8'],['#c96a50','#8fa6b5','#b98a5e','#7f9c7a','#d08a6a']],[['#cfe0ec','#bcd3e6','#dbe7ef','#c4d6dd'],['#7f98ad','#9aaec0','#6f8aa0']],[['#f3d7b6','#efc9a0'],['#c4683f']],[['#e7b54a','#d9a23a'],['#b5432f']],[['#e8e4dc','#dcd7cc','#efe9df','#d6dbe0'],['#a8a296','#9db0a8','#b8a492']]];
   const bl=[],gymName='信義運動中心';let gym=null,t101=null;
-  for(const b of D.B){const md=modFor(b);if(md){md.b=b;C.mods.push(md);md.R=placeMod(md);if(b.n===gymName&&!gym){gym=b;b.mod=1;continue}let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();C.polys.push(P);continue}
+  for(const b of D.B){if(TOWN.mods.some(m=>m.drop&&m.drop.some(q=>inPoly(b.p,q[0],q[1]))))continue;const md=modFor(b);if(md){md.b=b;C.mods.push(md);md.R=placeMod(md);if(b.n===gymName&&!gym){gym=b;b.mod=1;continue}let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();C.polys.push(P);continue}
     if(b.tp){t101=b;continue}if(b.n===gymName&&!gym){gym=b;continue}
     let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const k=PAL[b.k]||PAL[4],h=hMap(b.h);
@@ -3013,7 +3013,7 @@ body.mtmap .tw-on{display:none!important}body:not(.intown) #mtHint{display:none!
   const AP=$('#app')||document.body;AP.appendChild(u);const f=document.createElement('div');f.id='mtFade';document.body.appendChild(f);
   const h=document.createElement('div');h.id='mtHint';h.className='hide';AP.appendChild(h);
   const tap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn(e)});
-  tap(h,()=>{if(h.dataset.n==='GYM'){if(G.mode==='town'&&!TOWN.ui)enterGym()}else if(h.dataset.n==='STN'){if(typeof SN!=='undefined'&&SN.near)enterStation(SN.near)}else if(MT.near)enterMetro(MT.near)});tap($('#mtMapB'),()=>mtMapShow(!MT.mapOn));tap($('#mtFF'),()=>{MT.ff=!MT.ff;$('#mtFF').classList.toggle('on',MT.ff)});tap($('#mtOut'),()=>exitMetro());
+  tap(h,()=>{if(h.dataset.n==='GYM'){if(G.mode==='town'&&!TOWN.ui)enterGym()}else if(h.dataset.n==='STN'){if(typeof SN!=='undefined'&&SN.near)enterStation(SN.near)}else if(h.dataset.n==='TPL'){if(typeof TP!=='undefined'&&TP.near)enterTemple()}else if(MT.near)enterMetro(MT.near)});tap($('#mtMapB'),()=>mtMapShow(!MT.mapOn));tap($('#mtFF'),()=>{MT.ff=!MT.ff;$('#mtFF').classList.toggle('on',MT.ff)});tap($('#mtOut'),()=>exitMetro());
   tap($('#mtMap [data-x]'),()=>mtMapShow(false));mtMapDraw()}
 /* the line map: blue line across the top, red line down from Taipei Main and across to 101 */
 function mtMapPos(){if(MT.mp)return MT.mp;const p={},B=MT.lines.BL.st,R=MT.lines.R.st,n=B.length,x0=40,sp=(760-x0)/(n-1);B.forEach((s,i)=>p[s[1]]=[Math.round(x0+i*sp),62]);
@@ -3495,7 +3495,7 @@ body.navup #navBox{top:0;left:0;right:0;bottom:0;transform:none;width:auto;borde
   q.addEventListener('keydown',e=>{const L=NAV.res||[];if(e.key==='Escape'){e.preventDefault();navOpen(false)}else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(L.length){NAV.sel=((NAV.sel||0)+(e.key==='ArrowDown'?1:-1)+L.length)%L.length;navList(true)}}});
   x.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const L=NAV.res||[];if(L.length)navGo(L[NAV.sel||0])});
   $('#navX').addEventListener('click',()=>navOpen(false));
-  addEventListener('keydown',e=>{if(G.mode!=='town'||TOWN.metro||TOWN.stn||TOWN.ui||NAV.open||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(e.code==='Slash'||e.code==='KeyF'&&(e.ctrlKey||e.metaKey)){e.preventDefault();navOpen(true)}})}
+  addEventListener('keydown',e=>{if(G.mode!=='town'||TOWN.metro||TOWN.stn||TOWN.tp||TOWN.ui||NAV.open||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return;if(e.code==='Slash'||e.code==='KeyF'&&(e.ctrlKey||e.metaKey)){e.preventDefault();navOpen(true)}})}
 function navOpen(on){navUI();NAV.open=on;const coarse=matchMedia('(pointer:coarse)').matches;if(coarse){ROT.noRot=on;document.body.classList.toggle('navup',on);resize()}
   show('#navBox',on);keys.clear();if(on){const q=$('#navQ');q.value='';NAV.res=[];NAV.sel=0;navList();setTimeout(()=>q.focus(),60);navLoad().then(()=>navList()).catch(()=>{$('#navList').innerHTML='<li class="msg">Could not load the place list. Try again.</li>'})}else $('#navQ').blur()}
 function navList(keepSel){const ul=$('#navList'),q=$('#navQ').value;if(!NAV.P){ul.innerHTML='<li class="msg">Loading places…</li>';return}
@@ -3715,7 +3715,7 @@ function poVehDraw(a,dt,v){const g=a.g,U=g.userData;g.position.set(a.x,0,a.z);g.
   if(a.car==='moto'){g.rotation.z=-Math.max(-.25,Math.min(.25,(a.turn||0)*.18));if(U.fork)U.fork.rotation.y=Math.max(-.3,Math.min(.3,(a.turn||0)*.25))}
   a.fl=(a.fl||Math.random()*2)+dt;const ph=Math.floor(a.fl*4)%4,on1=ph===0||ph===1,on2=ph===2||ph===3;for(const m of U.Lr)m.color.copy(on1?POL.r:POL.rd);for(const m of U.Lb)m.color.copy(on2?POL.b:POL.bd)}
 /* ---- the tick */
-function poTick(dt){if(!PO.on||!TOWN.real||!TOWN.me||TOWN.metro||TOWN.stn){if(PO.F&&PO.F.body.count)poHide();return}
+function poTick(dt){if(!PO.on||!TOWN.real||!TOWN.me||TOWN.metro||TOWN.stn||TOWN.tp){if(PO.F&&PO.F.body.count)poHide();return}
   if(!PO.t0){PO.t0=performance.now();return}if(performance.now()-PO.t0<3000)return;   /* let the town settle first: loads in the background, no pill */
   if(!NAV.net){navNetLoad();return}if(!PO.D){poLoad();return}poModels();
   if(!PO.cap){const ph=VW()<=1000||/iPhone|Android/.test(navigator.userAgent);PO.cap=ph?{foot:6,veh:3}:{foot:12,veh:5}}
@@ -3814,7 +3814,7 @@ function drWorld(d,lx,lz){const c=Math.cos(d.th),s=Math.sin(d.th);return{x:d.x+l
 function drFree(x,z,th){const c=Math.cos(th),s=Math.sin(th);for(const[lx,lz]of[[0,0],[-1.1,0],[1.1,0],[0,1.2],[0,2.4],[0,-.7]])if(tBlocked(x+lx*c+lz*s,z-lx*s+lz*c,.3))return false;return true}
 function drHome(){const S=TOWN.spawn||{x:0,z:5},D=TOWN.door||{},nx=D.nx!=null?D.nx:0,nz=D.nz!=null?D.nz:1;return{x:S.x+nx*1.2,z:S.z+nz*1.2,th:Math.atan2(nx,nz)}}
 function drExitSpot(){const H=drHome();for(let i=0;i<40;i++){const r=i?.6+i*.18:0,a=i*2.4,x=H.x+Math.sin(a)*r,z=H.z+Math.cos(a)*r;if(drFree(x,z,H.th))return{x,z,th:H.th}}return H}
-function drIndoor(){return!!(TOWN.metro||TOWN.stn||TOWN.inGym||G.mode!=='town')}
+function drIndoor(){return!!(TOWN.metro||TOWN.stn||TOWN.tp||TOWN.inGym||G.mode!=='town')}
 function drStart(){const me=TOWN.me;if(!me||DR.st||TOWN.ui)return;
   if(drIndoor()){townSay('The door only opens outdoors. Go outside first.');return}
   const H=drHome();if(Math.hypot(me.position.x-H.x,me.position.z-H.z)<7){townSay('You are already at home.');return}
@@ -3865,6 +3865,222 @@ function drUI(){if(DR.ui)return;DR.ui=1;
   const b=document.createElement('button');b.id='twHome';b.type='button';b.innerHTML='<span>🚪</span><small>H</small>';b.title='Door home (H)';
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();DR.tap=true});const u=$('#townUI');if(u)u.appendChild(b)}
 
+/* ---------- 行天宮 Xingtian Temple: walk up to the middle door on the plaza (松江路 side) and press P; inside: 前殿 front hall (問心鏡, 收驚),
+   courtyard (天井, prayer cushions, visitor notes), 護龍 wings (宣講堂 lecture hall / 事務所 service office) and the 正殿 main hall
+   (offering table with flowers + tea only, the shrine kept simple and at a distance). 効勞生 volunteers in sky-blue robes greet, staff the
+   office, tidy and walk the courtyard; press P near one to talk.  Respectful: no incense (the temple stopped burning it in 2014), no fighting. ---------- */
+// indoor units = the Taipei Main Station indoor scale (a person about 1.3 tall). x across the hall, z towards the street: +z = the front doors
+const TP={on:0,ready:0,
+  bld:{x:-769.05,z:-798.634,rot:4.68591},door:[-0.8,5.9],   // town model (models/buildings/index.json xingtian-temple): middle door on the plaza, building-local
+  X:15,Z0:-15,Z1:13,walls:[],walk:[],block:[],npc:[],cush:[],talk:null};
+function tpW(lx,lz){const r=TP.bld.rot,c=Math.cos(r),s=Math.sin(r);return{x:TP.bld.x+lx*c+lz*s,z:TP.bld.z-lx*s+lz*c}}
+function tpBldSync(){const I=TOWN.mods&&TOWN.mods.index;const e=I&&(I.find?I.find(b=>b.id==='xingtian-temple'):null);if(e){TP.bld={x:e.x,z:e.z,rot:e.rot};if(e.door)TP.door=e.door}}
+function tpTownTick(){const me=TOWN.me;if(!me||TOWN.metro||TOWN.stn||TOWN.tp)return;let near=false;
+  if(!TOWN.ui&&!TOWN.atDoor&&!(typeof SN!=='undefined'&&SN.near)){const w=tpW(TP.door[0],TP.door[1]);near=Math.hypot(w.x-me.position.x,w.z-me.position.z)<2.6}
+  TP.near=near;if(!near){const h=$('#mtHint');if(h&&h.dataset.n==='TPL'){h.dataset.n='';show('#mtHint',0)}return}MT.near=null;mtUI();const h=$('#mtHint');
+  if(h.dataset.n!=='TPL'){h.dataset.n='TPL';h.innerHTML='<kbd>P</kbd>進入行天宮 Enter Xingtian Temple';h.style.borderLeftColor='#b3261e'}show('#mtHint',1)}
+
+/* ---------- small builders ---------- */
+const TPC={brick:'#a9442f',stone:'#cfccc4',floor:'#c9c4b8',dark:'#4f5357',red:'#b3261e',gold:'#d9a93a',wood:'#7a3b22',robe:'#8ec5ea',beam:'#3a5f8a'};
+function tpMat(col,o){return new THREE.MeshToonMaterial(Object.assign({color:col,gradientMap:twGrad},o||{}))}
+function tpBox(par,w,h,d,col,x,y,z,o){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),col&&col.isMaterial?col:tpMat(col,o));m.position.set(x,y+h/2,z);par.add(m);return m}
+function tpCyl(par,r,h,col,x,y,z,rt,n){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt==null?r:rt,r,h,n||10),col&&col.isMaterial?col:tpMat(col));m.position.set(x,y+h/2,z);par.add(m);return m}
+function tpTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function tpPanel(par,w,h,tex,x,y,z,ry,o){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial(Object.assign({map:tex,toneMapped:false},o||{})));m.position.set(x,y,z);m.rotation.y=ry||0;par.add(m);return m}
+// sign: lines of [text, px, colour]; bg colour, framed
+function tpSignTex(lines,bg,W,H){return tpTex(W||512,H||256,(g,w,h)=>{g.fillStyle=bg;g.fillRect(0,0,w,h);g.strokeStyle='#d9a93a';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);let y=0;const tot=lines.reduce((a,l)=>a+l[1]*1.25,0);y=(h-tot)/2;
+  for(const[t,px,c,al]of lines){let fs=px;g.font='900 '+fs+'px "Noto Sans TC",system-ui,sans-serif';while(g.measureText(t).width>w-40&&fs>12){fs-=2;g.font='900 '+fs+'px "Noto Sans TC",system-ui,sans-serif'}g.fillStyle=c;g.textBaseline='middle';g.textAlign=al||'center';g.fillText(t,al==='left'?28:w/2,y+px*.62);y+=px*1.25}})}
+function tpWall(x0,z0,x1,z1,h,gaps,col,t){t=t||.5;const along=x0!==x1,L=along?x1-x0:z1-z0;let a=0;const segs=[];for(const g of(gaps||[]).slice().sort((p,q)=>p[0]-q[0])){if(g[0]>a)segs.push([a,g[0]]);a=g[1]}if(a<L)segs.push([a,L]);
+  for(const[s0,s1]of segs){const l=s1-s0,cx=along?x0+(s0+s1)/2:x0,cz=along?z0:z0+(s0+s1)/2,mat=tpMat(col||TPC.brick,{transparent:true});const m=tpBox(TP.g,along?l:t,h,along?t:l,mat,cx,0,cz);
+    const base=tpBox(TP.g,along?l:t+.08,.45,along?t+.08:l,'#8d8d88',cx,0,cz);base.material.transparent=true;const top=tpBox(TP.g,along?l:t+.1,.3,along?t+.1:l,TPC.beam,cx,h-.3,cz);top.material.transparent=true;
+    const b=along?[cx-l/2,cz-t/2,cx+l/2,cz+t/2]:[cx-t/2,cz-l/2,cx+t/2,cz+l/2];TP.walls.push({m:[m.material,base.material,top.material],b});TP.block.push(b)}}
+function tpFadeObj(o){o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),mats=[];o.traverse(q=>{if(q.isMesh){q.material=q.material.clone();q.material.transparent=true;mats.push(q.material)}});TP.walls.push({m:mats,b:[b.min.x,b.min.z,b.max.x,b.max.z]})}
+function tpCol(x,z,h,col,r){const g=new THREE.Group();tpCyl(g,(r||.22)*1.3,.3,TPC.stone,0,0,0);tpCyl(g,r||.22,h-.3,col||TPC.dark,0,.3,0);tpBox(g,(r||.22)*3,.25,(r||.22)*3,TPC.wood,0,h-.25,0);g.position.set(x,0,z);TP.g.add(g);tpFadeObj(g);const q=(r||.22)+.05;TP.block.push([x-q,z-q,x+q,z+q]);return g}
+function tpLantern(x,y,z){const g=new THREE.Group();tpCyl(g,.02,.6,'#222',0,y,0);const l=new THREE.Mesh(new THREE.SphereGeometry(.28,14,10),new THREE.MeshBasicMaterial({color:'#e0392b'}));l.scale.y=1.15;l.position.y=y-.3;g.add(l);
+  tpCyl(g,.14,.08,TPC.gold,0,y-.02,0);tpCyl(g,.14,.08,TPC.gold,0,y-.66,0);for(let i=0;i<5;i++)tpCyl(g,.012,.25,TPC.gold,(i-2)*.04,y-.95,0);g.position.set(x,0,z);TP.g.add(g);return g}
+function tpFloor(x0,z0,x1,z1,col,line,rep,y){const t=tpTex(256,256,(g,W,H)=>{g.fillStyle=col;g.fillRect(0,0,W,H);g.strokeStyle=line;g.lineWidth=4;g.strokeRect(0,0,256,256);g.strokeRect(0,0,128,128);g.strokeRect(128,128,128,128)});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set((x1-x0)/rep,(z1-z0)/rep);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),new THREE.MeshToonMaterial({map:t,gradientMap:twGrad}));m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,y||0,(z0+z1)/2);TP.g.add(m);return m}
+
+/* ---------- people: 効勞生 volunteers (sky-blue robe, name badge) and worshippers ---------- */
+function tpPerson(o){const g=new THREE.Group(),u=g.userData;u.o=o;const skin=o.skin||'#e2b48f';
+  const body=new THREE.Group();g.add(body);u.body=body;
+  if(o.robe){tpCyl(body,.36,1.12,o.robe,0,0,0,.21,12);tpCyl(body,.215,.06,'#2f5f86',0,.86,0,.21,12)}   // long robe + sash
+  else{tpCyl(body,.12,.62,o.pants||'#3b3f48',-.1,0,0,.11,8);tpCyl(body,.12,.62,o.pants||'#3b3f48',.1,0,0,.11,8);tpBox(body,.46,.56,.28,o.shirt||'#d65a4a',0,.6,0)}
+  const sh=o.robe?o.robe:(o.shirt||'#d65a4a');tpBox(body,.5,.18,.3,sh,0,1.08,0);
+  const h=new THREE.Mesh(new THREE.SphereGeometry(.18,14,12),tpMat(skin));h.position.set(0,1.44,0);body.add(h);
+  const hr=new THREE.Mesh(new THREE.SphereGeometry(.19,14,10,0,Math.PI*2,0,Math.PI*.55),tpMat(o.hair||'#1f1c1a'));hr.position.set(0,1.46,-.02);body.add(hr);if(o.bun){const b=new THREE.Mesh(new THREE.SphereGeometry(.08,8,8),tpMat(o.hair||'#1f1c1a'));b.position.set(0,1.5,-.18);body.add(b)}
+  // arms: sleeves pivot at the shoulder
+  u.arms=[];for(const s of[-1,1]){const a=new THREE.Group();a.position.set(s*.29,1.12,0);const sl=new THREE.Mesh(new THREE.CylinderGeometry(.07,o.robe?.12:.08,.52,8),tpMat(sh));sl.position.y=-.26;a.add(sl);const hd=new THREE.Mesh(new THREE.SphereGeometry(.065,8,6),tpMat(skin));hd.position.y=-.55;a.add(hd);body.add(a);u.arms.push(a)}
+  if(o.tag){const t=tpTex(128,64,(c,W,H)=>{c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#1f4e7a';c.fillRect(0,0,W,14);c.font='900 30px "Noto Sans TC",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('効勞生',64,40)});
+    tpPanel(body,.2,.1,t,.12,1.0,.2,0)}   // name badge on the chest
+  if(o.label){const t=tpTex(256,80,(c,W,H)=>{c.fillStyle='rgba(20,40,64,.85)';c.beginPath();c.roundRect(4,4,W-8,H-8,18);c.fill();c.fillStyle='#bfe3ff';c.font='900 30px "Noto Sans TC",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(o.label,W/2,H/2+1)});
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));sp.scale.set(1.05,.33,1);sp.position.set(0,2.0,0);sp.renderOrder=5;sp.visible=false;g.add(sp);u.lab=sp}
+  if(o.pray)tpPose(g,'pray');g.position.set(o.x,0,o.z);g.rotation.y=o.ry||0;TP.g.add(g);return g}
+function tpPose(g,k,t){const u=g.userData,[aL,aR]=u.arms;
+  if(k==='pray'){aL.rotation.set(-1.1,0,.62);aR.rotation.set(-1.1,0,-.62)}   // hands joined in front of the chest
+  else if(k==='walk'){const s=Math.sin(t*7)*.45;aL.rotation.set(s,0,.05);aR.rotation.set(-s,0,-.05);u.body.position.y=Math.abs(Math.sin(t*7))*.04}
+  else if(k==='wave'){aL.rotation.set(0,0,.06);aR.rotation.set(-2.4+Math.sin(t*9)*.25,0,-.2)}
+  else if(k==='tidy'){aL.rotation.set(-.9+Math.sin(t*3)*.15,0,0);aR.rotation.set(-.9-Math.sin(t*3)*.15,0,0)}
+  else{aL.rotation.set(0,0,.06);aR.rotation.set(0,0,-.06);u.body.position.y=0}}
+// the volunteers: role, where, what they say (lines cycle with P); walkers follow a loop
+const TP_NPC=[
+  {id:'guide',label:'効勞生 · 導覽',x:1.6,z:10.6,ry:Math.PI,lines:['歡迎來到行天宮！本宮主祀關聖帝君，大家都叫祂「恩主公」。 Welcome! This temple honours Guan Sheng Di Jun.','本宮從 2014 年起不燒香、不燒金紙，雙手合十、誠心參拜就好。 No incense here: just join your hands and pray.','正前方是中庭和正殿，參拜墊在中庭。右邊護龍是事務所。 The courtyard and main hall are straight ahead; the office is on the right.']},
+  {id:'calm',label:'効勞生 · 收驚',x:-12.2,z:10.2,ry:Math.PI/2,lines:['這裡是收驚的地方，請排隊稍候。 This is where we do shou-jing, the calming rite. Please queue.','放輕鬆，効勞生會為您服務，不收任何費用。 Relax, it is free of charge.']},
+  {id:'office',label:'効勞生 · 事務所',x:13.9,z:3.5,ry:-Math.PI/2,lines:['您好，這裡是事務所：祭解登記、籤詩解說、平安袋都在這裡。 Hello, this is the service office.','本宮不設功德箱，也不收香油錢。 There is no donation box here.']},
+  {id:'walk',label:'効勞生 · 環境維護',x:-6,z:6.5,ry:0,path:[[-6,6.5],[6,6.5],[6,0.3],[-6,0.3]],lines:['地板剛擦過，走路小心喔。 Mind your step, the floor was just cleaned.','參拜完可以到宣講堂坐坐，聽聽善書宣講。 After praying, have a seat in the lecture hall.']},
+  {id:'flower',label:'効勞生 · 插花',x:-4.6,z:-7.4,ry:Math.PI,tidy:1,lines:['供桌上只有鮮花和清茶，我們每天都會整理。 Only fresh flowers and tea go on the altar; we tidy it every day.']},
+  {id:'walk2',label:'効勞生 · 引導',x:10.5,z:-1,ry:0,path:[[10.5,-1],[10.5,7.5],[12,9.5],[10.5,7.5]],lines:['需要幫忙嗎？想求籤可以先到事務所問問。 Need help? Ask at the office about fortune slips.']}];
+const TP_FOLK=[{x:-3,z:-.9,ry:Math.PI,shirt:'#4a7fb0',pray:1},{x:3,z:-.9,ry:Math.PI,shirt:'#d9a066',hair:'#3a2a20',bun:1,pray:1},{x:-1.5,z:-6.4,ry:Math.PI,shirt:'#6b8e5a',pray:1},
+  {x:-11.4,z:10.2,ry:-Math.PI/2,shirt:'#c46a8a',hair:'#2a2420',bun:1},{x:-11.1,z:8.9,ry:-Math.PI/2-.3,shirt:'#8a7a6a'},{x:-11.4,z:-1,ry:-Math.PI/2,shirt:'#5a6f9a',sitL:1},{x:-10.2,z:2.2,ry:-Math.PI/2,shirt:'#b07a4a',hair:'#5a4a3a',bun:1,sitL:1}];
+
+/* ---------- building the inside ---------- */
+function tpBuild(){const S=TP.scene=new THREE.Scene();S.background=new THREE.Color('#2b2420');S.fog=new THREE.Fog('#2b2420',34,80);
+  S.add(new THREE.HemisphereLight('#fff6e8','#5a4a3e',.78));const d=new THREE.DirectionalLight('#fff0d8',.42);d.position.set(-6,20,12);S.add(d);
+  const pl=new THREE.PointLight('#ffcc77',.8,16);pl.position.set(0,3.4,-11);S.add(pl);
+  TP.cam=new THREE.PerspectiveCamera(50,1,.1,200);TP.g=new THREE.Group();S.add(TP.g);const g=TP.g,X=TP.X;
+  TP.walk.push([-X+.3,TP.Z0+.3,X-.3,TP.Z1+1.6]);
+  // floors: grey granite outside the halls, warm stone in the halls
+  tpFloor(-X,8.5,X,TP.Z1,'#bdb6a8','rgba(90,70,50,.25)',2.4,0);tpFloor(-9,-3,9,8.5,'#c9c6bf','rgba(80,80,80,.22)',2.4,0);tpFloor(-11,TP.Z0,11,-3,'#c2a98a','rgba(110,60,30,.25)',2.0,.01);
+  tpFloor(-X,-3,-9,8.5,'#bdb6a8','rgba(90,70,50,.25)',2.4,0);tpFloor(9,-3,X,8.5,'#bdb6a8','rgba(90,70,50,.25)',2.4,0);
+  tpBox(g,22,.06,.5,TPC.stone,0,0,-3.1);   // step up into the main hall
+  // ---- walls: front (five door gaps), sides, main hall, wing backs
+  const gaps=[[0,3.0],[5.5,2.4],[11,2.2]].flatMap(([c,w])=>c?[[c-w/2,c+w/2],[-c-w/2,-c+w/2]]:[[-w/2,w/2]]).map(([a,b])=>[a+X,b+X]);
+  tpWall(-X,TP.Z1,X,TP.Z1,4.2,gaps);tpWall(-X,-3,-X,TP.Z1,4.2,[]);tpWall(X,-3,X,TP.Z1,4.2,[]);tpWall(-X,-3,-11,-3,4.2,[]);tpWall(11,-3,X,-3,4.2,[]);
+  tpWall(-11,TP.Z0,11,TP.Z0,4.6,[]);tpWall(-11,TP.Z0,-11,-3,4.6,[]);tpWall(11,TP.Z0,11,-3,4.6,[]);
+  // door leaves (open, red with gold nails) at each front opening
+  for(const[c,w]of[[0,3.0],[5.5,2.4],[-5.5,2.4],[11,2.2],[-11,2.2]])for(const s of[-1,1]){const lf=new THREE.Group();lf.position.set(c+s*w/2,0,TP.Z1-.3);lf.rotation.y=s*1.35;const p=tpBox(lf,w/2,2.6,.08,TPC.red,-s*w/4,0,0);for(let j=0;j<4;j++)tpBox(lf,w/2*.8,.05,.1,TPC.gold,-s*w/4,.6+j*.5,0);g.add(lf)}
+  // 問心鏡: the round "ask your heart" mirror above the middle door, inside
+  {const m=new THREE.Mesh(new THREE.CircleGeometry(.55,28),new THREE.MeshToonMaterial({color:'#e8e2cf',emissive:'#5a5040',gradientMap:twGrad}));m.position.set(0,3.7,TP.Z1-.28);m.rotation.y=Math.PI;g.add(m);
+   const r=new THREE.Mesh(new THREE.TorusGeometry(.58,.07,8,28),tpMat(TPC.gold));r.position.copy(m.position);r.rotation.y=Math.PI;g.add(r);
+   const lb=tpPanel(g,1.5,.38,tpSignTex([['問心鏡',80,'#ffe07a'],['Mirror of the Heart',30,'#fff']],'#1f2f52',512,180),0,3.0,TP.Z1-.27,Math.PI);
+   for(const o of[m,r,lb]){o.material.transparent=true;TP.walls.push({m:[o.material],b:[-1.2,TP.Z1-.6,1.2,TP.Z1]})}}   // fades when the camera looks in through the door
+  // 麒麟 stone reliefs on the front hall end walls
+  const qtex=tpTex(256,256,(c,W,H)=>{c.fillStyle='#6a6d70';c.fillRect(0,0,W,H);c.strokeStyle='#8d9194';c.lineWidth=10;c.strokeRect(10,10,W-20,H-20);c.strokeStyle='#4a4d50';c.lineWidth=12;c.lineCap='round';
+    c.beginPath();c.moveTo(50,190);c.bezierCurveTo(70,120,120,110,150,130);c.bezierCurveTo(175,95,205,90,210,60);c.stroke();c.beginPath();c.moveTo(80,190);c.lineTo(90,160);c.moveTo(150,190);c.lineTo(150,150);c.moveTo(60,110);c.bezierCurveTo(40,80,70,60,90,70);c.stroke();
+    for(let i=0;i<4;i++){c.beginPath();c.arc(70+i*40,215,14,Math.PI,0);c.stroke()}});
+  tpPanel(g,2.0,2.0,qtex,-X+.27,1.65,10.6,Math.PI/2);tpPanel(g,2.0,2.0,qtex,X-.27,1.65,10.6,-Math.PI/2);
+  // ---- front hall back side: columns (open to the courtyard); wing colonnades; main hall front columns (red)
+  for(const x of[-7.5,-4,-1.6,1.6,4,7.5])tpCol(x,8.5,4.2);
+  for(const s of[-1,1])for(const z of[6.8,3.6,.4])tpCol(s*9,z,3.8);
+  for(const x of[-10.6,-7.6,-4.6,-1.6,1.6,4.6,7.6,10.6])tpCol(x,-3.3,4.6,'#b8372b',.2);
+  // overhead beams along the courtyard edges (painted blue + red) and lanterns
+  // (beams and lanterns turn see-through when they come between the camera and you)
+  tpFadeObj(tpBox(g,18,.3,.4,TPC.beam,0,3.9,8.5));tpFadeObj(tpBox(g,22,.35,.4,'#7a2a22',0,4.25,-3.3));for(const s of[-1,1])tpFadeObj(tpBox(g,.4,.3,11.5,TPC.beam,s*9,3.5,2.75));
+  for(const x of[-6,-2.5,2.5,6])tpFadeObj(tpLantern(x,3.9,8.5));for(const x of[-8,-4,4,8])tpFadeObj(tpLantern(x,4.25,-3.3));for(const s of[-1,1])for(const z of[5.2,2])tpFadeObj(tpLantern(s*9,3.5,z));for(const x of[-9,-4,4,9])tpFadeObj(tpLantern(x,4.1,10.8));
+  // courtyard: prayer cushions facing the main hall, visitor notes board
+  for(let i=0;i<5;i++){const x=-3+i*1.5;tpBox(g,.7,.12,.55,'#c9302c',x,0,-1.4);tpBox(g,.6,.04,.45,TPC.gold,x,.12,-1.4);TP.cush.push({x,z:-.9})}
+  for(let i=0;i<3;i++){const x=-1.5+i*1.5;tpBox(g,.7,.12,.55,'#c9302c',x,.01,-6.9);tpBox(g,.6,.04,.45,TPC.gold,x,.13,-6.9);TP.cush.push({x,z:-6.4})}
+  {const b=new THREE.Group();b.position.set(5.6,0,7.2);b.rotation.y=-.35;tpBox(b,.12,1.0,.12,TPC.wood,-.95,0,0);tpBox(b,.12,1.0,.12,TPC.wood,.95,0,0);tpBox(b,2.2,1.4,.1,TPC.wood,0,1.0,0);
+    tpPanel(b,2.05,1.28,tpSignTex([['行天宮 參拜須知',52,'#ffe07a'],['・本宮不燒香、不燒金紙',34,'#fff','left'],['・供品僅鮮花、清茶',34,'#fff','left'],['・不設功德箱，不收香油錢',34,'#fff','left'],['・雙手合十，誠心參拜',34,'#fff','left'],['No incense · flowers & tea only · no donation box',22,'#cfe3ff']],'#7a1f18',512,320),0,1.7,.06,0);g.add(b);TP.block.push([4.5,6.6,6.7,7.8])}
+  // ---- 正殿 main hall: offering table (flowers + tea), shrine kept simple and far back, side niches
+  {const t=new THREE.Group();t.position.set(0,0,-8.2);tpBox(t,8.2,1.0,1.2,'#8e2a1e',0,0,0);tpBox(t,8.4,.08,1.3,'#5a1a12',0,1.0,0);
+    const cl=tpTex(256,128,(c,W,H)=>{c.fillStyle='#e3b23c';c.fillRect(0,0,W,H);c.strokeStyle='#b3261e';c.lineWidth=6;c.strokeRect(8,8,W-16,H-16);c.fillStyle='#b3261e';for(let i=0;i<5;i++){c.beginPath();c.arc(28+i*50,64,14,0,Math.PI*2);c.fill()}});
+    tpPanel(t,7.6,.8,cl,0,.5,.61,0);
+    for(const x of[-3.4,-1.6,1.6,3.4]){tpCyl(t,.13,.45,'#3d6e8f',x,1.08,0,.09,10);for(let k=0;k<5;k++){const f=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),tpMat(['#f2d24b','#f07a8a','#ffffff','#f29a3a','#e94f4f'][k]));f.position.set(x+Math.cos(k*1.26)*.14,1.65+(k%2)*.08,Math.sin(k*1.26)*.14);t.add(f)}tpCyl(t,.03,.25,'#4c8a4a',x,1.5,0)}
+    for(let i=0;i<5;i++){const x=-.8+i*.4;tpCyl(t,.06,.1,'#f3efe6',x,1.08,.25,.07,10)}   // cups of clear tea
+    for(const x of[-2.5,2.5]){tpCyl(t,.08,.35,TPC.gold,x,1.08,-.2,.05,10);const fl=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),new THREE.MeshBasicMaterial({color:'#ffd27a'}));fl.position.set(x,1.5,-.2);t.add(fl)}   // oil lamps
+    g.add(t);TP.block.push([-4.3,-8.9,4.3,-7.5])}
+  {const s=new THREE.Group();s.position.set(0,0,-13.4);tpBox(s,7.2,1.1,2.4,'#6b2418',0,0,0);   // shrine platform
+    tpBox(s,5.4,3.4,.3,'#8a5a1e',0,1.1,-.9);tpBox(s,4.6,2.8,.2,'#9a2d22',0,1.2,-.75);   // gilded frame + red backdrop
+    for(const x of[-2.5,2.5])tpCyl(s,.16,3.4,TPC.gold,x,1.1,.2);tpBox(s,5.8,.5,.6,TPC.gold,0,4.4,.1);
+    tpPanel(s,2.6,.62,tpSignTex([['關聖帝君',88,'#ffe07a']],'#1f2f52',512,124),0,4.62,.45,0);
+    const glow=new THREE.Mesh(new THREE.CircleGeometry(1.1,24),new THREE.MeshBasicMaterial({color:'#ffcf6a',transparent:true,opacity:.55}));glow.position.set(0,2.6,-.6);s.add(glow);
+    {const gm=new THREE.MeshToonMaterial({color:'#b8892e',emissive:'#3a2508',gradientMap:twGrad}),rm=new THREE.MeshToonMaterial({color:'#3f6b4a',emissive:'#10200f',gradientMap:twGrad});   // a simple seated gilded form in a green robe, no face, kept far back
+     const P=(geo,m,x,y,z)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);s.add(q);return q};
+     P(new THREE.BoxGeometry(1.5,.5,.9),gm,0,1.35,-.5);P(new THREE.CylinderGeometry(.3,.5,.95,14),rm,0,2.05,-.5);P(new THREE.BoxGeometry(.95,.42,.65),rm,0,1.72,-.32);
+     P(new THREE.SphereGeometry(.22,12,10),gm,0,2.72,-.5);P(new THREE.CylinderGeometry(.2,.24,.18,12),gm,0,2.92,-.5)}
+    const cu=tpTex(128,256,(c,W,H)=>{const gr=c.createLinearGradient(0,0,W,0);gr.addColorStop(0,'rgba(230,180,60,.95)');gr.addColorStop(1,'rgba(230,180,60,.35)');c.fillStyle=gr;c.fillRect(0,0,W,H);c.fillStyle='rgba(180,40,30,.9)';c.fillRect(0,0,W,24)});
+    for(const s2 of[-1,1]){const p=tpPanel(s,1.5,2.7,cu,s2*1.45,2.55,.15,0,{transparent:true,side:THREE.DoubleSide});p.scale.x=s2}   // curtains drawn half
+    g.add(s);TP.block.push([-3.8,TP.Z0,3.8,-11.9])}
+  for(const x of[-7.5,7.5]){const n=new THREE.Group();n.position.set(x,0,-13.9);tpBox(n,2.4,1.0,1.2,'#6b2418',0,0,0);tpBox(n,2.0,2.2,.25,'#8a5a1e',0,1.0,-.4);tpBox(n,1.7,1.9,.2,'#9a2d22',0,1.1,-.3);
+    const gl=new THREE.Mesh(new THREE.CircleGeometry(.5,18),new THREE.MeshBasicMaterial({color:'#ffcf6a',transparent:true,opacity:.45}));gl.position.set(0,1.9,-.18);n.add(gl);tpBox(n,1.2,.6,.5,'#8e2a1e',0,0,.9);g.add(n);TP.block.push([x-1.3,TP.Z0,x+1.3,-12.9])}
+  // couplet boards on the shrine pillars (gold strokes, decorative)
+  const cp=tpTex(64,512,(c,W,H)=>{c.fillStyle='#8e1f16';c.fillRect(0,0,W,H);c.fillStyle='#e8c05a';for(let i=0;i<7;i++){c.fillRect(18,22+i*70,28,8);c.fillRect(28,14+i*70,8,40)}});
+  for(const x of[-4.6,4.6])tpPanel(g,.42,3.2,cp,x,2.3,-14.7,0);
+  // ---- 護龍 wings: 事務所 (right, +x) counter; 宣講堂 (left) benches + lectern
+  {const o=new THREE.Group();o.position.set(12.9,0,3.5);tpBox(o,.9,1.05,5.6,'#7a3b22',0,0,0);tpBox(o,1.0,.07,5.7,'#c9a46a',0,1.05,0);g.add(o);TP.block.push([12.4,.7,13.4,6.3]);
+    tpBox(g,.25,2.8,6.4,'#c9b48a',14.6,0,3.5);
+    tpPanel(g,3.2,.8,tpSignTex([['事務所',84,'#ffe07a'],['Service Office',36,'#fff']],'#1f2f52',512,140),14.45,3.3,3.5,-Math.PI/2);
+    tpPanel(g,2.6,1.0,tpSignTex([['祭解登記・籤詩・平安袋',40,'#fff'],['Rites · fortune slips · amulets',26,'#cfe3ff']],'#7a1f18',512,180),14.45,2.05,3.5,-Math.PI/2)}
+  {for(let r=0;r<3;r++)for(const z of[-1.6,1.4,4.4]){tpBox(g,.5,.45,2.2,TPC.wood,-12.6+r*1.2,0,z+.6)}TP.block.push([-12.9,-1.6,-10.1,6.2]);
+    tpBox(g,.6,1.1,.6,TPC.wood,-14.2,0,1.9);TP.block.push([-14.5,1.6,-13.9,2.2]);
+    tpPanel(g,3.2,.8,tpSignTex([['宣講堂',84,'#ffe07a'],['Lecture Hall',36,'#fff']],'#1f2f52',512,140),-14.7,3.3,1.9,Math.PI/2)}
+  // 收驚 corner in the front hall (left end): rope posts + sign
+  for(const z of[9.2,11.8]){tpCyl(g,.07,.9,TPC.gold,-10.6,0,z);}tpBox(g,.04,.04,2.6,'#b3261e',-10.6,.8,10.5);TP.block.push([-10.7,9.1,-10.5,11.9]);
+  tpPanel(g,2.0,.62,tpSignTex([['收驚',80,'#ffe07a'],['Shou-jing (calming rite)',30,'#fff']],'#1f2f52',512,160),-14.7,3.3,10.6,Math.PI/2);
+  // ---- people
+  for(const o of TP_NPC){const p=tpPerson(Object.assign({robe:TPC.robe,tag:1,hair:'#1f1c1a',bun:o.id!=='walk'&&o.id!=='office'},o));TP.npc.push({o,m:p,pi:1,wait:0,li:0})}
+  for(const o of TP_FOLK){const p=tpPerson(o);if(o.sitL){p.userData.body.position.y=-.3}TP.npc.push({o,m:p,folk:1})}
+  TP.cush=TP.cush.filter(c=>!TP_FOLK.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<.3));   // cushions already in use
+  TP.ready=1}
+
+/* ---------- walking, talking, praying ---------- */
+function tpFree(x,z){const r=.32;let inW=false;for(const w of TP.walk)if(x>=w[0]&&x<=w[2]&&z>=w[1]&&z<=w[3]){inW=true;break}if(!inW)return false;
+  for(const b of TP.block)if(x>b[0]-r&&x<b[2]+r&&z>b[1]-r&&z<b[3]+r)return false;
+  for(const n of TP.npc){const p=n.m.position;if(Math.hypot(p.x-x,p.z-z)<.55)return false}return true}
+function tpSc(){return TP.me&&TP.me.userData.hum?.74:.62}
+function tpUI(){if(TP.ui)return;TP.ui=1;mtUI();const st=document.createElement('style');st.textContent=`
+#tpUI{position:absolute;inset:0;pointer-events:none;z-index:9;font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff}#tpUI.hide{display:none}
+#tpBar{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(26,16,14,.86);border:1px solid rgba(255,255,255,.18);border-left:6px solid #b3261e;border-radius:12px;padding:8px 14px;max-width:min(620px,calc(100% - 300px));min-width:200px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+#tpBar b{font:900 16px/1.25 "Noto Sans TC",sans-serif}#tpBar small{display:block;font:600 12px/1.3 system-ui,sans-serif;opacity:.75}
+#tpBtns{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;pointer-events:auto}html.rot #tpBtns{left:calc(env(safe-area-inset-top) + 14px)}
+#tpBtns button{min-width:58px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(24,16,14,.7);color:#fff;font:800 13px "Noto Sans TC",system-ui;cursor:pointer;padding:0 10px}
+#tpHint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 9%);transform:translateX(-50%);background:rgba(26,16,14,.85);border-left:6px solid #b3261e;border-radius:10px;padding:8px 14px;font:800 15px "Noto Sans TC",sans-serif;pointer-events:auto;cursor:pointer;white-space:nowrap}#tpHint.hide{display:none}#tpHint kbd{background:#ffd23f;color:#141018;border-radius:5px;padding:1px 7px;margin-right:6px;font:900 13px system-ui}
+#tpTalk{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 17%);transform:translateX(-50%);width:min(560px,calc(100% - 40px));background:rgba(250,246,236,.96);color:#2a1e18;border:3px solid #8ec5ea;border-radius:16px;padding:10px 16px 12px;box-shadow:0 8px 22px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer}#tpTalk.hide{display:none}
+#tpTalk b{display:block;font:900 14px "Noto Sans TC",sans-serif;color:#1f4e7a;margin-bottom:4px}#tpTalk p{margin:0;font:700 15px/1.45 "Noto Sans TC",sans-serif}#tpTalk small{display:block;margin-top:6px;font:700 11px system-ui;opacity:.55;text-align:right}
+body.tpl #twHome,body.tpl #twBike,body.tpl #twCompass,body.tpl #twTime,body.tpl #twWx,body.tpl #twCredit,body.tpl #twFollow,body.tpl #mtHint,body.tpl #twLog,body.tpl #twNav,body.tpl #navBar,body.tpl #navBox{display:none!important}`;document.head.appendChild(st);
+  const u=document.createElement('div');u.id='tpUI';u.className='hide';u.innerHTML='<div id="tpBar"><b>行天宮 · 前殿</b><small>Xingtian Temple</small></div><div id="tpBtns"><button type="button" id="tpOut">⬆ 離開 Exit</button></div><div id="tpTalk" class="hide"><b></b><p></p><small>P 下一句 · next</small></div><div id="tpHint" class="hide"></div>';
+  ($('#app')||document.body).appendChild(u);const tap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn(e)});tap($('#tpOut'),()=>exitTemple());tap($('#tpHint'),()=>{TP.tapP=1});tap($('#tpTalk'),()=>{TP.tapP=1})}
+function tpZone(p){if(p.z>8.5)return['行天宮 · 前殿','Xingtian Temple · Front hall'];if(p.z<-3)return['行天宮 · 正殿','Main hall · Guan Sheng Di Jun'];if(p.x>9)return['行天宮 · 事務所','Service office'];if(p.x<-9)return['行天宮 · 宣講堂','Lecture hall'];return['行天宮 · 中庭','Courtyard']}
+
+function enterTemple(){if(TOWN.tp||TOWN.stn||TOWN.metro||G.mode!=='town')return;const me=TOWN.me;followStop();if(TOWN.ui)townClose();
+  if(me.userData.ride){setRide(me,false);delete TOWN.ex.bk;document.body.classList.remove('riding')}   // the bike stays outside
+  tpUI();tpBldSync();TOWN.tp=1;TOWN.ex.tp=1;townSend(true);
+  mtFade(()=>{if(!TP.ready)tpBuild();document.body.classList.add('tpl');show('#tpUI',1);show('#mtHint',0);
+    if(TP.me&&(TP.me.userData.nm!==TOWN.name||(TP.me.userData.a||'')!==(TOWN.ex.a||'')||(TOWN.ex.a&&!TP.me.userData.hum&&avReady(TOWN.ex.a)))){if(TP.me.parent)TP.me.parent.remove(TP.me);TP.me=null}
+    if(!TP.me){TP.me=makeAvatar(TOWN.name,TOWN.ex.a);TP.me.userData.nm=TOWN.name}TP.me.scale.setScalar(tpSc());TP.g.add(TP.me);
+    TP.camI=0;TP.bow=null;TP.talk=null;show('#tpTalk',0);TOWN.hdIn=TOWN.hd;TP.hd=Math.PI;TP.me.position.set(0,0,TP.Z1-1.4);TP.me.rotation.set(0,TP.hd,0)})}
+function exitTemple(){if(!TOWN.tp)return;mtFade(()=>{const me=TOWN.me,w=tpW(TP.door[0],TP.door[1]+.8);townSpawn(me,{x:w.x,z:w.z,r0:0,r1:.6});me.rotation.y=TP.bld.rot;TOWN.hd=TP.bld.rot;
+    TOWN.tp=0;delete TOWN.ex.tp;if(TP.me){TP.me.rotation.x=0;if(TP.me.parent)TP.me.parent.remove(TP.me)}TP.talk=null;document.body.classList.remove('tpl');show('#tpUI',0);TOWN.camInit=0;TOWN.tgt=null;keys.clear();townSend(true)})}
+function tpSay(n){TP.talk=n;const t=$('#tpTalk');t.querySelector('b').textContent=n.o.label;t.querySelector('p').textContent=n.o.lines[n.li%n.o.lines.length];show('#tpTalk',1)}
+function tpNpcTick(dt,P){const T=performance.now()/1000;
+  for(const n of TP.npc){const m=n.m,o=n.o,u=m.userData;if(n.folk){if(o.pray){const b=Math.max(0,Math.sin(T*.9+o.x));u.body.rotation.x=b*b*.35}continue}
+    const dp=Math.hypot(P.x-m.position.x,P.z-m.position.z),talking=TP.talk===n;if(u.lab)u.lab.visible=dp<6;
+    if(talking||dp<1.8){n.wait=Math.max(n.wait,.6);const want=Math.atan2(P.x-m.position.x,P.z-m.position.z);let d=want-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*4);tpPose(m,dp<3.2&&!talking&&!n.waved?'wave':'idle',T);if(dp<3.2&&!n.wv0)n.wv0=T;if(n.wv0&&T-n.wv0>1.6)n.waved=1;n.wait-=dt;continue}
+    if(dp>5){n.waved=0;n.wv0=0}
+    if(o.path){if(n.wait>0){n.wait-=dt;tpPose(m,'idle',T);continue}const tg=o.path[n.pi],dx=tg[0]-m.position.x,dz=tg[1]-m.position.z,L=Math.hypot(dx,dz);
+      if(L<.08){n.pi=(n.pi+1)%o.path.length;n.wait=1.5+Math.random()*2.5;continue}const sp=Math.min(L,1.05*dt);m.position.x+=dx/L*sp;m.position.z+=dz/L*sp;
+      const want=Math.atan2(dx,dz);let d=want-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*6);tpPose(m,'walk',T)}
+    else{let d=(o.ry||0)-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*2);tpPose(m,o.tidy?'tidy':'idle',T)}}}
+
+function tpFrame(dt){if(!TP.ready||!TP.me||!TP.me.parent){R.render(tScene,tCam);return}const me=TP.me;let dx=0,dz=0;const K=c=>keys.has(c);
+  if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
+  const yes=K('KeyJ')||K('KeyP')||K('Enter')||K('Space')||K('Comma')||!!touchH.p||TP.tapP,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;TP.tapP=0;
+  {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*2*dt}
+  const hd=TP.hd+(TOWN.hd-TOWN.hdIn),fx=Math.sin(hd),fz=Math.cos(hd);let wx=-fz*dx-fx*dz,wz=fx*dx-fz*dz;const Lm=Math.hypot(wx,wz);let moving=Lm>0;if(moving){wx/=Lm;wz/=Lm}
+  const p=me.position;
+  if(TP.bow){moving=false;const B=TP.bow;B.t+=dt;const k=B.t%1.6,a=k<.8?Math.sin(k/.8*Math.PI):0;me.rotation.x=0;me.userData.body&&(me.userData.body.rotation.x=a*.75);if(!me.userData.body)me.rotation.x=-a*.4;
+    if(B.t>=4.8||(dx||dz)&&B.t>.5){TP.bow=null;if(me.userData.body)me.userData.body.rotation.x=0;me.rotation.x=0;tpMsg('')}}
+  if(moving){const sp=4.0*dt,nx=p.x+wx*sp,nz=p.z+wz*sp;if(tpFree(nx,nz)){p.x=nx;p.z=nz}else if(tpFree(nx,p.z))p.x=nx;else if(tpFree(p.x,nz))p.z=nz;
+    const want=Math.atan2(wx,wz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14);if(TP.talk&&Math.hypot(TP.talk.m.position.x-p.x,TP.talk.m.position.z-p.z)>2.6){TP.talk=null;show('#tpTalk',0)}}
+  if(!TP.bow)animChibi(me,moving,dt);p.y=0;
+  // who / what is near: a volunteer to talk to, or a prayer cushion
+  let nb=null,bd=1.7;for(const n of TP.npc){if(n.folk)continue;const q=Math.hypot(n.m.position.x-p.x,n.m.position.z-p.z);if(q<bd){bd=q;nb=n}}
+  const cu=TP.cush.find(c=>Math.hypot(c.x-p.x,c.z-p.z)<.75);
+  if(yesP&&!TP.bow){if(nb){if(TP.talk===nb)nb.li++;else nb.li=nb.li||0;tpSay(nb)}else if(cu){p.x=cu.x;p.z=cu.z;me.rotation.y=Math.PI;TP.bow={t:0};tpMsg('雙手合十，向恩主公誠心三拜 🙏（本宮不燒香） Bowing three times, hands joined')}}
+  if(noP&&TP.talk){TP.talk=null;show('#tpTalk',0)}
+  {const h=$('#tpHint');let t='';if(TP.bow)t=TP.msg||'';else if(nb)t='<kbd>P</kbd>和'+nb.o.label.split(' · ')[0]+'說話 Talk';else if(cu)t='<kbd>P</kbd>參拜 Pray';if(h.dataset.t!==t){h.dataset.t=t;h.innerHTML=t}show('#tpHint',!!t)}
+  tpNpcTick(dt,p);
+  {const z=tpZone(p),b=$('#tpBar');if(b.dataset.z!==z[0]){b.dataset.z=z[0];b.querySelector('b').textContent=z[0];b.querySelector('small').textContent=z[1]}}
+  if(p.z>TP.Z1+.9)return exitTemple();
+  // camera: behind you, above; walls and columns between the camera and you turn see-through
+  const narrow=VW()<=860,Dd=narrow?6.4:6,Hh=narrow?4.8:4.4;TP.cam.aspect=VW()/VH();TP.cam.fov=narrow?56:50;TP.cam.updateProjectionMatrix();
+  const cw=new THREE.Vector3(p.x-fx*Dd,p.y+Hh,p.z-fz*Dd);if(TP.camI)TP.cam.position.lerp(cw,Math.min(1,dt*8));else TP.cam.position.copy(cw);TP.camI=1;TP.cam.lookAt(p.x+fx*3.2,p.y+.9,p.z+fz*3.2);
+  {const cx=TP.cam.position.x,cz=TP.cam.position.z;for(const w of TP.walls){const hit=tpSeg(cx,cz,p.x,p.z,w.b,.4);for(const m of w.m){const o0=m.userData.o0==null?(m.userData.o0=m.opacity):m.userData.o0,o=hit?Math.min(.16,o0):o0;m.opacity+=(o-m.opacity)*Math.min(1,dt*10);m.depthWrite=o0>.99&&m.opacity>.9}}}
+  townSend();R.render(TP.scene,TP.cam)}
+function tpMsg(t){TP.msg=t}
+function tpSeg(ax,az,bx,bz,b,e){const x0=b[0]-e,z0=b[1]-e,x1=b[2]+e,z1=b[3]+e;let t0=0,t1=1;const dx=bx-ax,dz=bz-az;
+  for(const[p,q]of[[-dx,ax-x0],[dx,x1-ax],[-dz,az-z0],[dz,z1-az]]){if(p===0){if(q<0)return false}else{const r=q/p;if(p<0){if(r>t1)return false;if(r>t0)t0=r}else{if(r<t0)return false;if(r<t1)t1=r}}}return t1>t0&&t0<.96}
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -3881,7 +4097,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261211234442';
+const BUILD='20261211234605';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
