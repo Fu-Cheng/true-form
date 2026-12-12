@@ -4395,7 +4395,7 @@ function sjFace(m,ry,dt){let d=ry-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos
 function sjIdle(m,T){const u=m.userData;if(u.legs){u.legs[0].rotation.x=u.legs[1].rotation.x=0}tpPose(m,'idle',T)}
 function sjStart(S,a){S.cur=a;S.ph='arrive';S.t=0;a.st='serve'}
 function sjEnd(S,a,abort){if(a.me){SJ.me=null;SJ.auto=0;SJ.hold=0;const me=TP.me;tpKneelMe(me,0,0);const u=me.userData;if(!u.hum){u.body.position.set(0,0,0);u.body.rotation.x=0}me.position.y=0;show('#tpTalk',0);if(!abort){tpMsg('');SJ.done=3.5}}
-  else{tpKneelFolk(a.m,0,0);a.st='leave';a.path=[[S.A.x,S.A.z+1.3],[S.dir*-6,12.2],[0,12.2],[0,TP.Z1+.8]];a.pi=0}
+  else{tpKneelFolk(a.m,0,0);a.st='leave';a.path=[[S.A.x,S.A.z+1.3],[S.dir*-6,12.5],[0,12.5],[0,TP.Z1+.8]];a.pi=0}
   S.cur=null;S.ph='ret';S.t=0;sjSetBub(S,'',null)}
 function sjSetBub(S,vol,ser){sjSet(S.bv,vol);const c=S.cur;if(ser&&c&&!c.me){S.bs.position.set(c.m.position.x,2.0,c.m.position.z);sjSet(S.bs,ser)}else sjSet(S.bs,'')}
 function sjTalkBox(who,txt){const t=$('#tpTalk');t.querySelector('b').textContent=who;t.querySelector('p').textContent=txt;const nx=$('#tpNext');if(nx)nx.textContent='收驚進行中 · calming rite';show('#tpTalk',1)}
@@ -4423,7 +4423,7 @@ function sjRitual(S,dt,T,P){const a=S.cur,v=S.vn.m,A=S.A,me=!!a.me,sm=me?TP.me:a
 function sjClientTick(S,c,dt,T){const m=c.m;
   if(c.st==='away'){m.visible=false;c.w-=dt;if(c.w<=0&&S.q.length<3){c.st='enter';m.visible=true;m.position.set(0,0,TP.Z1-.3);m.rotation.y=Math.PI;c.name=SJ.names[(Math.random()*SJ.names.length)|0];S.q.push(c)}return}
   if(c.st==='enter'||c.st==='queue'){const k=S.q.indexOf(c);if(k<0){c.st='away';c.w=6;m.visible=false;return}const sl=sjSlot(S,k);
-    if(c.st==='enter'){if(sjWalk(m,sl.x,12.0,1.4,dt,T)<.08)c.st='queue';return}
+    if(c.st==='enter'){if(sjWalk(m,sl.x,11.6,1.4,dt,T)<.08)c.st='queue';return}
     if(sjWalk(m,sl.x,sl.z,1.3,dt,T)<.06){sjFace(m,S.faceS,dt);sjIdle(m,T)}return}
   if(c.st==='leave'){const tg=c.path[c.pi];if(sjWalk(m,tg[0],tg[1],1.3,dt,T)<.08){c.pi++;if(c.pi>=c.path.length){c.st='away';c.w=10+Math.random()*16;m.visible=false;sjIdle(m,T)}}}}
 function sjStep(dt,P){if(!SJ.built)return;const T=performance.now()/1000;
@@ -4435,7 +4435,7 @@ function sjStep(dt,P){if(!SJ.built)return;const T=performance.now()/1000;
       const dx=S.V0.x-v.position.x,dz=S.V0.z-v.position.z,L=Math.hypot(dx,dz);if(L>.05){const s=Math.min(L,1.0*dt);v.position.x+=dx/L*s;v.position.z+=dz/L*s;sjFace(v,Math.atan2(dx,dz),dt*8);tpPose(v,'walk',T)}else{sjFace(v,S.faceV,dt*3);tpPose(v,'idle',T)}
       if(u.lab)u.lab.visible=Math.hypot(P.x-v.position.x,P.z-v.position.z)<6;sjSetBub(S,'',null)}}
   const q=SJ.me;if(q&&q.st==='queue'){const S=q.S,k=S.q.indexOf(q);if(k<0){SJ.me=null;SJ.auto=0}else{const sl=sjSlot(S,k),me=TP.me,dx=sl.x-me.position.x,dz=sl.z-me.position.z,L=Math.hypot(dx,dz);if(L>.05){const s=Math.min(L,3.2*dt);me.position.x+=dx/L*s;me.position.z+=dz/L*s;sjFace(me,Math.atan2(dx,dz),dt*10);SJ.auto=1}else{SJ.auto=0;sjFace(me,S.faceS,dt*6)}q.k=k}}
-  if(SJ.done>0)SJ.done-=dt}
+  sjSep(dt);sjKeepOut();if(SJ.done>0)SJ.done-=dt}
 function sjCancel(){const q=SJ.me;if(!q)return;const S=q.S;if(S.cur===q)sjEnd(S,q,true);else{const i=S.q.indexOf(q);if(i>=0)S.q.splice(i,1)}SJ.me=null;SJ.auto=0;SJ.hold=0}
 function sjZone(p){if(!SJ.built||p.z<8.6||p.z>12.9)return null;for(const S of SJ.st){const x=p.x*S.dir*-1;if(x>5.2&&x<13.4)return S}return null}
 function sjKeys(yesP,noP,dx,dz,dt){if(!SJ.built)return false;const now=performance.now();if(SJ.me&&now-SJ.lastT>1500)sjCancel();SJ.lastT=now;
@@ -4447,6 +4447,16 @@ function sjHint(){if(!SJ.built)return null;const q=SJ.me;if(q){if(q.st==='serve'
   if(SJ.done>0)return'收驚完成，平安順心 Done · be at peace';if(TP.bow)return null;const S=sjZone(TP.me.position);if(S)return S.q.length>=5?'人多，請稍候 Busy':'<kbd>P</kbd>排隊收驚 Queue for shou-jing';return null}
 function sjCam(dt,p){const S0=SJ.me&&SJ.me.S;if(S0)SJ.cs=S0;const S=SJ.cs,on=S0&&S0.cur===SJ.me&&S0.ph!=='arrive';SJ.camK+=((on?1:0)-SJ.camK)*Math.min(1,dt*3);if(!S||SJ.camK<.01)return;const K=SJ.camK,c=TP.cam,A=S.A;
   const look=new THREE.Vector3();c.getWorldDirection(look);look.multiplyScalar(5).add(c.position);const tp=new THREE.Vector3(A.x-S.dir*1.2,3.0,A.z-5.2),fo=new THREE.Vector3(A.x-S.dir*.7,.95,A.z);c.position.lerp(tp,K);look.lerp(fo,K);c.lookAt(look)}
+
+// soft separation: townsfolk of the queues, volunteers' neighbours and visitors never stand inside each other
+function sjSep(dt){const all=[];for(const n of TP.npc){if(!n.m.visible)continue;if(n.folk&&!n.o.pray){all.push({m:n.m,mv:1,w:1})}else all.push({m:n.m,mv:0,w:0})}
+  if(TP.me)all.push({m:TP.me,mv:0,w:0});
+  for(let i=0;i<all.length;i++)for(let j=i+1;j<all.length;j++){const a=all[i],b=all[j];if(!a.mv&&!b.mv)continue;const dx=b.m.position.x-a.m.position.x,dz=b.m.position.z-a.m.position.z,d=Math.hypot(dx,dz),R=.55;if(d>=R)continue;
+    const ux=d>.001?dx/d:1,uz=d>.001?dz/d:0,push=(R-d);let fa=a.mv?1:0,fb=b.mv?1:0;const t=fa+fb;if(!t)continue;fa/=t;fb/=t;const k=Math.min(1,dt*6);
+    a.m.position.x-=ux*push*fa*k;a.m.position.z-=uz*push*fa*k;b.m.position.x+=ux*push*fb*k;b.m.position.z+=uz*push*fb*k}}
+
+// while townsfolk are being calmed, nobody else (you included) may stand inside the ritual circle
+function sjKeepOut(){if(!SJ.built||!TP.me||SJ.me)return;const p=TP.me.position;for(const S of SJ.st){if(!S.cur||S.cur.me)continue;const dx=p.x-S.A.x,dz=p.z-S.A.z,d=Math.hypot(dx,dz),R=1.6;if(d<R){const ux=d>.01?dx/d:-S.dir,uz=d>.01?dz/d:0;p.x=S.A.x+ux*R;p.z=S.A.z+uz*R}}}
 
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
@@ -4464,7 +4474,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212191017';
+const BUILD='20261212191931';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
