@@ -521,20 +521,21 @@ function musTick(){if(!AC||!MUS.cur)return;const S=SONGS[MUS.cur],sx=60/S.bpm/4,
   if(MUS.next<now-.1)MUS.next=now+.05;
   while(MUS.next<now+.3){try{musStep(S,MUS.step,MUS.next)}catch(e){}MUS.step++;MUS.next+=sx}}
 // a new screen or a new match picks a song at random
-function music(ctx){if(ctx!==MUS.ctx){MUS.ctx=ctx;MUS.pick=ctx==='town'?'bgm'+(Math.random()*BGM.list.length|0):POOL[Math.random()*POOL.length|0]}MUS.want=ctx;if(!AC||AC.state!=='running')return;musBus();
+function music(ctx){if(ctx!==MUS.ctx){MUS.ctx=ctx;MUS.pick=BGM.grp.includes(ctx)?'bgm'+bgmPick(ctx):POOL[Math.random()*POOL.length|0]}MUS.want=ctx;if(!AC||AC.state!=='running')return;musBus();
   const n=MUS.on?MUS.pick:null;if(n===MUS.cur&&MUS.playing===ctx)return;MUS.playing=ctx;MUS.cur=n;MUS.step=0;MUS.next=AC.currentTime+.1;
   const bg=!!n&&n.startsWith('bgm');if(bg)bgmPlay(+n.slice(3));else bgmStop();
   if(n&&!bg&&!MUS.timer)MUS.timer=setInterval(musTick,50);if((!n||bg)&&MUS.timer){clearInterval(MUS.timer);MUS.timer=null}}
-// login screen + town: two recorded city pop ballad loops (made with ACE-Step 1.5), random pick, gapless loop, random next song at the end of each pass
-const BGM={list:['music/citypop-ballad-1984','music/citypop-ballad-2077'],len:[5357820,6674490],buf:{},src:null,g:null,i:-1,tok:0,t:0};
+// recorded music (made with ACE-Step 1.5): login + town = two city pop ballad loops (gapless loop, random next song each pass); gym lobby = boxing anthem (whole song, restarts with a crossfade)
+const BGM={list:['music/citypop-ballad-1984','music/citypop-ballad-2077','music/gym-boxing'],len:[5357820,6674490,4773600],grp:['town','town','gym'],song:[0,0,1],buf:{},src:null,g:null,i:-1,tok:0,t:0};
+function bgmPick(g){const c=[];BGM.grp.forEach((x,k)=>{if(x===g)c.push(k)});return c[Math.random()*c.length|0]}
 function bgmExt(){try{return document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"')?'.ogg':'.mp3'}catch(e){return'.mp3'}}
 function bgmLoad(i){if(!BGM.buf[i])BGM.buf[i]=fetch(BGM.list[i]+bgmExt()).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).catch(e=>{BGM.buf[i]=null;throw e});return BGM.buf[i]}
 function bgmStop(fade){BGM.tok++;BGM.i=-1;clearTimeout(BGM.t);const s=BGM.src,g=BGM.g;BGM.src=BGM.g=null;if(s&&AC){const t=AC.currentTime,f=fade||1;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+f);s.stop(t+f+.05)}catch(e){}}}
-function bgmPlay(i,fade){if(BGM.i===i&&BGM.src)return;bgmStop(fade);BGM.i=i;const tok=BGM.tok;
-  bgmLoad(i).then(b=>{if(tok!==BGM.tok||!AC)return;const s=AC.createBufferSource(),g=AC.createGain(),L=BGM.len[i]/48000;s.buffer=b;s.loop=true;if(b.duration>L+.002){s.loopStart=0;s.loopEnd=L}
-    g.gain.value=0;s.connect(g).connect(AC.destination);const t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+(fade||1.5));s.start(t);BGM.src=s;BGM.g=g;bgmQueue(L-3);BGM.list.forEach((_,k)=>{if(k!==i)bgmLoad(k).catch(()=>{})})}).catch(()=>{})}
-function bgmQueue(sec){clearTimeout(BGM.t);const tok=BGM.tok;BGM.t=setTimeout(()=>{if(tok!==BGM.tok||!BGM.src)return;const j=Math.random()*BGM.list.length|0;
-  if(j!==BGM.i){MUS.pick=MUS.cur='bgm'+j;bgmPlay(j,3)}else bgmQueue(BGM.len[j]/48000)},Math.max(1,sec)*1000)}
+function bgmPlay(i,fade,force){if(!force&&BGM.i===i&&BGM.src)return;bgmStop(fade);BGM.i=i;const tok=BGM.tok;
+  bgmLoad(i).then(b=>{if(tok!==BGM.tok||!AC)return;const s=AC.createBufferSource(),g=AC.createGain(),L=BGM.len[i]/48000;s.buffer=b;s.loop=!BGM.song[i];if(b.duration>L+.002){s.loopStart=0;s.loopEnd=L}
+    g.gain.value=0;s.connect(g).connect(AC.destination);const t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+(fade||1.5));s.start(t);BGM.src=s;BGM.g=g;bgmQueue(L-3);BGM.list.forEach((_,k)=>{if(k!==i&&BGM.grp[k]===BGM.grp[i])bgmLoad(k).catch(()=>{})})}).catch(()=>{})}
+function bgmQueue(sec){clearTimeout(BGM.t);const tok=BGM.tok;BGM.t=setTimeout(()=>{if(tok!==BGM.tok||!BGM.src)return;const j=bgmPick(BGM.grp[BGM.i]);
+  if(j!==BGM.i||BGM.song[j]){MUS.pick=MUS.cur='bgm'+j;bgmPlay(j,3,1)}else bgmQueue(BGM.len[j]/48000)},Math.max(1,sec)*1000)}
 function musToggle(){MUS.on=!MUS.on;localStorage.setItem('pfMusic',MUS.on?'1':'0');MUS.cur=null;MUS.playing=null;music(MUS.want);document.querySelectorAll('.musT').forEach(b=>b.textContent='Music: '+(MUS.on?'on':'off'))}
 
 /* ---------- photo analysis (colours and stats from the cut-out subject) ---------- */
@@ -1888,7 +1889,7 @@ function afterRound(){
   if(W[0]>=2||W[1]>=2){const w=W[0]===W[1]?-1:W[0]>W[1]?0:1;G.mode='over';if(w>=0){G.F[w].champ=1;G.F[w].danceL=null;G.F[w].clear=0;G.F[w].wk=0}say(w<0?'DRAW':G.F[w].cfg.name,w<0?'Both fighters won two rounds':'wins the match!');banner.classList.add('top');banner.classList.toggle('short',VH()<520);show('#pauseBtn',0);$('#fsBtn').classList.add('hide');show('#endUI',1);show('#touch',0);$('#again').focus()}
   else{G.round++;startRound()}
 }
-function toSelect(){G.mode='select';fRefresh();if(!G.net)cards.forEach(c=>{if(c.rand)setTimeout(()=>chooseRandom(c),0)});music('select');NET.live=false;G.paused=false;show('#pauseUI',0);show('#endUI',0);show('#hud',0);show('#pauseBtn',0);show('#touch',0);show('#select',1);banner.textContent='';fsUI();
+function toSelect(){G.mode='select';fRefresh();if(!G.net)cards.forEach(c=>{if(c.rand)setTimeout(()=>chooseRandom(c),0)});music(TOWN.inGym?'gym':'select');NET.live=false;G.paused=false;show('#pauseUI',0);show('#endUI',0);show('#hud',0);show('#pauseBtn',0);show('#touch',0);show('#select',1);banner.textContent='';fsUI();
   G.projs.forEach(p=>scene.remove(p.g));G.projs=[];G.F[0].reset(-1.3);G.F[1].reset(1.3)}
 function togglePause(){if(G.mode==='over'||NET.role)return;G.paused=!G.paused;show('#pauseUI',G.paused);if(G.paused)$('#resume').focus()}
 $('#go').addEventListener('click',()=>{if(NET.role==='guest')return;if(G.net&&!NET.role){$('#netMsg').textContent='Create a room first, or enter the code your friend gave you.';return}if(NET.role==='host'){if(!NET.peer){$('#netMsg').textContent="Your opponent hasn't joined yet.";return}netGo();return}revealRandom().then(startMatch)});
@@ -4349,7 +4350,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212143412';
+const BUILD='20261212151135';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
