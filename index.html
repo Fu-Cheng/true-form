@@ -3908,7 +3908,7 @@ function tpFloor(x0,z0,x1,z1,col,line,rep,y){const t=tpTex(256,256,(g,W,H)=>{g.f
 function tpPerson(o){const g=new THREE.Group(),u=g.userData;u.o=o;const skin=o.skin||'#e2b48f';
   const body=new THREE.Group();g.add(body);u.body=body;
   if(o.robe){tpCyl(body,.36,1.12,o.robe,0,0,0,.21,12);tpCyl(body,.215,.06,'#2f5f86',0,.86,0,.21,12)}   // long robe + sash
-  else{tpCyl(body,.12,.62,o.pants||'#3b3f48',-.1,0,0,.11,8);tpCyl(body,.12,.62,o.pants||'#3b3f48',.1,0,0,.11,8);tpBox(body,.46,.56,.28,o.shirt||'#d65a4a',0,.6,0)}
+  else{u.legs=[];for(const s of[-.1,.1]){const l=new THREE.Group();l.position.set(s,.62,0);tpCyl(l,.12,.32,o.pants||'#3b3f48',0,-.32,0,.115,8);const kn=new THREE.Group();kn.position.y=-.31;l.add(kn);l.userData.kn=kn;tpCyl(kn,.11,.31,o.pants||'#3b3f48',0,-.31,0,.115,8);tpBox(kn,.16,.08,.26,'#2b2724',0,-.31,.05);g.add(l);u.legs.push(l)}tpBox(body,.46,.56,.28,o.shirt||'#d65a4a',0,.6,0)}
   const sh=o.robe?o.robe:(o.shirt||'#d65a4a');tpBox(body,.5,.18,.3,sh,0,1.08,0);
   const h=new THREE.Mesh(new THREE.SphereGeometry(.18,14,12),tpMat(skin));h.position.set(0,1.44,0);body.add(h);
   const hr=new THREE.Mesh(new THREE.SphereGeometry(.19,14,10,0,Math.PI*2,0,Math.PI*.55),tpMat(o.hair||'#1f1c1a'));hr.position.set(0,1.46,-.02);body.add(hr);if(o.bun){const b=new THREE.Mesh(new THREE.SphereGeometry(.08,8,8),tpMat(o.hair||'#1f1c1a'));b.position.set(0,1.5,-.18);body.add(b)}
@@ -3925,6 +3925,27 @@ function tpPose(g,k,t){const u=g.userData,[aL,aR]=u.arms;
   else if(k==='wave'){aL.rotation.set(0,0,.06);aR.rotation.set(-2.4+Math.sin(t*9)*.25,0,-.2)}
   else if(k==='tidy'){aL.rotation.set(-.9+Math.sin(t*3)*.15,0,0);aR.rotation.set(-.9-Math.sin(t*3)*.15,0,0)}
   else{aL.rotation.set(0,0,.06);aR.rotation.set(0,0,-.06);u.body.position.y=0}}
+// kneel + bow. Folk (tpPerson): legs swing back, the upper body pivots at the hip. Player: chibi (legs lL/lR, body) or realistic (poseHum params)
+function tpKneelFolk(g,k,b){const u=g.userData,H=.62,drop=.29*k,a=b*.8;g.position.y=-drop;if(u.legs)for(const l of u.legs){l.rotation.x=0;l.userData.kn.rotation.x=k*1.57}
+  u.body.rotation.x=a;u.body.position.set(0,H-H*Math.cos(a),-H*Math.sin(a));const[aL,aR]=u.arms;if(k>0||b>0){aL.rotation.set(-1.15+b*.2,0,.62);aR.rotation.set(-1.15+b*.2,0,-.62)}}
+function tpKneelMe(me,k,b){const u=me.userData,sc=me.scale.x;
+  if(u.hum){const H=u.hum,B=H.B,d=B.dim,p=Object.assign(H.p,BASE,HUMB);p.walk=0;p.ph=0;p.tw=0;p.hd=(d.hipY-(d.Lt+.08))*k;p.kw=p.jw=k;p.kx=p.jx=0;p.kk=p.jk=1.55*k;p.sp=b*2.2;p.nd=b*.7;
+    p.Lx=p.Rx=-1.15*Math.max(k,.3);p.Lz=p.Rz=-.2;p.Le=p.Re=1.5;poseHum(B,p);return}
+  const H=.4;u.lL.rotation.x=u.lR.rotation.x=k*1.55;me.position.y=-.36*k*sc;const a=b*.62;u.body.rotation.x=a;u.body.position.set(0,H-H*Math.cos(a),-H*Math.sin(a));u.head.rotation.z=0;
+  u.aL.rotation.set(-1.2+b*.25,0,.55);u.aR.rotation.set(-1.2+b*.25,0,-.55)}
+// 0..1 curves of one visit to a cushion: kneel down (.7 s), three bows (1.3 s each), stand up (.7 s) -> [kneel, bow, bow number] or null when done
+function tpBowAt(t){const K=.7,N=3,P=1.3,T=K+N*P+K;if(t<K)return[t/K,0,0];if(t<K+N*P){const q=(t-K)%P/P;return[1,q<.4?Math.sin(q/.4*Math.PI/2):q<.55?1:Math.cos((q-.55)/.45*Math.PI/2),1+Math.floor((t-K)/P)]}if(t<T)return[1-(t-K-N*P)/K,0,0];return null}
+tpBowAt.T=.7+3*1.3+.7;
+// visitors: walk in from the door, kneel and bow at a free courtyard cushion, walk out, come back later
+function tpVisit(n,dt,T,P){const m=n.m,o=n.o;if(!n.st){n.st='wait';n.w=o.delay||2}
+  if(n.st==='wait'){m.visible=false;n.w-=dt;if(n.w>0)return;const free=TP.cushV.filter(c=>!TP.npc.some(q=>q!==n&&q.cu===c)&&Math.hypot(P.x-c.x,P.z-c.z)>.8);if(!free.length){n.w=2;return}
+    n.cu=free[(Math.random()*free.length)|0];n.path=[[0,8.0],[n.cu.x*.5,4],[n.cu.x,n.cu.z+.9],[n.cu.x,n.cu.z]];n.pi=0;m.position.set(0,0,TP.Z1-.3);m.rotation.y=Math.PI;m.visible=true;n.st='in';return}
+  if(n.st==='in'||n.st==='out'){const tg=n.path[n.pi],dx=tg[0]-m.position.x,dz=tg[1]-m.position.z,L=Math.hypot(dx,dz);
+    if(L<.06){n.pi++;if(n.pi>=n.path.length){if(n.st==='in'){n.st='pray';n.t=0;m.rotation.y=Math.PI}else{n.st='wait';n.w=4+Math.random()*6;n.cu=null;m.visible=false}}return}
+    if(Math.hypot(P.x-m.position.x-dx/L*.45,P.z-m.position.z-dz/L*.45)<.6){tpPose(m,'idle',T);return}   // let the player pass
+    const sp=Math.min(L,1.1*dt);m.position.x+=dx/L*sp;m.position.z+=dz/L*sp;const want=Math.atan2(dx,dz);let d=want-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*7);
+    tpPose(m,'walk',T);const s=Math.sin(T*7)*.4;m.userData.legs[0].rotation.x=s;m.userData.legs[1].rotation.x=-s;return}
+  if(n.st==='pray'){n.t+=dt;const c=tpBowAt(n.t);if(c){m.rotation.y=Math.PI;tpKneelFolk(m,c[0],c[1])}else{tpKneelFolk(m,0,0);tpPose(m,'idle',T);n.st='out';n.pi=0;n.path=[[n.cu.x,n.cu.z+.9],[n.cu.x*.5,4],[0,8.0],[0,TP.Z1+.5]]}}}
 // the volunteers: role, where, what they say (lines cycle with P); walkers follow a loop
 const TP_NPC=[
   {id:'guide',label:'効勞生 · 導覽',x:1.6,z:10.6,ry:Math.PI,lines:['歡迎來到行天宮！本宮主祀關聖帝君，大家都叫祂「恩主公」。 Welcome! This temple honours Guan Sheng Di Jun.','本宮從 2014 年起不燒香、不燒金紙，雙手合十、誠心參拜就好。 No incense here: just join your hands and pray.','正前方是中庭和正殿，參拜墊在中庭。右邊護龍是事務所。 The courtyard and main hall are straight ahead; the office is on the right.']},
@@ -3933,7 +3954,7 @@ const TP_NPC=[
   {id:'walk',label:'効勞生 · 環境維護',x:-6,z:6.5,ry:0,path:[[-6,6.5],[6,6.5],[6,0.3],[-6,0.3]],lines:['地板剛擦過，走路小心喔。 Mind your step, the floor was just cleaned.','參拜完可以到宣講堂坐坐，聽聽善書宣講。 After praying, have a seat in the lecture hall.']},
   {id:'flower',label:'効勞生 · 插花',x:-4.6,z:-7.4,ry:Math.PI,tidy:1,lines:['供桌上只有鮮花和清茶，我們每天都會整理。 Only fresh flowers and tea go on the altar; we tidy it every day.']},
   {id:'walk2',label:'効勞生 · 引導',x:10.5,z:-1,ry:0,path:[[10.5,-1],[10.5,7.5],[12,9.5],[10.5,7.5]],lines:['需要幫忙嗎？想求籤可以先到事務所問問。 Need help? Ask at the office about fortune slips.']}];
-const TP_FOLK=[{x:-3,z:-.9,ry:Math.PI,shirt:'#4a7fb0',pray:1},{x:3,z:-.9,ry:Math.PI,shirt:'#d9a066',hair:'#3a2a20',bun:1,pray:1},{x:-1.5,z:-6.4,ry:Math.PI,shirt:'#6b8e5a',pray:1},
+const TP_FOLK=[{visit:1,delay:1,x:0,z:12.7,shirt:'#c0504d',hair:'#2a2420',bun:1},{visit:1,delay:8,x:0,z:12.7,shirt:'#4f7f6a'},{x:-3,z:-.9,ry:Math.PI,shirt:'#4a7fb0',pray:1},{x:3,z:-.9,ry:Math.PI,shirt:'#d9a066',hair:'#3a2a20',bun:1,pray:1},{x:-1.5,z:-6.4,ry:Math.PI,shirt:'#6b8e5a',pray:1},
   {x:-11.4,z:10.2,ry:-Math.PI/2,shirt:'#c46a8a',hair:'#2a2420',bun:1},{x:-11.1,z:8.9,ry:-Math.PI/2-.3,shirt:'#8a7a6a'},{x:-11.4,z:-1,ry:-Math.PI/2,shirt:'#5a6f9a',sitL:1},{x:-10.2,z:2.2,ry:-Math.PI/2,shirt:'#b07a4a',hair:'#5a4a3a',bun:1,sitL:1}];
 
 /* ---------- building the inside ---------- */
@@ -4014,13 +4035,14 @@ function tpBuild(){const S=TP.scene=new THREE.Scene();S.background=new THREE.Col
   // ---- people
   for(const o of TP_NPC){const p=tpPerson(Object.assign({robe:TPC.robe,tag:1,hair:'#1f1c1a',bun:o.id!=='walk'&&o.id!=='office'},o));TP.npc.push({o,m:p,pi:1,wait:0,li:0})}
   for(const o of TP_FOLK){const p=tpPerson(o);if(o.sitL){p.userData.body.position.y=-.3}TP.npc.push({o,m:p,folk:1})}
-  TP.cush=TP.cush.filter(c=>!TP_FOLK.some(q=>Math.hypot(q.x-c.x,q.z-c.z)<.3));   // cushions already in use
+  TP.cush=TP.cush.filter(c=>!TP_FOLK.some(q=>!q.visit&&Math.hypot(q.x-c.x,q.z-c.z)<.3));   // cushions already in use
+  TP.cushV=TP.cush.filter(c=>c.z>-3);   // courtyard cushions, visitors pick any free one at random
   TP.ready=1}
 
 /* ---------- walking, talking, praying ---------- */
 function tpFree(x,z){const r=.32;let inW=false;for(const w of TP.walk)if(x>=w[0]&&x<=w[2]&&z>=w[1]&&z<=w[3]){inW=true;break}if(!inW)return false;
   for(const b of TP.block)if(x>b[0]-r&&x<b[2]+r&&z>b[1]-r&&z<b[3]+r)return false;
-  for(const n of TP.npc){const p=n.m.position;if(Math.hypot(p.x-x,p.z-z)<.55)return false}return true}
+  for(const n of TP.npc){if(!n.m.visible)continue;const p=n.m.position;if(Math.hypot(p.x-x,p.z-z)<.55)return false}return true}
 function tpSc(){return TP.me&&TP.me.userData.hum?.74:.62}
 function tpUI(){if(TP.ui)return;TP.ui=1;mtUI();const st=document.createElement('style');st.textContent=`
 #tpUI{position:absolute;inset:0;pointer-events:none;z-index:9;font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff}#tpUI.hide{display:none}
@@ -4032,7 +4054,7 @@ function tpUI(){if(TP.ui)return;TP.ui=1;mtUI();const st=document.createElement('
 #tpTalk{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 17%);transform:translateX(-50%);width:min(560px,calc(100% - 40px));background:rgba(250,246,236,.96);color:#2a1e18;border:3px solid #8ec5ea;border-radius:16px;padding:10px 16px 12px;box-shadow:0 8px 22px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer}#tpTalk.hide{display:none}
 #tpTalk b{display:block;font:900 14px "Noto Sans TC",sans-serif;color:#1f4e7a;margin-bottom:4px}#tpTalk p{margin:0;font:700 15px/1.45 "Noto Sans TC",sans-serif}#tpTalk small{display:block;margin-top:6px;font:700 11px system-ui;opacity:.55;text-align:right}
 body.tpl #twHome,body.tpl #twBike,body.tpl #twCompass,body.tpl #twTime,body.tpl #twWx,body.tpl #twCredit,body.tpl #twFollow,body.tpl #mtHint,body.tpl #twLog,body.tpl #twNav,body.tpl #navBar,body.tpl #navBox{display:none!important}`;document.head.appendChild(st);
-  const u=document.createElement('div');u.id='tpUI';u.className='hide';u.innerHTML='<div id="tpBar"><b>行天宮 · 前殿</b><small>Xingtian Temple</small></div><div id="tpBtns"><button type="button" id="tpOut">⬆ 離開 Exit</button></div><div id="tpTalk" class="hide"><b></b><p></p><small>P 下一句 · next</small></div><div id="tpHint" class="hide"></div>';
+  const u=document.createElement('div');u.id='tpUI';u.className='hide';u.innerHTML='<div id="tpBar"><b>行天宮 · 前殿</b><small>Xingtian Temple</small></div><div id="tpBtns"><button type="button" id="tpOut">⬆ 離開 Exit</button></div><div id="tpTalk" class="hide"><b></b><p></p><small id="tpNext">P 下一句 · next</small></div><div id="tpHint" class="hide"></div>';
   ($('#app')||document.body).appendChild(u);const tap=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fn(e)});tap($('#tpOut'),()=>exitTemple());tap($('#tpHint'),()=>{TP.tapP=1});tap($('#tpTalk'),()=>{TP.tapP=1})}
 function tpZone(p){if(p.z>8.5)return['行天宮 · 前殿','Xingtian Temple · Front hall'];if(p.z<-3)return['行天宮 · 正殿','Main hall · Guan Sheng Di Jun'];if(p.x>9)return['行天宮 · 事務所','Service office'];if(p.x<-9)return['行天宮 · 宣講堂','Lecture hall'];return['行天宮 · 中庭','Courtyard']}
 
@@ -4045,9 +4067,9 @@ function enterTemple(){if(TOWN.tp||TOWN.stn||TOWN.metro||G.mode!=='town')return;
     TP.camI=0;TP.bow=null;TP.talk=null;show('#tpTalk',0);TOWN.hdIn=TOWN.hd;TP.hd=Math.PI;TP.me.position.set(0,0,TP.Z1-1.4);TP.me.rotation.set(0,TP.hd,0)})}
 function exitTemple(){if(!TOWN.tp)return;mtFade(()=>{const me=TOWN.me,w=tpW(TP.door[0],TP.door[1]+.8);townSpawn(me,{x:w.x,z:w.z,r0:0,r1:.6});me.rotation.y=TP.bld.rot;TOWN.hd=TP.bld.rot;
     TOWN.tp=0;delete TOWN.ex.tp;if(TP.me){TP.me.rotation.x=0;if(TP.me.parent)TP.me.parent.remove(TP.me)}TP.talk=null;document.body.classList.remove('tpl');show('#tpUI',0);TOWN.camInit=0;TOWN.tgt=null;keys.clear();townSend(true)})}
-function tpSay(n){TP.talk=n;const t=$('#tpTalk');t.querySelector('b').textContent=n.o.label;t.querySelector('p').textContent=n.o.lines[n.li%n.o.lines.length];show('#tpTalk',1)}
+function tpSay(n){TP.talk=n;const t=$('#tpTalk');t.querySelector('b').textContent=n.o.label;t.querySelector('p').textContent=n.o.lines[n.li%n.o.lines.length];$('#tpNext').textContent=(n.li+1)%n.o.lines.length?'P 下一句 · next':'P 結束 · close';show('#tpTalk',1)}
 function tpNpcTick(dt,P){const T=performance.now()/1000;
-  for(const n of TP.npc){const m=n.m,o=n.o,u=m.userData;if(n.folk){if(o.pray){const b=Math.max(0,Math.sin(T*.9+o.x));u.body.rotation.x=b*b*.35}continue}
+  for(const n of TP.npc){const m=n.m,o=n.o,u=m.userData;if(n.folk){if(o.pray){n.t=(n.t==null?Math.abs(o.x*1.7+o.z)%5:n.t)+dt;const c=tpBowAt(n.t);if(c)tpKneelFolk(m,c[0],c[1]);else{tpKneelFolk(m,0,0);tpPose(m,'pray',T);if(n.t>tpBowAt.T+3+Math.abs(o.x)%3)n.t=0}}else if(o.visit)tpVisit(n,dt,T,P);continue}
     const dp=Math.hypot(P.x-m.position.x,P.z-m.position.z),talking=TP.talk===n;if(u.lab)u.lab.visible=dp<6;
     if(talking||dp<1.8){n.wait=Math.max(n.wait,.6);const want=Math.atan2(P.x-m.position.x,P.z-m.position.z);let d=want-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*4);tpPose(m,dp<3.2&&!talking&&!n.waved?'wave':'idle',T);if(dp<3.2&&!n.wv0)n.wv0=T;if(n.wv0&&T-n.wv0>1.6)n.waved=1;n.wait-=dt;continue}
     if(dp>5){n.waved=0;n.wv0=0}
@@ -4062,15 +4084,17 @@ function tpFrame(dt){if(!TP.ready||!TP.me||!TP.me.parent){R.render(tScene,tCam);
   {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*2*dt}
   const hd=TP.hd+(TOWN.hd-TOWN.hdIn),fx=Math.sin(hd),fz=Math.cos(hd);let wx=-fz*dx-fx*dz,wz=fx*dx-fz*dz;const Lm=Math.hypot(wx,wz);let moving=Lm>0;if(moving){wx/=Lm;wz/=Lm}
   const p=me.position;
-  if(TP.bow){moving=false;const B=TP.bow;B.t+=dt;const k=B.t%1.6,a=k<.8?Math.sin(k/.8*Math.PI):0;me.rotation.x=0;me.userData.body&&(me.userData.body.rotation.x=a*.75);if(!me.userData.body)me.rotation.x=-a*.4;
-    if(B.t>=4.8||(dx||dz)&&B.t>.5){TP.bow=null;if(me.userData.body)me.userData.body.rotation.x=0;me.rotation.x=0;tpMsg('')}}
+  if(TP.bow){moving=false;const B=TP.bow;B.t+=dt;const c=tpBowAt(B.t);me.rotation.set(0,Math.PI,0);
+    if(c&&!((dx||dz)&&B.t>.4)){tpKneelMe(me,c[0],c[1]);tpMsg(c[2]?'第 '+c[2]+' 拜 · Bow '+c[2]+' of 3':B.t>1?'起身 Standing up':'跪下，雙手合十 Kneeling, hands joined')}
+    else{TP.bow=null;tpKneelMe(me,0,0);const u=me.userData;if(!u.hum){u.body.position.set(0,0,0);u.body.rotation.x=0}me.position.y=0;tpMsg('')}}
   if(moving){const sp=4.0*dt,nx=p.x+wx*sp,nz=p.z+wz*sp;if(tpFree(nx,nz)){p.x=nx;p.z=nz}else if(tpFree(nx,p.z))p.x=nx;else if(tpFree(p.x,nz))p.z=nz;
-    const want=Math.atan2(wx,wz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14);if(TP.talk&&Math.hypot(TP.talk.m.position.x-p.x,TP.talk.m.position.z-p.z)>2.6){TP.talk=null;show('#tpTalk',0)}}
-  if(!TP.bow)animChibi(me,moving,dt);p.y=0;
+    const want=Math.atan2(wx,wz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14);}
+  if(TP.talk&&Math.hypot(TP.talk.m.position.x-p.x,TP.talk.m.position.z-p.z)>2.2){TP.talk=null;show('#tpTalk',0)}
+  if(!TP.bow){animChibi(me,moving,dt);p.y=0}
   // who / what is near: a volunteer to talk to, or a prayer cushion
   let nb=null,bd=1.7;for(const n of TP.npc){if(n.folk)continue;const q=Math.hypot(n.m.position.x-p.x,n.m.position.z-p.z);if(q<bd){bd=q;nb=n}}
   const cu=TP.cush.find(c=>Math.hypot(c.x-p.x,c.z-p.z)<.75);
-  if(yesP&&!TP.bow){if(nb){if(TP.talk===nb)nb.li++;else nb.li=nb.li||0;tpSay(nb)}else if(cu){p.x=cu.x;p.z=cu.z;me.rotation.y=Math.PI;TP.bow={t:0};tpMsg('雙手合十，向恩主公誠心三拜 🙏（本宮不燒香） Bowing three times, hands joined')}}
+  if(yesP&&!TP.bow){if(nb){if(TP.talk===nb){nb.li++;if(nb.li%nb.o.lines.length===0){TP.talk=null;show('#tpTalk',0)}else tpSay(nb)}else{nb.li=0;tpSay(nb)}}else if(cu){p.x=cu.x;p.z=cu.z;me.rotation.y=Math.PI;TP.bow={t:0};tpMsg('跪下，雙手合十 Kneeling, hands joined')}}
   if(noP&&TP.talk){TP.talk=null;show('#tpTalk',0)}
   {const h=$('#tpHint');let t='';if(TP.bow)t=TP.msg||'';else if(nb)t='<kbd>P</kbd>和'+nb.o.label.split(' · ')[0]+'說話 Talk';else if(cu)t='<kbd>P</kbd>參拜 Pray';if(h.dataset.t!==t){h.dataset.t=t;h.innerHTML=t}show('#tpHint',!!t)}
   tpNpcTick(dt,p);
@@ -4311,7 +4335,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212105316';
+const BUILD='20261212115356';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
