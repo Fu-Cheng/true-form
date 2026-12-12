@@ -4046,8 +4046,8 @@ function tpFree(x,z){const r=.32;let inW=false;for(const w of TP.walk)if(x>=w[0]
 function tpSc(){return TP.me&&TP.me.userData.hum?.74:.62}
 function tpUI(){if(TP.ui)return;TP.ui=1;mtUI();const st=document.createElement('style');st.textContent=`
 #tpUI{position:absolute;inset:0;pointer-events:none;z-index:9;font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff}#tpUI.hide{display:none}
-#tpBar{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(26,16,14,.86);border:1px solid rgba(255,255,255,.18);border-left:6px solid #b3261e;border-radius:12px;padding:8px 14px;max-width:min(620px,calc(100% - 300px));min-width:200px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-#tpBar b{font:900 16px/1.25 "Noto Sans TC",sans-serif}#tpBar small{display:block;font:600 12px/1.3 system-ui,sans-serif;opacity:.75}
+#tpBar{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(26,16,14,.78);border:1px solid rgba(255,255,255,.18);border-left:5px solid #b3261e;border-radius:10px;padding:5px 11px;max-width:min(420px,calc(100% - 300px));box-shadow:0 4px 12px rgba(0,0,0,.3);transition:opacity .8s;pointer-events:none}#tpBar.off{opacity:0}
+#tpBar b{font:900 14px/1.25 "Noto Sans TC",sans-serif}#tpBar small{display:block;font:600 11px/1.3 system-ui,sans-serif;opacity:.75}
 #tpBtns{position:absolute;left:max(14px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;pointer-events:auto}html.rot #tpBtns{left:calc(env(safe-area-inset-top) + 14px)}
 #tpBtns button{min-width:58px;min-height:44px;border-radius:12px;border:2px solid rgba(255,255,255,.5);background:rgba(24,16,14,.7);color:#fff;font:800 13px "Noto Sans TC",system-ui;cursor:pointer;padding:0 10px}
 #tpHint{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 9%);transform:translateX(-50%);background:rgba(26,16,14,.85);border-left:6px solid #b3261e;border-radius:10px;padding:8px 14px;font:800 15px "Noto Sans TC",sans-serif;pointer-events:auto;cursor:pointer;white-space:nowrap}#tpHint.hide{display:none}#tpHint kbd{background:#ffd23f;color:#141018;border-radius:5px;padding:1px 7px;margin-right:6px;font:900 13px system-ui}
@@ -4098,12 +4098,15 @@ function tpFrame(dt){if(!TP.ready||!TP.me||!TP.me.parent){R.render(tScene,tCam);
   if(noP&&TP.talk){TP.talk=null;show('#tpTalk',0)}
   {const h=$('#tpHint');let t='';if(TP.bow)t=TP.msg||'';else if(nb)t='<kbd>P</kbd>和'+nb.o.label.split(' · ')[0]+'說話 Talk';else if(cu)t='<kbd>P</kbd>參拜 Pray';if(h.dataset.t!==t){h.dataset.t=t;h.innerHTML=t}show('#tpHint',!!t)}
   tpNpcTick(dt,p);
-  {const z=tpZone(p),b=$('#tpBar');if(b.dataset.z!==z[0]){b.dataset.z=z[0];b.querySelector('b').textContent=z[0];b.querySelector('small').textContent=z[1]}}
+  {const z=tpZone(p),b=$('#tpBar');if(b.dataset.z!==z[0]){b.dataset.z=z[0];b.querySelector('b').textContent=z[0];b.querySelector('small').textContent=z[1];b.classList.remove('off');TP.barT=1}else if(TP.barT>0&&(TP.barT-=dt)<=0)b.classList.add('off')}   // zone name shows for 1 s, then fades so it never covers the altar
   if(p.z>TP.Z1+.9)return exitTemple();
   // camera: behind you, above; walls and columns between the camera and you turn see-through
   const narrow=VW()<=860,Dd=narrow?6.4:6,Hh=narrow?4.8:4.4;TP.cam.aspect=VW()/VH();TP.cam.fov=narrow?56:50;TP.cam.updateProjectionMatrix();
   const cw=new THREE.Vector3(p.x-fx*Dd,p.y+Hh,p.z-fz*Dd);if(TP.camI)TP.cam.position.lerp(cw,Math.min(1,dt*8));else TP.cam.position.copy(cw);TP.camI=1;TP.cam.lookAt(p.x+fx*3.2,p.y+.9,p.z+fz*3.2);
-  {const cx=TP.cam.position.x,cz=TP.cam.position.z;for(const w of TP.walls){const hit=tpSeg(cx,cz,p.x,p.z,w.b,.4);for(const m of w.m){const o0=m.userData.o0==null?(m.userData.o0=m.opacity):m.userData.o0,o=hit?Math.min(.16,o0):o0;m.opacity+=(o-m.opacity)*Math.min(1,dt*10);m.depthWrite=o0>.99&&m.opacity>.9}}}
+  {const cx=TP.cam.position.x,cz=TP.cam.position.z;for(const w of TP.walls){const hit=tpSeg(cx,cz,p.x,p.z,w.b,.4);for(const m of w.m){const o0=m.userData.o0==null?(m.userData.o0=m.opacity):m.userData.o0,o=hit?Math.min(.16,o0):o0;m.opacity+=(o-m.opacity)*Math.min(1,dt*10);m.depthWrite=o0>.99&&m.opacity>.9}}
+    for(const n of TP.npc){const g=n.m;if(!g.visible)continue;const x=g.position.x,z=g.position.z,hit=Math.hypot(x-cx,z-cz)<2.8||Math.hypot(x-p.x,z-p.z)>.7&&tpSeg(cx,cz,p.x,p.z,[x-.3,z-.3,x+.3,z+.3],0);   // people right at the camera or between it and you fade
+      if(!g.userData.fm){if(!hit)continue;g.userData.fm=[];g.traverse(q=>{if(q.isMesh||q.isSprite){q.material=q.material.clone();q.material.transparent=true;g.userData.fm.push(q.material)}})}
+      for(const mm of g.userData.fm){const o=hit?.18:1;mm.opacity+=(o-mm.opacity)*Math.min(1,dt*10);mm.depthWrite=mm.opacity>.9}}}
   townSend();R.render(TP.scene,TP.cam)}
 function tpMsg(t){TP.msg=t}
 function tpSeg(ax,az,bx,bz,b,e){const x0=b[0]-e,z0=b[1]-e,x1=b[2]+e,z1=b[3]+e;let t0=0,t1=1;const dx=bx-ax,dz=bz-az;
@@ -4335,7 +4338,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212115356';
+const BUILD='20261212122323';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
