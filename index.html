@@ -4472,7 +4472,7 @@ function sjCam(dt,p){const S0=SJ.me&&SJ.me.S;if(S0)SJ.cs=S0;const S=SJ.cs,c=TP.c
   if(SJ.stage&&S){const A=S.A,t=S.t,ph=S.ph,sgn=S.dir>0?-1:1;let tp,fo;
     if(ph==='ask'){tp=[A.x+S.dir*.9,1.5,A.z-3.4];fo=[A.x-S.dir*.65,1.15,A.z]}
     else if(ph==='invite'){const k=Math.min(1,t/SJ.T_INV);tp=[A.x+S.dir*(.9-.5*k),1.45,A.z-(3.4-1.1*k)];fo=[A.x-S.dir*.6,1.3,A.z]}
-    else if(ph==='circle'){const f=-Math.PI/2-sgn*t*.3;tp=[A.x+Math.cos(f)*4.3,1.7,A.z+Math.sin(f)*4.3];fo=[A.x,1.2,A.z]}
+    else if(ph==='circle'){const k=Math.min(1,t/SJ.T_CIR);tp=[A.x,1.6,A.z-(4.2-1.0*k)];fo=[A.x,1.2,A.z]}
     else{const k=Math.min(1,t/SJ.T_CLOSE);const f=-Math.PI/2;tp=[A.x+Math.cos(f)*(4.3+1.7*k),1.7+1.2*k,A.z+Math.sin(f)*(4.3+1.7*k)];fo=[A.x-S.dir*.3,1.2,A.z]}
     const T3=new THREE.Vector3(tp[0],tp[1],tp[2]),F3=new THREE.Vector3(fo[0],fo[1],fo[2]);
     if(!SJ.cp){SJ.cp=T3.clone();SJ.cl=F3.clone()}else{const k=Math.min(1,dt*(ph==='circle'?4:2.5));SJ.cp.lerp(T3,k);SJ.cl.lerp(F3,k)}
@@ -4505,7 +4505,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212205129';
+const BUILD='20261212205739';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
