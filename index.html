@@ -521,9 +521,20 @@ function musTick(){if(!AC||!MUS.cur)return;const S=SONGS[MUS.cur],sx=60/S.bpm/4,
   if(MUS.next<now-.1)MUS.next=now+.05;
   while(MUS.next<now+.3){try{musStep(S,MUS.step,MUS.next)}catch(e){}MUS.step++;MUS.next+=sx}}
 // a new screen or a new match picks a song at random
-function music(ctx){if(ctx!==MUS.ctx){MUS.ctx=ctx;MUS.pick=POOL[Math.random()*POOL.length|0]}MUS.want=ctx;if(!AC||AC.state!=='running')return;musBus();
+function music(ctx){if(ctx!==MUS.ctx){MUS.ctx=ctx;MUS.pick=ctx==='town'?'bgm'+(Math.random()*BGM.list.length|0):POOL[Math.random()*POOL.length|0]}MUS.want=ctx;if(!AC||AC.state!=='running')return;musBus();
   const n=MUS.on?MUS.pick:null;if(n===MUS.cur&&MUS.playing===ctx)return;MUS.playing=ctx;MUS.cur=n;MUS.step=0;MUS.next=AC.currentTime+.1;
-  if(n&&!MUS.timer)MUS.timer=setInterval(musTick,50);if(!n&&MUS.timer){clearInterval(MUS.timer);MUS.timer=null}}
+  const bg=!!n&&n.startsWith('bgm');if(bg)bgmPlay(+n.slice(3));else bgmStop();
+  if(n&&!bg&&!MUS.timer)MUS.timer=setInterval(musTick,50);if((!n||bg)&&MUS.timer){clearInterval(MUS.timer);MUS.timer=null}}
+// login screen + town: two recorded city pop ballad loops (made with ACE-Step 1.5), random pick, gapless loop, random next song at the end of each pass
+const BGM={list:['music/citypop-ballad-1984','music/citypop-ballad-2077'],len:[5357820,6674490],buf:{},src:null,g:null,i:-1,tok:0,t:0};
+function bgmExt(){try{return document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"')?'.ogg':'.mp3'}catch(e){return'.mp3'}}
+function bgmLoad(i){if(!BGM.buf[i])BGM.buf[i]=fetch(BGM.list[i]+bgmExt()).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).catch(e=>{BGM.buf[i]=null;throw e});return BGM.buf[i]}
+function bgmStop(fade){BGM.tok++;BGM.i=-1;clearTimeout(BGM.t);const s=BGM.src,g=BGM.g;BGM.src=BGM.g=null;if(s&&AC){const t=AC.currentTime,f=fade||1;try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+f);s.stop(t+f+.05)}catch(e){}}}
+function bgmPlay(i,fade){if(BGM.i===i&&BGM.src)return;bgmStop(fade);BGM.i=i;const tok=BGM.tok;
+  bgmLoad(i).then(b=>{if(tok!==BGM.tok||!AC)return;const s=AC.createBufferSource(),g=AC.createGain(),L=BGM.len[i]/48000;s.buffer=b;s.loop=true;if(b.duration>L+.002){s.loopStart=0;s.loopEnd=L}
+    g.gain.value=0;s.connect(g).connect(AC.destination);const t=AC.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+(fade||1.5));s.start(t);BGM.src=s;BGM.g=g;bgmQueue(L-3);BGM.list.forEach((_,k)=>{if(k!==i)bgmLoad(k).catch(()=>{})})}).catch(()=>{})}
+function bgmQueue(sec){clearTimeout(BGM.t);const tok=BGM.tok;BGM.t=setTimeout(()=>{if(tok!==BGM.tok||!BGM.src)return;const j=Math.random()*BGM.list.length|0;
+  if(j!==BGM.i){MUS.pick=MUS.cur='bgm'+j;bgmPlay(j,3)}else bgmQueue(BGM.len[j]/48000)},Math.max(1,sec)*1000)}
 function musToggle(){MUS.on=!MUS.on;localStorage.setItem('pfMusic',MUS.on?'1':'0');MUS.cur=null;MUS.playing=null;music(MUS.want);document.querySelectorAll('.musT').forEach(b=>b.textContent='Music: '+(MUS.on?'on':'off'))}
 
 /* ---------- photo analysis (colours and stats from the cut-out subject) ---------- */
@@ -2446,7 +2457,7 @@ function enterTown(at){buildTown();const myA=TOWN.ex.a||'';if(!TOWN.me||TOWN.me.
   if(at==='gym'){const D=TOWN.door,nx=D.nx||0,nz=D.nz==null?1:D.nz;townSpawn(TOWN.me,{x:D.x+nx*2.6,z:D.z+nz*2.6,r0:0,r1:1.2});TOWN.me.rotation.y=Math.atan2(nx,nz)}
   TOWN.on=true;TOWN.inGym=false;TOWN.tgt=null;G.mode='town';G.paused=false;keys.clear();
   ['#select','#viewUI','#pauseUI','#endUI','#hud','#toTown'].forEach(s=>{const e=$(s);if(e)show(s,0)});show('#townUI',1);$('#twMe').textContent=TOWN.name;
-  document.body.classList.add('intown');show('#touch',matchMedia('(pointer:coarse)').matches);TOWN.askOff=true;TOWN.pY=TOWN.pN=true;music('select');townNetStart();townList();townSend(true)}
+  document.body.classList.add('intown');show('#touch',matchMedia('(pointer:coarse)').matches);TOWN.askOff=true;TOWN.pY=TOWN.pN=true;music('town');townNetStart();townList();townSend(true)}
 function townAsk(on){if(TOWN.asking===on)return;TOWN.asking=on;show('#twAsk',on)}
 function enterGym(){if(G.mode!=='town')return;preFighters();followStop();TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.ui=null;document.body.classList.remove('twui','chatup');ROT.noRot=false;TOWN.inGym=true;townSend(true);TOWN.fade=1;
   G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect();if(TOWN.fighter){const e=ROSTER.find(x=>x.id===TOWN.fighter);if(e&&cards[0].entry!==e)choose(cards[0],e)}}
@@ -4334,11 +4345,11 @@ async function start(d){
   ROSTER.forEach(e=>{if(e.sample!==undefined){e._thumb=e.photo?sampleThumb(e.sample):thumbOf(e);if(e.photo)loadImg(e.photo).then(im=>{e._thumb=squareThumb(im);drawRoster()}).catch(()=>{})}});
   drawRoster();await choose(cards[0],ROSTER[0]);if(G.cpu)await chooseRandom(cards[1]);else await choose(cards[1],ROSTER[1]);
   G.F[0].reset(-1.3);G.F[1].reset(1.3);requestAnimationFrame(frame);
-  loadRoster();netBoot();music('select');
+  loadRoster();netBoot();music('town');
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212124223';
+const BUILD='20261212143412';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
