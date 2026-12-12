@@ -525,8 +525,8 @@ function music(ctx){if(ctx==='select'||/^fight/.test(ctx||''))ctx='gym';if(ctx!=
   const n=MUS.on?MUS.pick:null;if(n===MUS.cur&&MUS.playing===ctx)return;MUS.playing=ctx;MUS.cur=n;MUS.step=0;MUS.next=AC.currentTime+.1;
   const bg=!!n&&n.startsWith('bgm');if(bg)bgmPlay(+n.slice(3));else bgmStop();
   if(n&&!bg&&!MUS.timer)MUS.timer=setInterval(musTick,50);if((!n||bg)&&MUS.timer){clearInterval(MUS.timer);MUS.timer=null}}
-// recorded music (made with ACE-Step 1.5): login + town = two city pop ballad loops (gapless loop, random next song each pass); gym lobby = boxing anthem (whole song, restarts with a crossfade)
-const BGM={list:['music/citypop-ballad-1984','music/citypop-ballad-2077','music/gym-boxing'],len:[5357820,6674490,4773600],grp:['town','town','gym'],song:[0,0,1],buf:{},src:null,g:null,i:-1,tok:0,t:0};
+// recorded music (made with ACE-Step 1.5): login + town = two city pop ballad loops (gapless loop, random next song each pass); temple = two temple ambient loops; gym = boxing anthem (whole song, restarts with a crossfade)
+const BGM={list:['music/citypop-ballad-1984','music/citypop-ballad-2077','music/gym-boxing','music/xingtian-temple-2026','music/xingtian-temple-1967'],len:[5357820,6674490,4773600,5317014,4890408],grp:['town','town','gym','temple','temple'],song:[0,0,1,0,0],buf:{},src:null,g:null,i:-1,tok:0,t:0};
 function bgmPick(g){const c=[];BGM.grp.forEach((x,k)=>{if(x===g)c.push(k)});return c[Math.random()*c.length|0]}
 function bgmExt(){try{return document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"')?'.ogg':'.mp3'}catch(e){return'.mp3'}}
 function bgmLoad(i){if(!BGM.buf[i])BGM.buf[i]=fetch(BGM.list[i]+bgmExt()).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).catch(e=>{BGM.buf[i]=null;throw e});return BGM.buf[i]}
@@ -4072,13 +4072,13 @@ function tpZone(p){if(p.z>8.5)return['行天宮 · 前殿','Xingtian Temple · F
 
 function enterTemple(){if(TOWN.tp||TOWN.stn||TOWN.metro||G.mode!=='town')return;const me=TOWN.me;followStop();if(TOWN.ui)townClose();
   if(me.userData.ride){setRide(me,false);delete TOWN.ex.bk;document.body.classList.remove('riding')}   // the bike stays outside
-  tpUI();tpBldSync();TOWN.tp=1;TOWN.ex.tp=1;townSend(true);
+  tpUI();tpBldSync();TOWN.tp=1;TOWN.ex.tp=1;townSend(true);music('temple');
   mtFade(()=>{if(!TP.ready)tpBuild();document.body.classList.add('tpl');show('#tpUI',1);show('#mtHint',0);
     if(TP.me&&(TP.me.userData.nm!==TOWN.name||(TP.me.userData.a||'')!==(TOWN.ex.a||'')||(TOWN.ex.a&&!TP.me.userData.hum&&avReady(TOWN.ex.a)))){if(TP.me.parent)TP.me.parent.remove(TP.me);TP.me=null}
     if(!TP.me){TP.me=makeAvatar(TOWN.name,TOWN.ex.a);TP.me.userData.nm=TOWN.name}TP.me.scale.setScalar(tpSc());TP.g.add(TP.me);
     TP.camI=0;TP.bow=null;TP.talk=null;show('#tpTalk',0);TOWN.hdIn=TOWN.hd;TP.hd=Math.PI;TP.me.position.set(0,0,TP.Z1-1.4);TP.me.rotation.set(0,TP.hd,0)})}
 function exitTemple(){if(!TOWN.tp)return;mtFade(()=>{const me=TOWN.me,w=tpW(TP.door[0],TP.door[1]+.8);townSpawn(me,{x:w.x,z:w.z,r0:0,r1:.6});me.rotation.y=TP.bld.rot;TOWN.hd=TP.bld.rot;
-    TOWN.tp=0;delete TOWN.ex.tp;if(TP.me){TP.me.rotation.x=0;if(TP.me.parent)TP.me.parent.remove(TP.me)}TP.talk=null;document.body.classList.remove('tpl');show('#tpUI',0);TOWN.camInit=0;TOWN.tgt=null;keys.clear();townSend(true)})}
+    TOWN.tp=0;delete TOWN.ex.tp;music('town');if(TP.me){TP.me.rotation.x=0;if(TP.me.parent)TP.me.parent.remove(TP.me)}TP.talk=null;document.body.classList.remove('tpl');show('#tpUI',0);TOWN.camInit=0;TOWN.tgt=null;keys.clear();townSend(true)})}
 function tpSay(n){TP.talk=n;const t=$('#tpTalk');t.querySelector('b').textContent=n.o.label;t.querySelector('p').textContent=n.o.lines[n.li%n.o.lines.length];$('#tpNext').textContent=(n.li+1)%n.o.lines.length?'P 下一句 · next':'P 結束 · close';show('#tpTalk',1)}
 function tpNpcTick(dt,P){const T=performance.now()/1000;
   for(const n of TP.npc){const m=n.m,o=n.o,u=m.userData;if(n.folk){if(o.pray){n.t=(n.t==null?Math.abs(o.x*1.7+o.z)%5:n.t)+dt;const c=tpBowAt(n.t);if(c)tpKneelFolk(m,c[0],c[1]);else{tpKneelFolk(m,0,0);tpPose(m,'pray',T);if(n.t>tpBowAt.T+3+Math.abs(o.x)%3)n.t=0}}else if(o.visit)tpVisit(n,dt,T,P);continue}
@@ -4357,7 +4357,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212153546';
+const BUILD='20261212153847';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
