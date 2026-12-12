@@ -4405,11 +4405,11 @@ function sjStageBuild(){const g=new THREE.Group();g.position.set(SJ.SX,0,0);TP.g
   const sp=new THREE.SpotLight('#fff1cf',.5,18,.62,.5,1);sp.position.set(0,7.5,0);sp.target.position.set(0,0,0);g.add(sp);g.add(sp.target);
   const pl=new THREE.PointLight('#ffb27a',.25,14);pl.position.set(0,3.2,0);g.add(pl);
   // letterbox bars + fade to black
-  const st=document.createElement('style');st.textContent='#sjFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .55s;z-index:30}#sjLB1,#sjLB2{position:absolute;left:0;right:0;height:0;background:#000;pointer-events:none;transition:height .8s;z-index:3}#sjLB1{top:0}#sjLB2{bottom:0}body.sjst #sjLB1,body.sjst #sjLB2{height:11%}#sjSub{position:absolute;left:0;right:0;bottom:0;height:11%;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 5%;color:#fff;font:700 clamp(14px,2.5vw,26px) "Noto Sans TC",sans-serif;pointer-events:none;opacity:0;transition:opacity .4s;z-index:4}body.sjst #sjSub{opacity:1}#sjTag{position:absolute;top:0;left:0;right:0;height:11%;display:flex;align-items:center;justify-content:center;gap:14px;color:#9aa;font:12px sans-serif;z-index:4;opacity:0;transition:opacity .6s;pointer-events:none}#sjTag button{pointer-events:auto;background:#222;color:#fff;border:1px solid #666;border-radius:14px;padding:3px 10px;font:12px sans-serif}body.sjst #sjTag{opacity:1}';document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent='#sjFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .55s;z-index:30}#sjLB1,#sjLB2{position:absolute;left:0;right:0;height:0;background:#000;pointer-events:none;transition:height .8s;z-index:3}#sjLB1{top:0}#sjLB2{bottom:0}body.sjst #sjLB1,body.sjst #sjLB2{height:11%}#sjSub{position:absolute;left:0;right:0;bottom:0;height:11%;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 5%;color:#fff;font:700 clamp(14px,2.5vw,26px) "Noto Sans TC",sans-serif;pointer-events:none;opacity:0;transition:opacity .4s;z-index:4}body.sjst #sjSub{opacity:1}#sjTag{position:absolute;top:0;left:0;right:0;height:11%;display:flex;align-items:center;justify-content:center;gap:14px;color:#9aa;font:12px sans-serif;z-index:4;opacity:0;transition:opacity .6s;pointer-events:none}#sjTag button{pointer-events:auto;background:#222;color:#fff;border:1px solid #666;border-radius:14px;padding:3px 10px;font:12px sans-serif}body.sjst.sjvo #sjTag{opacity:1}';document.head.appendChild(st);
   const h=document.createElement('div');h.innerHTML='<div id="sjFade"></div><div id="sjLB1"></div><div id="sjLB2"></div><div id="sjSub"></div><div id="sjTag"><span>台語配音 · AI 合成語音（BlueMagpie-TTS）</span><button id="sjMute" type="button">🔊 聲音 on</button></div>';($('#app')||document.body).append(...h.children);const mb=$('#sjMute');mb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();SJ.vmute=!SJ.vmute;mb.textContent=SJ.vmute?'🔇 聲音 off':'🔊 聲音 on';if(SJ.vmute)sjStop()})}
 function sjFade(v){const e=$('#sjFade');if(e)e.style.opacity=v?1:0}
 function sjStageIn(S){sjProbe();S.sp='';S.sub=0;S.li=0;S.lt=0;const A=S.A,o={x:SJ.SX-A.x,z:0-A.z};S.A0=A;S.V00=S.V0;S.off=o;S.A={x:SJ.SX,z:0};S.V0={x:S.V00.x+o.x,z:S.V00.z+o.z};TP.me.position.x+=o.x;TP.me.position.z+=o.z;S.vn.m.position.x+=o.x;S.vn.m.position.z+=o.z;S.staged=1;SJ.stage=1;SJ.cp=null;document.body.classList.add('sjst');TP.camI=0;const b=$('#tpBar');if(b)b.style.display='none'}
-function sjStageOut(S){sjStop();if(!S.staged)return;S.staged=0;const o=S.off;S.A=S.A0;S.V0=S.V00;TP.me.position.x-=o.x;TP.me.position.z-=o.z;S.vn.m.position.x-=o.x;S.vn.m.position.z-=o.z;SJ.stage=0;SJ.cp=null;document.body.classList.remove('sjst');{const e=$('#sjSub');if(e)e.textContent=''}sjFade(0);TP.camI=0;const b=$('#tpBar');if(b)b.style.display=''}
+function sjStageOut(S){sjStop();if(!S.staged)return;S.staged=0;const o=S.off;S.A=S.A0;S.V0=S.V00;TP.me.position.x-=o.x;TP.me.position.z-=o.z;S.vn.m.position.x-=o.x;S.vn.m.position.z-=o.z;SJ.stage=0;SJ.cp=null;document.body.classList.remove('sjst','sjvo');{const e=$('#sjSub');if(e)e.textContent=''}sjFade(0);TP.camI=0;const b=$('#tpBar');if(b)b.style.display=''}
 function sjWalk(m,tx,tz,sp,dt,T){const dx=tx-m.position.x,dz=tz-m.position.z,L=Math.hypot(dx,dz);if(L<.04)return 0;const s=Math.min(L,sp*dt);m.position.x+=dx/L*s;m.position.z+=dz/L*s;const want=Math.atan2(dx,dz);let d=want-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*8);
   const u=m.userData;if(u.legs){tpPose(m,'walk',T);const q=Math.sin(T*7)*.4;u.legs[0].rotation.x=q;u.legs[1].rotation.x=-q}return L-s}
 function sjFace(m,ry,dt){let d=ry-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*6)}
@@ -4498,9 +4498,9 @@ function sjKeepOut(){if(!SJ.built||!TP.me||SJ.me)return;const p=TP.me.position;f
 
 /* ---- Taiwanese (台語) voice: pre-generated clips (BlueMagpie-TTS V2, Apache-2.0, AI synthesised). Only the player's own rite on the stage speaks. ---- */
 function sjVoiceOn(){return SJ.vok&&!SJ.vmute&&(typeof MUS==='undefined'||MUS.on)}
-function sjProbe(){if(SJ.vprobed)return;SJ.vprobed=1;if(localStorage.getItem('pfVoice')==='0'||/[?&]voice=0/.test(location.search))return;fetch(SJ.AUD+'ask.mp3',{method:'HEAD'}).then(r=>{SJ.vok=r.ok?1:0}).catch(()=>{SJ.vok=0})}
+function sjProbe(){if(SJ.vprobed)return;SJ.vprobed=1;if(!(localStorage.getItem('pfVoice')==='1'||/[?&]voice=1/.test(location.search)))return;fetch(SJ.AUD+'ask.mp3',{method:'HEAD'}).then(r=>{SJ.vok=r.ok?1:0}).catch(()=>{SJ.vok=0})}
 function sjStop(){if(SJ.a){try{SJ.a.pause()}catch(e){}SJ.a=null}}
-function sjPlay(key){sjStop();if(!sjVoiceOn())return;const a=new Audio(SJ.AUD+key+'.mp3');a.__t0=performance.now();a.onended=a.onerror=()=>{a.__fin=1};SJ.a=a;a.play().catch(()=>{a.__fin=1})}
+function sjPlay(key){sjStop();if(!sjVoiceOn())return;document.body.classList.add('sjvo');const a=new Audio(SJ.AUD+key+'.mp3');a.__t0=performance.now();a.onended=a.onerror=()=>{a.__fin=1};SJ.a=a;a.play().catch(()=>{a.__fin=1})}
 function sjBusy(){const a=SJ.a;if(!a||a.__fin)return false;if(performance.now()-a.__t0>20000)return false;return true}
 function sjDur(){const a=SJ.a;return a&&isFinite(a.duration)&&a.duration>0?a.duration:0}
 function sjIsAcheng(){return TOWN.acct==='tsai'||TOWN.name==='阿程'}
@@ -4521,7 +4521,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213005208';
+const BUILD='20261213005722';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
