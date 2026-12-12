@@ -2688,7 +2688,7 @@ const LD={n:0,d:0,t:''};function ldShow(){let e=$('#ldPill');if(!e){e=document.c
 function ldTask(p,t){if(t)LD.t=t;LD.n++;ldShow();return Promise.resolve(p).finally(()=>{LD.d++;if(LD.d>=LD.n){LD.n=LD.d=0}ldShow()})}
 const gl1=(u)=>new Promise(ok=>gltf.load(u,g=>ok(g),undefined,()=>{console.warn('model failed',u);ok(null)}));
 /* a model that arrives after its tile was built: rebuild that tile (tilesTick builds it again next frame) */
-function modLate(m){const T=TOWN.tiles;if(!T)return;for(const[k,C]of T.on){if(k==='special')continue;const d=TOWN.tileData.get(k);if(d&&!(d instanceof Promise)&&d.B.some(b=>inPoly(b.p,m.x,m.z))){unloadChunk(C);T.on.delete(k)}}}
+function modLate(m){const T=TOWN.tiles;if(!T)return;for(const[k,C]of T.on){if(k==='special')continue;const d=TOWN.tileData.get(k);if(d&&!(d instanceof Promise)&&d.B.some(b=>inPoly(b.p,m.x,m.z)||m.drop&&m.drop.some(q=>inPoly(b.p,q[0],q[1])))){unloadChunk(C);T.on.delete(k)}}}
 const mp0=TOWN.mapP;TOWN.mods=[];TOWN.modP=fetch('map/buildings.json').then(r=>r.ok?r.json():null).then(async d=>{if(!d||!gltf)return;
   if(d.props&&d.props.bike)gl1(d.props.bike).then(g=>{if(g)TOWN.bikeG=g.scene});
   if(d.props&&d.props.gymSign){const g=await gl1(d.props.gymSign);if(g)TOWN.gymSignG=g.scene}
@@ -2855,7 +2855,7 @@ function buildChunk(D,key){const rnd=tSeed(11+(key.length*31)),G=new THREE.Group
   // buildings: extruded footprints, coloured by kind
   const PAL=[[['#f3e3c7','#e7d2ae','#f6ead8','#e9dcc8','#f2d9c4','#f0d0c8'],['#c96a50','#8fa6b5','#b98a5e','#7f9c7a','#d08a6a']],[['#cfe0ec','#bcd3e6','#dbe7ef','#c4d6dd'],['#7f98ad','#9aaec0','#6f8aa0']],[['#f3d7b6','#efc9a0'],['#c4683f']],[['#e7b54a','#d9a23a'],['#b5432f']],[['#e8e4dc','#dcd7cc','#efe9df','#d6dbe0'],['#a8a296','#9db0a8','#b8a492']]];
   const bl=[],gymName='信義運動中心';let gym=null,t101=null;
-  for(const b of D.B){if(TOWN.mods.some(m=>m.drop&&m.drop.some(q=>inPoly(b.p,q[0],q[1]))))continue;const md=modFor(b);if(md){md.b=b;C.mods.push(md);md.R=placeMod(md);if(b.n===gymName&&!gym){gym=b;b.mod=1;continue}let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();C.polys.push(P);continue}
+  for(const b of D.B){if(TOWN.mods.some(m=>m.drop&&m.drop.some(q=>inPoly(b.p,q[0],q[1]))))continue;const md=modFor(b);if(md){md.b=b;C.mods.push(md);md.R=placeMod(md);if(md.walls){const c=Math.cos(md.rot||0),s=Math.sin(md.rot||0),W=(x,z)=>[md.x+x*c+z*s,md.z-x*s+z*c];for(const r of md.walls)C.polys.push([W(r[0],r[1]),W(r[2],r[1]),W(r[2],r[3]),W(r[0],r[3])])}if(b.n===gymName&&!gym){gym=b;b.mod=1;continue}let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();C.polys.push(P);continue}
     if(b.tp){t101=b;continue}if(b.n===gymName&&!gym){gym=b;continue}
     let P=b.p;if(polyArea(P)<0)P=P.slice().reverse();
     const sh=new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])));const k=PAL[b.k]||PAL[4],h=hMap(b.h);
@@ -3939,13 +3939,13 @@ tpBowAt.T=.7+3*1.3+.7;
 // visitors: walk in from the door, kneel and bow at a free courtyard cushion, walk out, come back later
 function tpVisit(n,dt,T,P){const m=n.m,o=n.o;if(!n.st){n.st='wait';n.w=o.delay||2}
   if(n.st==='wait'){m.visible=false;n.w-=dt;if(n.w>0)return;const free=TP.cushV.filter(c=>!TP.npc.some(q=>q!==n&&q.cu===c)&&Math.hypot(P.x-c.x,P.z-c.z)>.8);if(!free.length){n.w=2;return}
-    n.cu=free[(Math.random()*free.length)|0];n.path=[[0,8.0],[n.cu.x*.5,4],[n.cu.x,n.cu.z+.9],[n.cu.x,n.cu.z]];n.pi=0;m.position.set(0,0,TP.Z1-.3);m.rotation.y=Math.PI;m.visible=true;n.st='in';return}
+    n.cu=free[(Math.random()*free.length)|0];n.path=n.cu.z<-3?[[0,8.0],[0,-2.2],[n.cu.x,-5.5],[n.cu.x,n.cu.z]]:[[0,8.0],[n.cu.x*.5,4],[n.cu.x,n.cu.z+.9],[n.cu.x,n.cu.z]];n.pi=0;m.position.set(0,0,TP.Z1-.3);m.rotation.y=Math.PI;m.visible=true;n.st='in';return}
   if(n.st==='in'||n.st==='out'){const tg=n.path[n.pi],dx=tg[0]-m.position.x,dz=tg[1]-m.position.z,L=Math.hypot(dx,dz);
     if(L<.06){n.pi++;if(n.pi>=n.path.length){if(n.st==='in'){n.st='pray';n.t=0;m.rotation.y=Math.PI}else{n.st='wait';n.w=4+Math.random()*6;n.cu=null;m.visible=false}}return}
     if(Math.hypot(P.x-m.position.x-dx/L*.45,P.z-m.position.z-dz/L*.45)<.6){tpPose(m,'idle',T);return}   // let the player pass
     const sp=Math.min(L,1.1*dt);m.position.x+=dx/L*sp;m.position.z+=dz/L*sp;const want=Math.atan2(dx,dz);let d=want-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*7);
     tpPose(m,'walk',T);const s=Math.sin(T*7)*.4;m.userData.legs[0].rotation.x=s;m.userData.legs[1].rotation.x=-s;return}
-  if(n.st==='pray'){n.t+=dt;const c=tpBowAt(n.t);if(c){m.rotation.y=Math.PI;tpKneelFolk(m,c[0],c[1])}else{tpKneelFolk(m,0,0);tpPose(m,'idle',T);n.st='out';n.pi=0;n.path=[[n.cu.x,n.cu.z+.9],[n.cu.x*.5,4],[0,8.0],[0,TP.Z1+.5]]}}}
+  if(n.st==='pray'){n.t+=dt;const c=tpBowAt(n.t);if(c){m.rotation.y=Math.PI;tpKneelFolk(m,c[0],c[1])}else{tpKneelFolk(m,0,0);tpPose(m,'idle',T);n.st='out';n.pi=0;n.path=n.cu.z<-3?[[n.cu.x,-5.5],[0,-2.2],[0,8.0],[0,TP.Z1+.5]]:[[n.cu.x,n.cu.z+.9],[n.cu.x*.5,4],[0,8.0],[0,TP.Z1+.5]]}}}
 // the volunteers: role, where, what they say (lines cycle with P); walkers follow a loop
 const TP_NPC=[
   {id:'guide',label:'効勞生 · 導覽',x:1.6,z:10.6,ry:Math.PI,lines:['歡迎來到行天宮！本宮主祀關聖帝君，大家都叫祂「恩主公」。 Welcome! This temple honours Guan Sheng Di Jun.','本宮從 2014 年起不燒香、不燒金紙，雙手合十、誠心參拜就好。 No incense here: just join your hands and pray.','正前方是中庭和正殿，參拜墊在中庭。右邊護龍是事務所。 The courtyard and main hall are straight ahead; the office is on the right.']},
@@ -3954,7 +3954,7 @@ const TP_NPC=[
   {id:'walk',label:'効勞生 · 環境維護',x:-6,z:6.5,ry:0,path:[[-6,6.5],[6,6.5],[6,0.3],[-6,0.3]],lines:['地板剛擦過，走路小心喔。 Mind your step, the floor was just cleaned.','參拜完可以到宣講堂坐坐，聽聽善書宣講。 After praying, have a seat in the lecture hall.']},
   {id:'flower',label:'効勞生 · 插花',x:-4.6,z:-7.4,ry:Math.PI,tidy:1,lines:['供桌上只有鮮花和清茶，我們每天都會整理。 Only fresh flowers and tea go on the altar; we tidy it every day.']},
   {id:'walk2',label:'効勞生 · 引導',x:10.5,z:-1,ry:0,path:[[10.5,-1],[10.5,7.5],[12,9.5],[10.5,7.5]],lines:['需要幫忙嗎？想求籤可以先到事務所問問。 Need help? Ask at the office about fortune slips.']}];
-const TP_FOLK=[{visit:1,delay:1,x:0,z:12.7,shirt:'#c0504d',hair:'#2a2420',bun:1},{visit:1,delay:8,x:0,z:12.7,shirt:'#4f7f6a'},{x:-3,z:-.9,ry:Math.PI,shirt:'#4a7fb0',pray:1},{x:3,z:-.9,ry:Math.PI,shirt:'#d9a066',hair:'#3a2a20',bun:1,pray:1},{x:-1.5,z:-6.4,ry:Math.PI,shirt:'#6b8e5a',pray:1},
+const TP_FOLK=[{visit:1,delay:1,x:0,z:12.7,shirt:'#c0504d',hair:'#2a2420',bun:1},{visit:1,delay:8,x:0,z:12.7,shirt:'#4f7f6a'},{visit:1,delay:3,x:0,z:12.7,shirt:'#4a7fb0'},{visit:1,delay:13,x:0,z:12.7,shirt:'#d9a066',hair:'#3a2a20',bun:1},{visit:1,delay:20,x:0,z:12.7,shirt:'#6b8e5a'},   // everyone who prays comes and goes
   {x:-11.4,z:10.2,ry:-Math.PI/2,shirt:'#c46a8a',hair:'#2a2420',bun:1},{x:-11.1,z:8.9,ry:-Math.PI/2-.3,shirt:'#8a7a6a'},{x:-11.4,z:-1,ry:-Math.PI/2,shirt:'#5a6f9a',sitL:1},{x:-10.2,z:2.2,ry:-Math.PI/2,shirt:'#b07a4a',hair:'#5a4a3a',bun:1,sitL:1}];
 
 /* ---------- building the inside ---------- */
@@ -4036,7 +4036,7 @@ function tpBuild(){const S=TP.scene=new THREE.Scene();S.background=new THREE.Col
   for(const o of TP_NPC){const p=tpPerson(Object.assign({robe:TPC.robe,tag:1,hair:'#1f1c1a',bun:o.id!=='walk'&&o.id!=='office'},o));TP.npc.push({o,m:p,pi:1,wait:0,li:0})}
   for(const o of TP_FOLK){const p=tpPerson(o);if(o.sitL){p.userData.body.position.y=-.3}TP.npc.push({o,m:p,folk:1})}
   TP.cush=TP.cush.filter(c=>!TP_FOLK.some(q=>!q.visit&&Math.hypot(q.x-c.x,q.z-c.z)<.3));   // cushions already in use
-  TP.cushV=TP.cush.filter(c=>c.z>-3);   // courtyard cushions, visitors pick any free one at random
+  TP.cushV=TP.cush.slice();   // courtyard + main hall cushions, visitors pick any free one at random
   TP.ready=1}
 
 /* ---------- walking, talking, praying ---------- */
@@ -4338,7 +4338,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212122323';
+const BUILD='20261212124223';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
