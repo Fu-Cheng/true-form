@@ -2384,7 +2384,7 @@ function animChibi(g,moving,dt){const u=g.userData;if(u.hum){animHum(g,moving,dt
 const PR=1.1;   // two players' centres never get closer than this (big chibi heads)
 function tBumps(x,z){if(!TOWN.me)return false;const ox=TOWN.me.position.x,oz=TOWN.me.position.z;
   for(const o of TOWN.others.values()){if(o.g||!o.av.visible)continue;const a=o.av.position,d=Math.hypot(a.x-x,a.z-z);if(d<PR&&d<Math.hypot(a.x-ox,a.z-oz))return true}return false}
-function tBlocked(x,z,r){for(const c of tCol){if(c.r){if(Math.hypot(c.x-x,c.z-z)<c.r+r)return true}else if(Math.abs(c.x-x)<c.hw+r&&Math.abs(c.z-z)<c.hd+r)return true}if(TOWN.real){const A=TOWN.map&&TOWN.map.areas;if(A&&!A.some(b=>x>=b[0]+1&&x<=b[2]-1&&z>=b[1]+1&&z<=b[3]-1))return true;return realBlocked(x,z,r)}return Math.abs(x)>27||Math.abs(z)>27}
+function tBlocked(x,z,r){for(const c of tCol){if(c.r){if(Math.hypot(c.x-x,c.z-z)<c.r+r)return true}else if(Math.abs(c.x-x)<c.hw+r&&Math.abs(c.z-z)<c.hd+r)return true}if(TOWN.real){const A=TOWN.map&&TOWN.map.areas;if(A){const inA=(u,v)=>A.some(b=>u>=b[0]&&u<=b[2]&&v>=b[1]&&v<=b[3]);if(!(inA(x-1,z)&&inA(x+1,z)&&inA(x,z-1)&&inA(x,z+1)))return true}return realBlocked(x,z,r)}return Math.abs(x)>27||Math.abs(z)>27}
 /* online: who is in town (claude.ai: the page's live room; elsewhere: one browser acts as the hub over WebRTC) */
 function townART(room){const hs=[];twStat('Live room');room.onPeers(ch=>{const l=ch.peers.filter(p=>!p.sameTab&&p.presence&&p.presence.tw).map(p=>({peer:p.peer,presence:p.presence.tw}));hs.forEach(h=>h(l))},()=>{});
   return{set:p=>room.presence({tw:p}).catch(()=>{}),on:h=>hs.push(h)}}
@@ -4311,7 +4311,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212021237';
+const BUILD='20261212105316';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
