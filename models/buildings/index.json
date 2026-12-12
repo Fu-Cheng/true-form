@@ -2463,6 +2463,39 @@
    ]
   },
   {
+   "id": "dome-century",
+   "name": "圓頂世紀館",
+   "name_en": "Dome Century",
+   "file": "dome-century.json",
+   "glb": "dome-century.glb",
+   "x": -664.839,
+   "z": -457.325,
+   "rot": -0.02272,
+   "w": 20.807,
+   "d": 8.696,
+   "h": 12.4,
+   "osm": 516449348,
+   "poly": [
+    [
+     -675.34,
+     -453.21
+    ],
+    [
+     -654.54,
+     -452.74
+    ],
+    [
+     -654.34,
+     -461.44
+    ],
+    [
+     -675.14,
+     -461.91
+    ]
+   ],
+   "floors": 14
+  },
+  {
    "id": "east-gate",
    "name": "臺北府城東門",
    "name_en": "East Gate (Jingfu Gate)",
