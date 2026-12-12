@@ -2938,14 +2938,20 @@ const MT={D:260,lines:{
   R:{zh:'淡水信義線',en:'Red line',col:'#e3002c',to:['往象山 To Xiangshan','往淡水 To Tamsui'],st:[['R03','台北101/世貿','Taipei 101 / World Trade Center',-47.8,32.7],['R04','信義安和','Xinyi Anhe',-292.7,28.5],['R05','大安','Daan',-524.1,23],['R06','大安森林公園','Daan Park',-732.8,16.6],['R07','東門','Dongmen',-884.6,8.8],['R08','中正紀念堂','Chiang Kai-shek Memorial Hall',-1179.9,12.9],['R09','台大醫院','NTU Hospital',-1214.4,-206.9],['R10','台北車站','Taipei Main Station',-1181.7,-334]]},
   BL:{zh:'板南線',en:'Blue line',col:'#0070bd',to:['往頂埔 To Dingpu','往南港展覽館 To Nangang Exhibition Center'],st:[['BL06','府中','Fuzhong',-2649.1,701.9],['BL07','板橋','Banqiao',-2555.5,543.5],['BL08','新埔','Xinpu',-2421.5,295.8],['BL09','江子翠','Jiangzicui',-2308.8,103.3],['BL10','龍山寺','Longshan Temple',-1632.9,-31.0],['BL11','西門','Ximen',-1405.3,-236.4],['BL12','台北車站','Taipei Main Station',-1181.7,-334],['BL13','善導寺','Shandao Temple',-1031.7,-293],['BL14','忠孝新生','Zhongxiao Xinsheng',-794.3,-224.7],['BL15','忠孝復興','Zhongxiao Fuxing',-518.7,-204],['BL16','忠孝敦化','Zhongxiao Dunhua',-374.7,-203.1],['BL17','國父紀念館','Sun Yat-sen Memorial Hall',-175.2,-198.5],['BL18','市政府','Taipei City Hall',44.4,-192.6],['BL19','永春','Yongchun',286.6,-185.6],['BL20','後山埤','Houshanpi',453.4,-292.5],['BL21','昆陽','Kunyang',730.7,-451.4],['BL22','南港','Nangang',1080.5,-495.6],['BL23','南港展覽館','Taipei Nangang Exhibition Center',1333.4,-564.1]]}},
   ph:'off',open:0,ff:0};
+// orange line (Zhonghe-Xinlu): the part inside the town map, Guting to Zhongshan Elementary School (Xingtian Temple on the way); stations shared with the red / blue line keep their coordinates
+MT.lines.O={zh:'中和新蘆線',en:'Orange line',col:'#f8b61c',to:['往南勢角 To Nanshijiao','往迴龍/蘆洲 To Huilong / Luzhou'],st:[['O05','古亭','Guting',-1051.5,205.4],['O06','東門','Dongmen',-884.6,8.8],['O07','忠孝新生','Zhongxiao Xinsheng',-794.3,-224.7],['O08','松江南京','Songjiang Nanjing',-787.5,-489.2],['O09','行天宮','Xingtian Temple',-783.5,-692.2],['O10','中山國小','Zhongshan Elementary School',-955.6,-787.8]]};
+function mtLk(n){for(const k in MT.lines)if(MT.lines[k].st.some(s=>s[1]===n))return k;return 'BL'}
 MT.names=new Set(Object.values(MT.lines).flatMap(L=>L.st.map(s=>s[1])));
 function mtSt(n){for(const k in MT.lines){const s=MT.lines[k].st.find(s=>s[1]===n);if(s)return s}return null}
 function mtEn(n){const s=mtSt(n);return s?s[2]:''}
 function mtCode(n){const c=[];for(const k in MT.lines){const s=MT.lines[k].st.find(s=>s[1]===n);if(s)c.push(s[0])}return c.join(' · ')}
-function mtRoute(a,b){const L=MT.lines,on=(k,n)=>L[k].st.findIndex(s=>s[1]===n);if(a===b)return null;
-  for(const k in L){const i=on(k,a),j=on(k,b);if(i>=0&&j>=0)return[{k,i,j}]}
-  const T='台北車站';let k1=null,k2=null;for(const k in L){if(on(k,a)>=0)k1=k;if(on(k,b)>=0)k2=k}if(!k1||!k2)return null;
-  return[{k:k1,i:on(k1,a),j:on(k1,T)},{k:k2,i:on(k2,T),j:on(k2,b)}]}
+function mtRoute(a,b){if(a===b)return null;const L=MT.lines,ks=Object.keys(L),shared=n=>ks.filter(k=>L[k].st.some(t=>t[1]===n)).length>1,seen=new Set([a]);let q=[{n:a,legs:[]}];   // fewest trains first (change where lines share a station), then fewest stops
+  const stops=l=>l.reduce((t,x)=>t+Math.abs(x.j-x.i),0);
+  while(q.length){const nq=[];let best=null;for(const{n,legs}of q)for(const k of ks){const i=L[k].st.findIndex(s=>s[1]===n);if(i<0||legs.length&&legs[legs.length-1].k===k)continue;
+      const tj=L[k].st.findIndex(s=>s[1]===b);if(tj>=0){const r=legs.concat([{k,i,j:tj}]);if(!best||stops(r)<stops(best))best=r;continue}
+      L[k].st.forEach((s,j)=>{if(!seen.has(s[1])&&shared(s[1]))nq.push({n:s[1],legs:legs.concat([{k,i,j}]),via:s[1]})})}
+    if(best)return best;for(const x of nq)seen.add(x.via);q=nq}
+  return null}
 function mtEase(q){q=Math.max(0,Math.min(1,q));return q<.25?8/3*q*q:q<.75?1/6+4/3*(q-.25):1-8/3*(1-q)*(1-q)}   // speed up, cruise, brake
 function mtSegT(k,i,j){const a=MT.lines[k].st[i],b=MT.lines[k].st[j];return Math.max(7,Math.min(12,5+Math.hypot(a[3]-b[3],a[4]-b[4])/60))}
 /* the station exits in town (models/buildings/mrt-exits.json) that lead to a red / blue line station */
@@ -2959,8 +2965,9 @@ function mtLowSeats(root,floor,sh,sq,d){root.traverse(o=>{if(!o.isMesh||!o.mater
 const MT_PDROP=.186,MT_TDROP=.13;   // platform seat top .506 -> .32 above the floor, car seat .85 -> .72 (.32 above the car floor)
 function mtToon(root){root.traverse(o=>{if(!o.isMesh)return;const m=o.material,nm=(m&&m.name)||'',glass=/glass/.test(nm),lit=/^(light|lamp)$/.test(nm);
   const t=new THREE.MeshToonMaterial({color:m.color,map:m.map,vertexColors:!!o.geometry.attributes.color,gradientMap:twGrad,emissive:lit?new THREE.Color('#fff6dc'):m.emissive,emissiveIntensity:lit?.9:1,emissiveMap:m.emissiveMap,transparent:glass||m.transparent,opacity:glass?.28:m.opacity,depthWrite:!glass});t.name=nm;o.material=t})}
+function mtOrangeTrain(B){if(!B)return null;const O=B.clone(true);O.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(o.material.name==='line')o.material.color.set('#f8b61c')}});return O}
 function mtLoad(){if(MT.loadP)return MT.loadP;const L=f=>gl1(f).then(g=>g&&g.scene);
-  MT.loadP=Promise.all([L('models/metro/platform-island.glb?v='+BUILD),L('models/vehicles/mrt-red-train.glb?v='+BUILD),L('models/vehicles/mrt-blue-train.glb?v='+BUILD),fetch('models/vehicles/mrt-red.json?v='+BUILD).then(r=>r.json()).catch(()=>null)]).then(([P,R,B,meta])=>{MT.meta=meta;mtBuild(P,{R,BL:B})});return MT.loadP}
+  MT.loadP=Promise.all([L('models/metro/platform-island.glb?v='+BUILD),L('models/vehicles/mrt-red-train.glb?v='+BUILD),L('models/vehicles/mrt-blue-train.glb?v='+BUILD),fetch('models/vehicles/mrt-red.json?v='+BUILD).then(r=>r.json()).catch(()=>null)]).then(([P,R,B,meta])=>{MT.meta=meta;mtBuild(P,{R,BL:B,O:mtOrangeTrain(B)})});return MT.loadP}
 function mtSignTex(n,col){const c=MT.sCv||(MT.sCv=document.createElement('canvas'));c.width=1024;c.height=256;const g=c.getContext('2d');g.fillStyle='#f4f5f2';g.fillRect(0,0,1024,256);g.fillStyle=col;g.fillRect(0,0,30,256);g.fillRect(0,232,1024,24);
   g.fillStyle='#1d2230';g.textAlign='center';g.textBaseline='middle';let fs=132;g.font='900 '+fs+'px "Noto Sans TC",sans-serif';while(g.measureText(n).width>900&&fs>60){fs-=8;g.font='900 '+fs+'px "Noto Sans TC",sans-serif'}g.fillText(n,527,98);
   const en=mtEn(n);fs=50;g.font='700 '+fs+'px system-ui,sans-serif';while(g.measureText(en).width>900&&fs>24){fs-=4;g.font='700 '+fs+'px system-ui,sans-serif'}g.fillStyle='#454b5a';g.fillText(en,527,190);
@@ -2992,7 +2999,7 @@ function mtBuild(P,TR){const S=MT.scene=new THREE.Scene();S.background=new THREE
   // direction boards over each platform edge: which way the trains on that track go
   MT.dirB=MT.dirM||[];if(!MT.dirM)for(const s of[-1,1])for(const z of[-9,7]){const g=new THREE.Group();g.position.set(s*3.55,3.25,z);for(const f of[1,-1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(3.4,.62),new THREE.MeshBasicMaterial({color:'#fff'}));m.rotation.y=f*Math.PI/2;m.position.x=f*.02;g.add(m)}g.userData.s=s;MT.W.add(g);MT.dirB.push(g)}
   // the trains (vehicle thread): one per line, platform-side walls + roofs come off while you are inside
-  MT.TH={};MT.TA={};for(const k of['R','BL']){const src=TR[k];const H=new THREE.Group();H.visible=false;S.add(H);MT.TH[k]=H;if(!src)continue;mtToon(src);mtLowSeats(src,.4,['seat'],['frame','under'],MT_TDROP);src.traverse(o=>{if(o.isMesh)o.material.side=THREE.DoubleSide});H.add(src);{const A=new THREE.Group();A.visible=false;A.add(src.clone(true));S.add(A);MT.TA[k]=A}H.updateMatrixWorld(true);
+  MT.TH={};MT.TA={};for(const k of Object.keys(MT.lines)){const src=TR[k];const H=new THREE.Group();H.visible=false;S.add(H);MT.TH[k]=H;if(!src)continue;mtToon(src);mtLowSeats(src,.4,['seat'],['frame','under'],MT_TDROP);src.traverse(o=>{if(o.isMesh)o.material.side=THREE.DoubleSide});H.add(src);{const A=new THREE.Group();A.visible=false;A.add(src.clone(true));S.add(A);MT.TA[k]=A}H.updateMatrixWorld(true);
     const dl=[],cut=[];src.traverse(o=>{const n=o.name||'';let m;if(m=/door_([lr])_(\d+)_([LR])$/.exec(n)){const v=H.worldToLocal(o.getWorldPosition(new THREE.Vector3()));if(v.x<0)dl.push({o,p0:o.position.clone(),L:m[3]==='L',z:v.z,key:n.slice(0,-2)})}
       if(/-roof$/.test(n))cut.push(o);if(/-wall_[lr]$/.test(n)){const b=new THREE.Box3().setFromObject(o);if(b.getCenter(new THREE.Vector3()).x<0)cut.push(o)}});
     H.userData={dl,cut};const pr={};for(const q of dl)(pr[q.key]=pr[q.key]||[]).push(q.z);const z=Object.values(pr).map(a=>a.reduce((x,y)=>x+y,0)/a.length);z.sort((a,b)=>a-b);MT.DZ=z.map(v=>Math.round(v/.04)*.04)}
@@ -3031,14 +3038,21 @@ body.mtmap .tw-on{display:none!important}body:not(.intown) #mtHint{display:none!
   tap(h,()=>{if(h.dataset.n==='GYM'){if(G.mode==='town'&&!TOWN.ui)enterGym()}else if(h.dataset.n==='STN'){if(typeof SN!=='undefined'&&SN.near)enterStation(SN.near)}else if(h.dataset.n==='TPL'){if(typeof TP!=='undefined'&&TP.near)enterTemple()}else if(MT.near)enterMetro(MT.near)});tap($('#mtMapB'),()=>mtMapShow(!MT.mapOn));tap($('#mtFF'),()=>{MT.ff=!MT.ff;$('#mtFF').classList.toggle('on',MT.ff)});tap($('#mtOut'),()=>exitMetro());
   tap($('#mtMap [data-x]'),()=>mtMapShow(false));mtMapDraw()}
 /* the line map: blue line across the top, red line down from Taipei Main and across to 101 */
-function mtMapPos(){if(MT.mp)return MT.mp;const p={},B=MT.lines.BL.st,R=MT.lines.R.st,n=B.length,x0=40,sp=(760-x0)/(n-1);B.forEach((s,i)=>p[s[1]]=[Math.round(x0+i*sp),62]);
-  const tx=p['台北車站'][0];MT.mapTx=tx;const ry=[[tx,122],[tx,182]];[['R09',0],['R08',1]].forEach(([c,i])=>p[R.find(s=>s[0]===c)[1]]=ry[i]);R.slice(0,5).forEach((s,i)=>p[s[1]]=[tx+330-i*80,236]);return MT.mp=p}
-function mtMapDraw(){const p=mtMapPos(),L=MT.lines,tx=MT.mapTx,B=L.BL.st,bx=p[B[B.length-1][1]][0],b0=p[B[0][1]][0],rx=p[L.R.st[0][1]][0];let s='<svg viewBox="0 0 800 318" xmlns="http://www.w3.org/2000/svg">';
-  s+=`<path d="M${b0} 62H${bx}" stroke="${L.BL.col}" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M${tx} 62V206Q${tx} 236 ${tx+30} 236H${rx}" stroke="${L.R.col}" stroke-width="9" fill="none" stroke-linecap="round"/>`;
-  s+=`<text x="790" y="92" text-anchor="end" style="font:800 13px system-ui;fill:${L.BL.col}">板南線 Blue line</text><text x="${tx-14}" y="294" text-anchor="start" style="font:800 13px system-ui;fill:${L.R.col}">淡水信義線 Red line</text>`;
-  for(const n of MT.names){const [x,y]=p[n],col=n==='台北車站'?'#1d2230':(B.some(q=>q[1]===n)?L.BL.col:L.R.col);let t;
-    if(n==='台北車站')t=`<text x="${x+16}" y="${y+34}">台北車站</text>`;else if(y===62)t=`<text x="${x-2}" y="${y-14}" transform="rotate(-32 ${x-2} ${y-14})">${n}</text>`;else if(x===tx)t=`<text x="${x+14}" y="${y+5}">${n}</text>`;else t=`<text x="${x-4}" y="${y+22}" transform="rotate(32 ${x-4} ${y+22})">${n}</text>`;
-    s+=`<g class="mts" data-n="${n}"><circle cx="${x}" cy="${y}" r="${n==='台北車站'?11:8}" style="stroke:${col}"/>${t}</g>`}
+function mtMapPos(){if(MT.mp)return MT.mp;const B=MT.lines.BL.st,O=MT.lines.O.st,R=MT.lines.R.st,n=B.length,x0=40,sp=(760-x0)/(n-1),K={BL:{},O:{},R:{}};
+  B.forEach((s,i)=>K.BL[s[1]]=[Math.round(x0+i*sp),80]);
+  const tx=K.BL['台北車站'][0],xz=K.BL['忠孝新生'][0];MT.mapTx=tx;O.forEach((s,i)=>K.O[s[1]]=[xz+(2-i)*60,190]);
+  const rs=(xz+60-tx)/3;R.forEach((s,i)=>K.R[s[1]]=[Math.round(tx+(R.length-1-i)*rs),300]);
+  const p={};for(const k of['BL','O','R'])for(const nm in K[k])if(!p[nm])p[nm]=K[k][nm];MT.mpk=K;return MT.mp=p}
+function mtMapDraw(){const p=mtMapPos(),L=MT.lines,K=MT.mpk,rows={BL:80,O:190,R:300};let s='<svg viewBox="0 0 800 385" xmlns="http://www.w3.org/2000/svg">';
+  const ext=k=>{const xs=Object.values(K[k]).map(v=>v[0]);return[Math.min(...xs),Math.max(...xs)]};
+  const link=(nm,a,b)=>`<path d="M${K[a][nm][0]} ${rows[a]}L${K[b][nm][0]} ${rows[b]}" stroke="#1d2230" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+  for(const k of['BL','O','R']){const[a,b]=ext(k);s+=`<path d="M${a} ${rows[k]}H${b}" stroke="${L[k].col}" stroke-width="9" fill="none" stroke-linecap="round"/>`}
+  s+=link('台北車站','BL','R')+link('忠孝新生','BL','O')+link('東門','O','R');
+  const nameX={BL:790,O:790,R:790};s+=`<text x="790" y="${rows.BL+34}" text-anchor="end" style="font:800 13px system-ui;fill:${L.BL.col}">板南線 Blue line</text><text x="790" y="${rows.O+34}" text-anchor="end" style="font:800 13px system-ui;fill:#c98a00">中和新蘆線 Orange line</text><text x="790" y="${rows.R-16}" text-anchor="end" style="font:800 13px system-ui;fill:${L.R.col}">淡水信義線 Red line</text>`;
+  const done=new Set();
+  for(const k of['BL','O','R'])for(const nm in K[k]){const[x,y]=K[k][nm],shared=Object.keys(K).filter(q=>K[q][nm]).length>1,col=shared?'#1d2230':L[k].col;let t='';
+    if(!done.has(nm)){done.add(nm);t=k==='R'?`<text x="${x-4}" y="${y+24}" transform="rotate(32 ${x-4} ${y+24})">${nm}</text>`:`<text x="${x-2}" y="${y-14}" transform="rotate(-32 ${x-2} ${y-14})">${nm}</text>`}
+    s+=`<g class="mts" data-n="${nm}"><circle cx="${x}" cy="${y}" r="${shared?11:8}" style="stroke:${col}"/>${t}</g>`}
   s+='<circle id="mtTrain" r="7" cx="-20" cy="-20"/></svg>';const m=$('#mtMap .m');m.innerHTML=s;
   m.querySelectorAll('.mts').forEach(g=>g.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();mtPick(g.dataset.n)}))}
 function mtMapMark(){document.querySelectorAll('#mtMap .mts').forEach(g=>{g.classList.toggle('cur',g.dataset.n===MT.st);g.classList.toggle('dst',!!MT.dst&&g.dataset.n===MT.dst);g.classList.toggle('sel',MT.mapOn&&g.dataset.n===MT.sel)})}
@@ -3047,10 +3061,10 @@ function mtMapNav(dx,dz,yesP,dt){const p=mtMapPos();if(!MT.sel||!p[MT.sel])MT.se
   const dir=dx||dz?(dx+','+dz):'';MT.navT=(MT.navT||0)-dt;if(!dir){MT.navD='';return}if(dir===MT.navD&&MT.navT>0)return;MT.navD=dir;MT.navT=MT.navT>-1&&dir===MT.navD?.28:.4;
   const [x0,y0]=p[MT.sel];let best=null,bs=1e9;for(const n in p){if(n===MT.sel)continue;const ex=p[n][0]-x0,ey=p[n][1]-y0,d=Math.hypot(ex,ey),along=(ex*dx+ey*dz)/Math.hypot(dx,dz);if(along<d*.5)continue;const sc=d+(d-along)*3;if(sc<bs){bs=sc;best=n}}
   if(best){MT.sel=best;mtMapMark()}}
-function mtMapShow(on){if(on)MT.sel=MT.dst&&MT.dst!==MT.st?MT.dst:MT.st;MT.mapOn=!!on;document.body.classList.toggle('mtmap',MT.mapOn);if(on){const m=$('#mtMap');m.style.width=Math.round(Math.max(280,Math.min(VW()-280,720,(VH()*.64-34)*2.5)))+'px'}show('#mtMap',MT.mapOn);$('#mtMapB').classList.toggle('on',MT.mapOn);mtMapMark()}
+function mtMapShow(on){if(on)MT.sel=MT.dst&&MT.dst!==MT.st?MT.dst:MT.st;MT.mapOn=!!on;document.body.classList.toggle('mtmap',MT.mapOn);if(on){const m=$('#mtMap');m.style.width=Math.round(Math.max(280,Math.min(VW()-280,720,(VH()*.64-34)*2.08)))+'px'}show('#mtMap',MT.mapOn);$('#mtMapB').classList.toggle('on',MT.mapOn);mtMapMark()}
 function mtBar(t,sub,col){const b=$('#mtBar');if(!b)return;const k=t+'|'+sub+'|'+col;if(MT.barK===k)return;MT.barK=k;b.querySelector('b').textContent=t;b.querySelector('small').textContent=sub||'';b.querySelector('i').style.background=col||'#888'}
 function mtFade(fn){const f=$('#mtFade');f.style.opacity=1;setTimeout(()=>{fn();setTimeout(()=>f.style.opacity=0,60)},380)}
-function mtSetStation(n){MT.st=n;const k=MT.k||(MT.lines.R.st.some(s=>s[1]===n)?'R':'BL'),col=MT.lines[k].col;mtSignTex(n,col);for(const m of MT.acc)m.color.set(col);mtDirB(k);mtMapMark()}
+function mtSetStation(n){MT.st=n;const k=MT.k||mtLk(n),col=MT.lines[k].col;mtSignTex(n,col);for(const m of MT.acc)m.color.set(col);mtDirB(k);mtMapMark()}
 function mtDirB(k){const L=MT.lines[k];if(MT.dirK===k||!MT.dirB)return;MT.dirK=k;for(const s of[-1,1]){const c=document.createElement('canvas');c.width=1024;c.height=188;const g=c.getContext('2d');g.fillStyle='#1d2230';g.fillRect(0,0,1024,188);g.fillStyle=L.col;g.fillRect(0,0,24,188);
     const t=L.to[s>0?1:0].split(' '),zh=t[0],en=t.slice(1).join(' ');g.fillStyle='#fff';g.textBaseline='middle';g.font='900 84px "Noto Sans TC",sans-serif';g.fillText(zh,60,74);g.font='700 40px system-ui,sans-serif';g.fillStyle='#c9d1de';g.fillText(en,64,150);
     const tx=new THREE.CanvasTexture(c);tx.anisotropy=4;for(const b of MT.dirB)if(b.userData.s===s)b.children.forEach(m=>{m.material.map=tx;m.material.needsUpdate=true})}}
@@ -3060,7 +3074,7 @@ function enterMetro(e){if(TOWN.metro||G.mode!=='town')return;const me=TOWN.me;fo
   mtUI();MT.entry=e;TOWN.metro=1;TOWN.ex.mt=1;townSend(true);
   const go=()=>{mtFade(()=>{document.body.classList.add('metro');show('#mtUI',1);if(MT.me&&(MT.me.userData.nm!==TOWN.name||(MT.me.userData.a||'')!==(TOWN.ex.a||'')||(TOWN.ex.a&&!MT.me.userData.hum&&avReady(TOWN.ex.a)))){if(MT.me.parent)MT.me.parent.remove(MT.me);MT.me=null}if(!MT.me){MT.me=makeAvatar(TOWN.name,TOWN.ex.a);MT.me.userData.nm=TOWN.name}MT.me.scale.setScalar(mtSc());MT.W.add(MT.me);MT.me.position.set(0,0,11);MT.me.rotation.y=Math.PI;
     MT.route=null;MT.dst=null;MT.k=null;MT.ph='idle';MT.open=0;MT.s=1;MT.ca=0;MT.ff=0;$('#mtFF').classList.remove('on');for(const k in MT.TH)MT.TH[k].visible=false;MT.H=null;MT.inT=false;MT.camI=0;MT.hd0=TOWN.hd;
-    mtSetStation(e.station);mtMapShow(false);mtBar(e.station+' '+mtEn(e.station),'Tap 🗺 Map to choose where to go',MT.lines[MT.lines.R.st.some(s=>s[1]===e.station)?'R':'BL'].col)})};
+    mtSetStation(e.station);mtMapShow(false);mtBar(e.station+' '+mtEn(e.station),'Tap 🗺 Map to choose where to go',MT.lines[mtLk(e.station)].col)})};
   if(MT.ready)go();else{ldTask(mtLoad(),'Loading MRT');mtLoad().then(go).catch(err=>{console.warn('mrt',err);TOWN.metro=0;delete TOWN.ex.mt})}}
 /* back up to the street at one of this station's exits */
 function exitMetro(){if(!TOWN.metro)return;if(MT.st==='台北車站'&&typeof snFromMetro==='function'){const k=MT.entry&&MT.entry.line||MT.k||'BL';mtFade(()=>{TOWN.metro=0;delete TOWN.ex.mt;MT.ph='off';MT.route=null;if(MT.me&&MT.me.parent)MT.me.parent.remove(MT.me);document.body.classList.remove('metro','mtmap');MT.mapOn=false;show('#mtUI',0);keys.clear();snFromMetro(k);townSend(true)});return}mtFade(()=>{const n=MT.st,M=TOWN.mrt,me=TOWN.me;let ex=MT.entry&&MT.entry.station===n?MT.entry:null;
@@ -3088,7 +3102,7 @@ function mtTick(dt){const f=MT.ff?6:1,dtt=dt*f,leg=mtLeg(),L=leg&&MT.lines[leg.k
     if(MT.open>=1){if(MT.inT){if(!atEnd){MT.dw+=dtt;if(MT.dw>3){MT.ph='close';MT.after='run'}}}
       else if(!(atStart&&leg)){MT.dw2+=dt;if(MT.dw2>1.6){if(leg&&atEnd&&MT.li<MT.route.length-1){MT.li++}else{MT.route=null;MT.dst=null;mtMapMark()}MT.ph='close';MT.after='leave'}}}}
   MT.dock=MT.ph==='stop'||MT.ph==='close';
-  {const A=MT.A||(MT.A={ph:'wait',t:6}),k=MT.k||(MT.lines.R.st.some(q=>q[1]===MT.st)?'R':'BL');
+  {const A=MT.A||(MT.A={ph:'wait',t:6}),k=MT.k||mtLk(MT.st);
    if(MT.ph==='run'||(A.H&&A.s===MT.s&&MT.H)){if(A.H)A.H.visible=false;A.H=null;A.ph='wait';A.t=Math.max(A.t,5)}
    else if(A.ph==='wait'){A.t-=dt;if(A.t<=0&&MT.TA[k]&&MT.TA[k].children.length){A.H=MT.TA[k];A.s=-(MT.s||1);A.ph='arr';A.q=.5;A.T=9;A.H.visible=true}}
    else if(A.ph==='arr'){A.q=Math.min(1,A.q+dt/A.T);if(A.q>=1){A.ph='stop';A.t=5}}
@@ -3134,7 +3148,7 @@ if(typeof ixKeys==='function'&&ixKeys(yesP,noP,dx,dz)){yesP=noP=false;dx=dz=0}  
   if(MT.lights)MT.lights.visible=!MT.inT;for(const q of MT.pd){const k=q.s===MT.s&&MT.dock?MT.open:0;q.o.position.z=q.p0.z+(q.a?-1:1)*.58*k}
   show('#mtFF',MT.inT&&!MT.dock);show('#mtOut',!MT.inT);
   // the map's train marker
-  {const t=$('#mtTrain');if(t&&MT.H&&MT.k){const st=MT.lines[MT.k].st,p=mtMapPos();let a=st[MT.si],b=a,u=0;if(MT.ph==='run'){if(MT.x<MT.D/2){b=st[MT.si+MT.dir];u=MT.x/MT.D}else{a=st[MT.si-MT.dir];b=st[MT.si];u=MT.x/MT.D}}const A=p[a[1]],B=p[b[1]];t.setAttribute('cx',A[0]+(B[0]-A[0])*u);t.setAttribute('cy',A[1]+(B[1]-A[1])*u)}else if(t)t.setAttribute('cx',-20)}
+  {const t=$('#mtTrain');if(t&&MT.H&&MT.k){const st=MT.lines[MT.k].st;mtMapPos();const p=MT.mpk[MT.k];let a=st[MT.si],b=a,u=0;if(MT.ph==='run'){if(MT.x<MT.D/2){b=st[MT.si+MT.dir];u=MT.x/MT.D}else{a=st[MT.si-MT.dir];b=st[MT.si];u=MT.x/MT.D}}const A=p[a[1]],B=p[b[1]];t.setAttribute('cx',A[0]+(B[0]-A[0])*u);t.setAttribute('cy',A[1]+(B[1]-A[1])*u)}else if(t)t.setAttribute('cx',-20)}
   // camera: from the platform side, looking across at the train
   {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*1.1*dt}if(MT.hd0==null)MT.hd0=TOWN.hd;
   const base=MT.inT?(MT.s>0?Math.PI/2:-Math.PI/2):(MT.s>0?0:Math.PI),want=base-(TOWN.hd-MT.hd0)*.45;let da=want-MT.ca;da=Math.atan2(Math.sin(da),Math.cos(da));MT.ca+=da*(MT.camI?Math.min(1,Math.abs(da)>.6?dt*2.5:dt*12):1);
@@ -3148,7 +3162,7 @@ if(typeof ixKeys==='function'&&ixKeys(yesP,noP,dx,dz)){yesP=noP=false;dx=dz=0}  
 /* in town: show "P Enter station" next to an MRT exit */
 function mtTownTick(){const me=TOWN.me;if(!me)return null;const e=(TOWN.ui||TOWN.metro)?null:mtNearExit(me.position);MT.near=e;mtUI();const h=$('#mtHint');
   if(TOWN.atDoor&&!TOWN.ui&&!TOWN.metro){if(h.dataset.n!=='GYM'){h.dataset.n='GYM';h.innerHTML='<kbd>P</kbd>Enter the GYM';h.style.borderLeftColor='#ffd23f'}show('#mtHint',1);return null}
-  if(e){const k=MT.lines.R.st.some(s=>s[1]===e.station)&&!MT.lines.BL.st.some(s=>s[1]===e.station)?'R':'BL';if(h.dataset.n!==e.station){h.dataset.n=e.station;h.innerHTML='<kbd>P</kbd>Enter '+e.station+' station';h.style.borderLeftColor=MT.lines[k].col}}
+  if(e){const k=mtLk(e.station);if(h.dataset.n!==e.station){h.dataset.n=e.station;h.innerHTML='<kbd>P</kbd>Enter '+e.station+' station';h.style.borderLeftColor=MT.lines[k].col}}
   show('#mtHint',!!e);return e}
 /* ---------- Taipei Main Station: walk in at one of the four doors (N/S/E/W) and press P; real floors inside (2F food court + shops, 1F main hall + ticketing, B1 fare gates, B2 TRA/HSR platforms, B3 blue line, B4 red line) ---------- */
 // indoor units: the same scale as the MRT platform (a person about 1.3 tall). x east, z south (station local frame: -z = north face)
