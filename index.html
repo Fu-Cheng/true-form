@@ -4393,23 +4393,22 @@ function sjBuild(){if(SJ.built)return;SJ.built=1;const g=TP.g;
     const gd=new THREE.Mesh(new THREE.RingGeometry(.3,.4,20),new THREE.MeshBasicMaterial({color:'#b3261e',transparent:true,opacity:.7,side:THREE.DoubleSide}));gd.rotation.x=-Math.PI/2;gd.position.set(S.A.x,.03,S.A.z);g.add(gd);
     // townsfolk who come to queue: 4 per side
     for(let i=0;i<4;i++){const c=tpPerson({shirt:['#c0504d','#4f7f6a','#4a7fb0','#d9a066','#6b8e5a','#8a6bb0','#c9a02f','#5a6f9a'][(i*2+(S.dir>0?0:1))%8],hair:['#2a2420','#3a2a20','#5a4a3a','#1f1c1a'][i%4],bun:i%2,x:0,z:0});c.visible=false;const cn={o:{},m:c,folk:1,sj:1};TP.npc.push(cn);S.clients.push({n:cn,m:c,st:'away',w:3+i*7+(S.dir>0?0:3.5),name:SJ.names[(i*3+(S.dir>0?0:5))%SJ.names.length],S})}}
-  tpPanel(g,2.0,.62,tpSignTex([['收驚',80,'#ffe07a'],['Shou-jing · simplified',30,'#fff']],'#1f2f52',512,160),14.7,3.3,10.8,-Math.PI/2);
+  tpPanel(g,2.0,.62,tpSignTex([['收驚',72,'#ffe07a'],['Shou-jing · simplified',28,'#fff'],['台語配音：AI 合成語音',20,'#9fb4d0']],'#1f2f52',512,170),14.7,3.3,10.8,-Math.PI/2);
   sjStageBuild();SJ.st=sts}
-function sjStageBuild(){const g=new THREE.Group();g.position.set(SJ.SX,0,0);TP.g.add(g);SJ.sg=g;
+function sjStageBuild(){setTimeout(sjProbe,3000);const g=new THREE.Group();g.position.set(SJ.SX,0,0);TP.g.add(g);SJ.sg=g;
   tpCyl(g,5.4,.3,'#3b2416',0,-.3,0,5.4,48);tpCyl(g,5.0,.06,'#d9a93a',0,0,0,5.0,48);tpCyl(g,4.7,.07,'#5a3820',0,0,0,4.7,48);
   const rc=new THREE.Mesh(new THREE.CircleGeometry(1.9,40),new THREE.MeshToonMaterial({color:'#8e1f16',gradientMap:twGrad}));rc.rotation.x=-Math.PI/2;rc.position.y=.09;g.add(rc);
   const rg=new THREE.Mesh(new THREE.RingGeometry(1.9,2.05,40),new THREE.MeshBasicMaterial({color:'#f0cf7a'}));rg.rotation.x=-Math.PI/2;rg.position.y=.1;g.add(rg);
   for(let i=0;i<10;i++){const a=i/10*Math.PI*2,x=Math.cos(a)*6.6,z=Math.sin(a)*6.6;tpCyl(g,.26,4.2,TPC.red,x,0,z,.22,10);tpBox(g,.7,.22,.7,TPC.gold,x,4.1,z);tpBox(g,.62,.18,.62,TPC.gold,x,0,z);
     const l=tpLantern(Math.cos(a+Math.PI/10)*6.2,3.9,Math.sin(a+Math.PI/10)*6.2);g.add(l)}
   const roof=new THREE.Mesh(new THREE.TorusGeometry(6.6,.12,6,60),new THREE.MeshToonMaterial({color:'#d9a93a',gradientMap:twGrad}));roof.rotation.x=Math.PI/2;roof.position.y=4.3;g.add(roof);
-  const sp=new THREE.SpotLight('#fff1cf',.5,18,.62,.5,1);sp.position.set(0,7.5,0);sp.target.position.set(0,0,0);g.add(sp);g.add(sp.target);
-  const pl=new THREE.PointLight('#ffb27a',.25,14);pl.position.set(0,3.2,0);g.add(pl);
+  g.visible=false;   // no extra lights (they slowed the whole temple); the scene lights are enough
   // letterbox bars + fade to black
-  const st=document.createElement('style');st.textContent='#sjFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .55s;z-index:30}#sjLB1,#sjLB2{position:absolute;left:0;right:0;height:0;background:#000;pointer-events:none;transition:height .8s;z-index:3}#sjLB1{top:0}#sjLB2{bottom:0}body.sjst #sjLB1,body.sjst #sjLB2{height:11%}#sjSub{position:absolute;left:0;right:0;bottom:0;height:11%;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 5%;color:#fff;font:700 clamp(14px,2.5vw,26px) "Noto Sans TC",sans-serif;pointer-events:none;opacity:0;transition:opacity .4s;z-index:4}body.sjst #sjSub{opacity:1}#sjTag{position:absolute;top:0;left:0;right:0;height:11%;display:flex;align-items:center;justify-content:center;gap:14px;color:#9aa;font:12px sans-serif;z-index:4;opacity:0;transition:opacity .6s;pointer-events:none}#sjTag button{pointer-events:auto;background:#222;color:#fff;border:1px solid #666;border-radius:14px;padding:3px 10px;font:12px sans-serif}body.sjst.sjvo #sjTag{opacity:1}';document.head.appendChild(st);
-  const h=document.createElement('div');h.innerHTML='<div id="sjFade"></div><div id="sjLB1"></div><div id="sjLB2"></div><div id="sjSub"></div><div id="sjTag"><span>台語配音 · AI 合成語音（BlueMagpie-TTS）</span><button id="sjMute" type="button">🔊 聲音 on</button></div>';($('#app')||document.body).append(...h.children);const mb=$('#sjMute');mb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();SJ.vmute=!SJ.vmute;mb.textContent=SJ.vmute?'🔇 聲音 off':'🔊 聲音 on';if(SJ.vmute)sjStop()})}
+  const st=document.createElement('style');st.textContent='#sjFade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .55s;z-index:30}#sjLB1,#sjLB2{position:absolute;left:0;right:0;height:0;background:#000;pointer-events:none;transition:height .8s;z-index:3}#sjLB1{top:0}#sjLB2{bottom:0}body.sjst #sjLB1,body.sjst #sjLB2{height:11%}#sjSub{position:absolute;left:0;right:0;bottom:0;height:11%;display:flex;align-items:center;justify-content:center;text-align:center;padding:0 5%;color:#fff;font:700 clamp(14px,2.5vw,26px) "Noto Sans TC",sans-serif;pointer-events:none;opacity:0;transition:opacity .4s;z-index:4}body.sjst #sjSub{opacity:1}#sjTag{position:absolute;right:10px;bottom:2px;display:flex;align-items:center;gap:8px;color:rgba(255,255,255,.4);font:10px sans-serif;z-index:5;opacity:0;transition:opacity .6s;pointer-events:none}#sjTag button{pointer-events:auto;background:rgba(0,0,0,.4);color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.25);border-radius:10px;padding:1px 7px;font:10px sans-serif}body.sjst.sjvo #sjTag{opacity:1}';document.head.appendChild(st);
+  const h=document.createElement('div');h.innerHTML='<div id="sjFade"></div><div id="sjLB1"></div><div id="sjLB2"></div><div id="sjSub"></div><div id="sjTag"><span>台語配音：AI 合成語音</span><button id="sjMute" type="button">🔊 聲音 on</button></div>';($('#app')||document.body).append(...h.children);const mb=$('#sjMute');mb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();SJ.vmute=!SJ.vmute;mb.textContent=SJ.vmute?'🔇 聲音 off':'🔊 聲音 on';if(SJ.vmute)sjStop()})}
 function sjFade(v){const e=$('#sjFade');if(e)e.style.opacity=v?1:0}
-function sjStageIn(S){sjProbe();S.sp='';S.sub=0;S.li=0;S.lt=0;const A=S.A,o={x:SJ.SX-A.x,z:0-A.z};S.A0=A;S.V00=S.V0;S.off=o;S.A={x:SJ.SX,z:0};S.V0={x:S.V00.x+o.x,z:S.V00.z+o.z};TP.me.position.x+=o.x;TP.me.position.z+=o.z;S.vn.m.position.x+=o.x;S.vn.m.position.z+=o.z;S.staged=1;SJ.stage=1;SJ.cp=null;document.body.classList.add('sjst');TP.camI=0;const b=$('#tpBar');if(b)b.style.display='none'}
-function sjStageOut(S){sjStop();if(!S.staged)return;S.staged=0;const o=S.off;S.A=S.A0;S.V0=S.V00;TP.me.position.x-=o.x;TP.me.position.z-=o.z;S.vn.m.position.x-=o.x;S.vn.m.position.z-=o.z;SJ.stage=0;SJ.cp=null;document.body.classList.remove('sjst','sjvo');{const e=$('#sjSub');if(e)e.textContent=''}sjFade(0);TP.camI=0;const b=$('#tpBar');if(b)b.style.display=''}
+function sjStageIn(S){sjProbe();S.sp='';S.sub=0;S.li=0;S.lt=0;const A=S.A,o={x:SJ.SX-A.x,z:0-A.z};S.A0=A;S.V00=S.V0;S.off=o;S.A={x:SJ.SX,z:0};S.V0={x:S.V00.x+o.x,z:S.V00.z+o.z};TP.me.position.x+=o.x;TP.me.position.z+=o.z;S.vn.m.position.x+=o.x;S.vn.m.position.z+=o.z;S.staged=1;SJ.stage=1;if(SJ.sg)SJ.sg.visible=true;SJ.cp=null;document.body.classList.add('sjst');TP.camI=0;const b=$('#tpBar');if(b)b.style.display='none'}
+function sjStageOut(S){sjStop();if(!S.staged)return;S.staged=0;const o=S.off;S.A=S.A0;S.V0=S.V00;TP.me.position.x-=o.x;TP.me.position.z-=o.z;S.vn.m.position.x-=o.x;S.vn.m.position.z-=o.z;SJ.stage=0;if(SJ.sg)SJ.sg.visible=false;SJ.cp=null;document.body.classList.remove('sjst','sjvo');{const e=$('#sjSub');if(e)e.textContent=''}sjFade(0);TP.camI=0;const b=$('#tpBar');if(b)b.style.display=''}
 function sjWalk(m,tx,tz,sp,dt,T){const dx=tx-m.position.x,dz=tz-m.position.z,L=Math.hypot(dx,dz);if(L<.04)return 0;const s=Math.min(L,sp*dt);m.position.x+=dx/L*s;m.position.z+=dz/L*s;const want=Math.atan2(dx,dz);let d=want-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*8);
   const u=m.userData;if(u.legs){tpPose(m,'walk',T);const q=Math.sin(T*7)*.4;u.legs[0].rotation.x=q;u.legs[1].rotation.x=-q}return L-s}
 function sjFace(m,ry,dt){let d=ry-m.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));m.rotation.y+=d*Math.min(1,dt*6)}
@@ -4498,12 +4497,12 @@ function sjKeepOut(){if(!SJ.built||!TP.me||SJ.me)return;const p=TP.me.position;f
 
 /* ---- Taiwanese (台語) voice: pre-generated clips (BlueMagpie-TTS V2, Apache-2.0, AI synthesised). Only the player's own rite on the stage speaks. ---- */
 function sjVoiceOn(){return SJ.vok&&!SJ.vmute&&(typeof MUS==='undefined'||MUS.on)}
-function sjProbe(){if(SJ.vprobed)return;SJ.vprobed=1;if(!(localStorage.getItem('pfVoice')==='1'||/[?&]voice=1/.test(location.search)))return;fetch(SJ.AUD+'ask.mp3',{method:'HEAD'}).then(r=>{SJ.vok=r.ok?1:0}).catch(()=>{SJ.vok=0})}
+function sjProbe(){if(SJ.vprobed)return;SJ.vprobed=1;if(localStorage.getItem('pfVoice')==='0'||/[?&]voice=0/.test(location.search))return;fetch(SJ.AUD+'ask.mp3',{method:'HEAD'}).then(r=>{SJ.vok=r.ok?1:0;if(SJ.vok){SJ.cache={};for(const k of['ask','invite','s0','s1','s2','s3','s4','close']){const a=new Audio(SJ.AUD+k+'.mp3');a.preload='auto';SJ.cache[k]=a}}}).catch(()=>{SJ.vok=0})}
 function sjStop(){if(SJ.a){try{SJ.a.pause()}catch(e){}SJ.a=null}}
-function sjPlay(key){sjStop();if(!sjVoiceOn())return;document.body.classList.add('sjvo');const a=new Audio(SJ.AUD+key+'.mp3');a.__t0=performance.now();a.onended=a.onerror=()=>{a.__fin=1};SJ.a=a;a.play().catch(()=>{a.__fin=1})}
+function sjPlay(key){sjStop();if(!sjVoiceOn())return;document.body.classList.add('sjvo');const a=(SJ.cache&&SJ.cache[key])||new Audio(SJ.AUD+key+'.mp3');a.currentTime=0;a.__fin=0;a.__t0=performance.now();a.onended=a.onerror=()=>{a.__fin=1};SJ.a=a;a.play().catch(()=>{a.__fin=1})}
 function sjBusy(){const a=SJ.a;if(!a||a.__fin)return false;if(performance.now()-a.__t0>20000)return false;return true}
 function sjDur(){const a=SJ.a;return a&&isFinite(a.duration)&&a.duration>0?a.duration:0}
-function sjIsAcheng(){return TOWN.acct==='tsai'||TOWN.name==='阿程'}
+function sjIsAcheng(){return false}   // FC: only the volunteer speaks, no name clips for anyone (name-*.mp3 kept unused)
 
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
@@ -4521,7 +4520,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213005722';
+const BUILD='20261213010112';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
