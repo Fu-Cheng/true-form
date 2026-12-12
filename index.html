@@ -4498,7 +4498,7 @@ function sjKeepOut(){if(!SJ.built||!TP.me||SJ.me)return;const p=TP.me.position;f
 
 /* ---- Taiwanese (台語) voice: pre-generated clips (BlueMagpie-TTS V2, Apache-2.0, AI synthesised). Only the player's own rite on the stage speaks. ---- */
 function sjVoiceOn(){return SJ.vok&&!SJ.vmute&&(typeof MUS==='undefined'||MUS.on)}
-function sjProbe(){if(SJ.vprobed)return;SJ.vprobed=1;if(!(localStorage.getItem('pfVoice')==='1'||/[?&]voice=1/.test(location.search)))return;fetch(SJ.AUD+'ask.mp3',{method:'HEAD'}).then(r=>{SJ.vok=r.ok?1:0}).catch(()=>{SJ.vok=0})}
+function sjProbe(){if(SJ.vprobed)return;SJ.vprobed=1;if(localStorage.getItem('pfVoice')==='0'||/[?&]voice=0/.test(location.search))return;fetch(SJ.AUD+'ask.mp3',{method:'HEAD'}).then(r=>{SJ.vok=r.ok?1:0}).catch(()=>{SJ.vok=0})}
 function sjStop(){if(SJ.a){try{SJ.a.pause()}catch(e){}SJ.a=null}}
 function sjPlay(key){sjStop();if(!sjVoiceOn())return;const a=new Audio(SJ.AUD+key+'.mp3');a.__t0=performance.now();a.onended=a.onerror=()=>{a.__fin=1};SJ.a=a;a.play().catch(()=>{a.__fin=1})}
 function sjBusy(){const a=SJ.a;if(!a||a.__fin)return false;if(performance.now()-a.__t0>20000)return false;return true}
@@ -4521,7 +4521,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212211040';
+const BUILD='20261213005208';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
