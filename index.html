@@ -2433,7 +2433,7 @@ function onTownPeers(list){const seen=new Set();
   for(const{peer,presence:p}of list){if(!p||typeof p!=='object'||!Number.isFinite(+p.x)||!Number.isFinite(+p.z))continue;
     const n=String(p.n||'?').slice(0,12);seen.add(peer);let o=TOWN.others.get(peer);
     const a=AVS[p.a]||AVC[p.a]?p.a:'';if(!o||o.n!==n||o.a!==a||(a&&AVS[a]&&!o.av.userData.hum&&avReady(a))||(AVC[a]&&AVC[a].hairM&&!o.av.userData.hairOK&&GLBS[AVC[a].hairM]&&!(GLBS[AVC[a].hairM] instanceof Promise))){const old=o&&o.av;if(old)tScene.remove(old);o={...(o||{}),n,a,av:makeAvatar(n,a),x:+p.x,z:+p.z};if(old){o.av.position.copy(old.position);o.av.rotation.y=old.rotation.y}else o.av.position.set(o.x,0,o.z);TOWN.others.set(peer,o)}
-    {const B=TOWN.bnd||[-28,-28,28,28];o.tx=clamp(+p.x,B[0],B[2]);o.tz=clamp(+p.z,B[1],B[3])}o.r=+p.r||0;o.g=!!p.g;o.mt=!!p.mt;setRide(o.av,!!p.bk);townSocial(o,p);if(typeof drPeer==='function')drPeer(peer,o,p)}
+    {const B=TOWN.bnd||[-28,-28,28,28];o.tx=clamp(+p.x,B[0],B[2]);o.tz=clamp(+p.z,B[1],B[3])}o.r=+p.r||0;o.g=!!p.g;o.mt=!!p.mt;o.tp=!!p.tp;o.sn=!!p.sn;setRide(o.av,!!p.bk);townSocial(o,p);if(typeof ixPeer==='function')ixPeer(peer,o,p);if(typeof drPeer==='function')drPeer(peer,o,p)}
   for(const[id,o]of TOWN.others)if(!seen.has(id)){tScene.remove(o.av);TOWN.others.delete(id);if(o.u&&TOWN.chats[o.u]&&(TOWN.chats[o.u].ok||TOWN.chats[o.u].pending)){const open=TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u;chatEnd(o.u,false);if(open){TOWN.ui=null;townClose()}townLog('',o.n+' left the chat')}}
   townList()}
 function townList(){const rows=[[TOWN.name+' (you)',TOWN.inGym||TOWN.metro||TOWN.stn||TOWN.tp,{mt:TOWN.metro,sn:TOWN.stn,tp:TOWN.tp}]].concat([...TOWN.others.values()].map(o=>[o.n,o.g,o]));
@@ -2451,7 +2451,7 @@ function townAsk(on){if(TOWN.asking===on)return;TOWN.asking=on;show('#twAsk',on)
 function enterGym(){if(G.mode!=='town')return;preFighters();followStop();TOWN.askOff=true;townAsk(false);show('#touch',0);TOWN.ui=null;document.body.classList.remove('twui','chatup');ROT.noRot=false;TOWN.inGym=true;townSend(true);TOWN.fade=1;
   G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect();if(TOWN.fighter){const e=ROSTER.find(x=>x.id===TOWN.fighter);if(e&&cards[0].entry!==e)choose(cards[0],e)}}
 async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view'&&!TOWN.fight)return;if(G.mode==='view')closeViewer();const f=TOWN.fight;TOWN.fight=null;if(NET.role)await netLeave();NET.alt=null;document.body.classList.remove('townfight');if(f)G.net=false,G.cpu=true,syncSeg();enterTown('gym')}
-function townFrame(dt){const me=TOWN.me;if(!me)return;
+function townFrame(dt){const me=TOWN.me;if(!me)return;if(typeof ixFrame==='function')ixFrame(dt);
   if(TOWN.metro){mtFrame(dt);return}if(TOWN.stn&&typeof snFrame==='function'){snFrame(dt);return}if(TOWN.tp&&typeof tpFrame==='function'){tpFrame(dt);return}
   let dx=0,dz=0;const K=c=>keys.has(c);
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
@@ -2553,7 +2553,7 @@ function townUIKeys(yesP,noP){const u=TOWN.ui;if(!u)return;
     if(yesP)townPick2(['talk','chat','fight','follow'][u.sel]);else if(noP)townClose()}
   else if(u.k==='inv'||u.k==='tinv'||u.k==='finv'){if(yesP)townAccept();else if(noP)townDecline()}
   else if(u.k==='talk'||u.k==='shout'){if(noP&&document.activeElement!==$('#twSay')&&document.activeElement!==$('#twShoutI'))townClose()}}
-function townPick2(a){const o=TOWN.ui&&TOWN.ui.o;if(!o)return;
+function townPick2(a){const o=TOWN.ui&&TOWN.ui.o;if(!o)return;if((a==='fight'||a==='follow')&&typeof ixIn==='function'&&ixIn()){townClose();ixToast(a==='fight'?'到外面才能打架 Go outside to fight':'到外面才能跟隨 Go outside to follow');return}
   if(a==='chat'){show('#twMenu',0);townChat(o);return}
   if(a==='follow'){TOWN.ex.fm={to:o.u,i:++TOWN.seq};townSend(true);townClose();townSay('Asked '+o.n+' to follow you…',1);clearTimeout(TOWN.fmT);TOWN.fmT=setTimeout(()=>{delete TOWN.ex.fm;townSend(true)},20000);return}
   if(a==='talk'){TOWN.ui={k:'shout',o};chatUpright(true);show('#twMenu',0);show('#twShout',1);const i=$('#twShoutI');i.value='';setTimeout(()=>i.focus(),30);return}
@@ -2578,9 +2578,9 @@ function chatDraw(){const u=TOWN.ui;if(!u||u.k!=='talk')return;const c=chatOf(u.
   box.scrollTop=box.scrollHeight}
 function chatSend(t){const u=TOWN.ui;if(!u||u.k!=='talk'||!t||!chatOf(u.o.u,u.o.n).ok)return;t=String(t).slice(0,120);const i=++TOWN.seq;TOWN.out.push({to:u.o.u,t,i});if(TOWN.out.length>6)TOWN.out.shift();TOWN.ex.say=TOWN.out.slice();townSend(true);
   chatOf(u.o.u,u.o.n).msgs.push({me:1,t,at:Date.now()});chatDraw()}
-function shoutSend(t){t=String(t||'').trim().slice(0,60);if(!t)return;TOWN.out.push({to:'*',t,i:++TOWN.seq});if(TOWN.out.length>6)TOWN.out.shift();TOWN.ex.say=TOWN.out.slice();townSend(true);townBubble(TOWN.me,t);townLog(TOWN.name,t)}
+function shoutSend(t){t=String(t||'').trim().slice(0,60);if(!t)return;TOWN.out.push({to:'*',t,i:++TOWN.seq});if(TOWN.out.length>6)TOWN.out.shift();TOWN.ex.say=TOWN.out.slice();townSend(true);townBubble(TOWN.me,t);{const im=typeof ixMe==='function'&&ixMe();if(im)townBubble(im,t)}townLog(TOWN.name,t)}
 function chatGet(o,list){if(!Array.isArray(list))return;if(o.sayI===undefined){o.sayI=list.reduce((a,m)=>Math.max(a,+m.i||0),0);return}   // messages from before we arrived stay unread
-  for(const m of list){if(!m||!(+m.i>o.sayI))continue;o.sayI=+m.i;if(typeof m.t!=='string')continue;if(m.to==='*'){townBubble(o.av,m.t.slice(0,60));townLog(o.n,m.t.slice(0,60));continue}if(m.to!==TOWN.uid)continue;const c=chatOf(o.u,o.n);if(!c.ok)continue;c.n=o.n;c.msgs.push({t:m.t.slice(0,120),at:Date.now()});
+  for(const m of list){if(!m||!(+m.i>o.sayI))continue;o.sayI=+m.i;if(typeof m.t!=='string')continue;if(m.to==='*'){townBubble(o.av,m.t.slice(0,60));if(o.ixAv&&o.ixAv.parent)townBubble(o.ixAv,m.t.slice(0,60));townLog(o.n,m.t.slice(0,60));continue}if(m.to!==TOWN.uid)continue;const c=chatOf(o.u,o.n);if(!c.ok)continue;c.n=o.n;c.msgs.push({t:m.t.slice(0,120),at:Date.now()});
     if(TOWN.ui&&TOWN.ui.k==='talk'&&TOWN.ui.o.u===o.u)chatDraw();else{c.unread++;townLog(o.n,m.t.slice(0,60));townList()}}}
 function townLog(n,t){const ul=$('#twLog');const li=document.createElement('li');if(n){const b=document.createElement('b');b.textContent=n+': ';li.appendChild(b)}else li.className='sys';li.appendChild(document.createTextNode(t));ul.appendChild(li);while(ul.children.length>10)ul.removeChild(ul.firstChild);show('#twLog',1)}   // the last 10 lines stay on screen
 function townBubble(av,t){const u=av.userData;if(u.bub){av.remove(u.bub);u.bub.material.map.dispose();u.bub.material.dispose()}
@@ -2606,7 +2606,7 @@ function townSocial(o,p){o.u=typeof p.u==='string'?p.u.slice(0,12):'';
   else if(!ch)o.chI=null;
   const ac=p.ac;if(ac&&typeof ac==='object'&&ac.to===TOWN.uid&&TOWN.inv&&ac.c===TOWN.inv.c&&o.u===TOWN.inv.to){const code=TOWN.inv.c;TOWN.inv=null;delete TOWN.ex.ch;townSay(o.n+' accepted!',1);townFight('host',code)}
   const dc=p.dc;if(dc&&typeof dc==='object'&&dc.to===TOWN.uid&&TOWN.inv&&dc.c===TOWN.inv.c){TOWN.inv=null;delete TOWN.ex.ch;townSend(true);townSay(o.n+' said no this time.',1)}}
-function townAccept(){const u=TOWN.ui;if(u&&u.k==='finv'){TOWN.ex.fa={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();followStart(u.o);return}
+function townAccept(){const u=TOWN.ui;if(u&&(u.k==='inv'||u.k==='finv')&&typeof ixIn==='function'&&ixIn()){townDecline();ixToast('在室內不能 Not indoors · 到外面再試');return}if(u&&u.k==='finv'){TOWN.ex.fa={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();followStart(u.o);return}
   if(u&&u.k==='tinv'){const c=chatOf(u.o.u,u.o.n);c.ok=1;c.pending=0;TOWN.ex.ta={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();townChat(u.o);return}
   if(!u||u.k!=='inv')return;TOWN.ex.ac={to:u.o.u,c:u.c,i:++TOWN.seq};townSend(true);townClose();const c=u.c;setTimeout(()=>{delete TOWN.ex.ac},8000);townFight('guest',c)}
 function townDecline(){const u=TOWN.ui;if(u&&u.k==='finv'){TOWN.ex.fd={to:u.o.u,i:++TOWN.seq};townSend(true);townClose();return}
@@ -3096,8 +3096,8 @@ function mtTick(dt){const f=MT.ff?6:1,dtt=dt*f,leg=mtLeg(),L=leg&&MT.lines[leg.k
   else mtBar(here+' '+mtEn(here),'',col)}
 function mtFrame(dt){if(!MT.ready||!MT.scene||!MT.me||!MT.me.parent){R.render(tScene,tCam);return}const me=MT.me;let dx=0,dz=0;const K=c=>keys.has(c);
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
-  const yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;
-  {const m=K('KeyM');if(m&&!MT.pM&&!MT.inT)mtMapShow(!MT.mapOn);MT.pM=m}if(noP&&MT.mapOn)mtMapShow(false);
+  let yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;
+if(typeof ixKeys==='function'&&ixKeys(yesP,noP,dx,dz)){yesP=noP=false;dx=dz=0}  {const m=K('KeyM');if(m&&!MT.pM&&!MT.inT)mtMapShow(!MT.mapOn);MT.pM=m}if(noP&&MT.mapOn)mtMapShow(false);
   if(MT.mapOn&&!MT.inT){mtMapNav(dx,dz,yesP,dt);dx=dz=0}
   mtTick(dt);
   // walking (the stick is read relative to the camera, which looks across the tracks)
@@ -3296,7 +3296,7 @@ function exitStation(k){if(!TOWN.stn)return;const F=SN.floors[SN.fk||'1F'],p=SN.
 
 function snFrame(dt){if(!SN.ready||!SN.me||!SN.me.parent){R.render(tScene,tCam);return}const me=SN.me,F=SN.floors[SN.fk];let dx=0,dz=0;const K=c=>keys.has(c);
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
-  const yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p||SN.tapP,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;SN.tapP=0;
+  let yes=K('KeyJ')||K('Enter')||K('Space')||K('Comma')||!!touchH.p||SN.tapP,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;SN.tapP=0;if(typeof ixKeys==='function'&&ixKeys(yesP,noP,dx,dz)){yesP=noP=false;dx=dz=0}
   {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*2*dt}
   const hd=SN.hd+(TOWN.hd-TOWN.hdIn),fx=Math.sin(hd),fz=Math.cos(hd);let wx=-fz*dx-fx*dz,wz=fx*dx-fz*dz;   // the stick is read relative to the view
   const Lm=Math.hypot(wx,wz);let moving=Lm>0;if(moving){wx/=Lm;wz/=Lm}
@@ -4058,7 +4058,7 @@ function tpNpcTick(dt,P){const T=performance.now()/1000;
 
 function tpFrame(dt){if(!TP.ready||!TP.me||!TP.me.parent){R.render(tScene,tCam);return}const me=TP.me;let dx=0,dz=0;const K=c=>keys.has(c);
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
-  const yes=K('KeyJ')||K('KeyP')||K('Enter')||K('Space')||K('Comma')||!!touchH.p||TP.tapP,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;TP.tapP=0;
+  let yes=K('KeyJ')||K('KeyP')||K('Enter')||K('Space')||K('Comma')||!!touchH.p||TP.tapP,no=K('KeyK')||K('Escape')||K('Period')||!!touchH.k,yesP=yes&&!TOWN.pY,noP=no&&!TOWN.pN;TOWN.pY=yes;TOWN.pN=no;TP.tapP=0;if(typeof ixKeys==='function'&&ixKeys(yesP,noP,dx,dz)){yesP=noP=false;dx=dz=0}
   {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*2*dt}
   const hd=TP.hd+(TOWN.hd-TOWN.hdIn),fx=Math.sin(hd),fz=Math.cos(hd);let wx=-fz*dx-fx*dz,wz=fx*dx-fz*dz;const Lm=Math.hypot(wx,wz);let moving=Lm>0;if(moving){wx/=Lm;wz/=Lm}
   const p=me.position;
@@ -4210,6 +4210,91 @@ function mnSync(){const d=$('#twDrawer');if(!d)return;const g=d.querySelector('.
   const av=$('#twAv');if(av&&av.textContent==='Look')av.textContent=matchMedia('(pointer:coarse)').matches?'👤 Look':'👤 Look  V';if($('#twOut')&&$('#twOut').textContent==='Log out')$('#twOut').textContent='⏻ Log out';
   const b=$('#twMenuB');if(b){const n=$('#twN');b.querySelector('.n').textContent=n?n.textContent:'1';const u=document.querySelectorAll('#twList em').length;b.classList.toggle('unread',u>0);b.querySelector('.dot').textContent=u||''}}
 mnInit();
+/* ---------- seeing each other indoors: MRT platform + train, Taipei Main Station, Xingtian Temple ----------
+   My indoor pose rides in presence as ex.ix; everyone in the same indoor place is drawn there.
+   MRT trains are run by each player's own browser, so players on the same train follow one leader
+   (the lowest id), and someone waiting on the platform boards a train that another player's train brings in. */
+const IX={tr:null,auto:0,lead:null,toastT:0};
+function ixIn(){return!!(TOWN.metro||TOWN.stn||TOWN.tp)}
+function ixMe(){if(TOWN.metro&&typeof MT!=='undefined'&&MT.me&&MT.me.parent)return MT.me;if(TOWN.stn&&typeof SN!=='undefined'&&SN.me&&SN.me.parent)return SN.me;if(TOWN.tp&&typeof TP!=='undefined'&&TP.me&&TP.me.parent)return TP.me;return null}
+const ixR=(v,n)=>+(+v||0).toFixed(n==null?2:n);
+// where a train is along its line, in stations (MT.x runs 0..D per segment; si flips to the next station half way)
+function ixU(si,d,ph,x){const D=MT.D,f=x/D;if(ph==='run')return f<.5?si+d*f:si-d*(1-f);if(ph==='arr')return si-d*(1-f);if(ph==='leave')return si+d*f;return si}
+function ixMyTr(){if(!MT.H||!MT.k||MT.ph==='idle'||MT.ph==='off')return null;return{k:MT.k,d:MT.dir,si:MT.si,ph:MT.ph,q:MT.q,o:MT.open,T:MT.T,x:MT.x,u:ixU(MT.si,MT.dir,MT.ph,MT.x)}}
+function ixPose(me){const p=me.position;return[ixR(p.x),ixR(p.y),ixR(p.z),ixR(me.rotation.y),me.userData.sit?1:0]}
+// what I tell the others
+function ixMine(){const me=ixMe();if(!me)return null;
+  if(TOWN.metro){const inT=me.parent!==MT.W,leg=typeof mtLeg==='function'?mtLeg():null,t=ixMyTr(),r={s:'mt',st:MT.st,t:inT?1:0,p:ixPose(me)};
+    if(t)r.tr=[t.k,t.d,t.si,t.ph,ixR(t.q,3),ixR(t.o),leg?leg.j:-1,ixR(t.T),MT.ff?1:0,IX.auto?1:0];return r}
+  if(TOWN.stn)return{s:'sn',f:SN.fk,p:ixPose(me)};
+  if(TOWN.tp)return{s:'tp',p:ixPose(me)};return null}
+// a peer's presence arrived (called from onTownPeers)
+function ixPeer(id,o,p){const x=p&&p.ix;if(!x||typeof x!=='object'||!Array.isArray(x.p)||x.p.length<4||!x.p.slice(0,4).every(Number.isFinite)||!/^(mt|sn|tp)$/.test(x.s)){o.ix=null;return}
+  const k=JSON.stringify(x);if(k!==o.ixK){o.ixK=k;o.ixT=performance.now()}o.ix=x}
+function ixPeerTr(o){const t=o.ix&&o.ix.tr;if(!Array.isArray(t)||t.length<9||!MT.lines[t[0]]||!(t[1]===1||t[1]===-1)||!Number.isInteger(t[2]))return null;
+  const L=MT.lines[t[0]].st;if(t[2]<0||t[2]>=L.length||!/^(arr|run|stop|close|leave)$/.test(t[3]))return null;
+  const T=Math.max(3,+t[7]||9),ff=t[8]?6:1;let q=+t[4]||0;const age=Math.min(1.5,(performance.now()-(o.ixT||0))/1000);   // move it on by the time since it was sent
+  if(t[3]==='arr'||t[3]==='run')q=Math.min(1,q+age*ff/T);else if(t[3]==='leave')q=Math.min(.5,q+age*ff/T);
+  const x=MT.D*mtEase(q);return{k:t[0],d:t[1],si:t[2],ph:t[3],q,o:+t[5]||0,j:Number.isInteger(t[6])?t[6]:-1,T,ff:!!t[8],x,u:ixU(t[2],t[1],t[3],x),inT:!!o.ix.t,auto:!!t[9],uid:o.u||''}}
+function ixStIdx(k){return MT.lines[k]?MT.lines[k].st.findIndex(s=>s[1]===MT.st):-1}
+// share one train: follow the lowest id among players on the same train (or a train that pulls in where I wait)
+function ixRank(inT,auto,uid){return(inT?'0':auto?'2':'1')+uid}   // whoever is on board leads, then whoever chose the ride, then the lowest id
+function ixMtSync(dt){const mine=ixMyTr(),inT=!!MT.inT,leg=mtLeg(),my=ixRank(inT,IX.auto,TOWN.uid);let best=null;
+  for(const o of TOWN.others.values()){if(!o.ix||o.ix.s!=='mt'||!o.u)continue;const t=ixPeerTr(o);if(!t)continue;t.rk=ixRank(t.inT,t.auto,t.uid);
+    if(inT&&!t.inT)continue;   // I'm on board: someone who already got off doesn't drive my train
+    const same=mine&&mine.k===t.k&&mine.d===t.d;
+    if(inT){if(!(same&&Math.abs(mine.u-t.u)<.2&&t.rk<my))continue}   // on board: share with the others on this train
+    else{const i=ixStIdx(t.k);if(i<0||Math.abs(t.u-i)>.5||t.ph==='leave'||t.ph==='run')continue;   // on the platform: only a train pulling in / standing here
+      if(mine&&!(same&&Math.abs(mine.u-i)<=.5&&t.rk<my))continue;   // my own train is coming the same way: one of the two
+      if(!mine){if(leg&&(leg.k!==t.k||(leg.j>leg.i?1:-1)!==t.d))continue;if(!leg&&(t.j<0||t.j===i))continue}}
+    if(!best||t.rk<best.rk)best=t}
+  if(!best){if(IX.lead&&!inT){   // the train I was sharing went on without me
+      if(IX.auto){MT.route=null;MT.dst=null;mtMapMark()}IX.auto=0;if(MT.ph==='stop'||MT.ph==='close'){MT.ph='close';MT.after='leave'}}
+    IX.lead=null;return}
+  if(!MT.H||MT.k!==best.k||MT.dir!==best.d){if(!leg){const i=ixStIdx(best.k);MT.route=[{k:best.k,i,j:best.j}];MT.li=0;MT.dst=MT.lines[best.k].st[best.j][1];IX.auto=1;mtMapMark()}
+    MT.k=best.k;MT.dir=best.d;MT.s=best.d>0?1:-1;for(const k in MT.TH)MT.TH[k].visible=false;MT.H=MT.TH[best.k];MT.H.visible=true;MT.boarded=false;MT.dw=MT.dw2=0}
+  const hard=MT.ph!==best.ph||MT.si!==best.si||Math.abs((MT.q||0)-best.q)>.08;
+  if(MT.si!==best.si){MT.si=best.si;mtSetStation(MT.lines[best.k].st[best.si][1])}
+  MT.ph=best.ph;MT.T=best.T;if(best.ph==='close')MT.after=best.inT?'run':'leave';MT.q=hard?best.q:MT.q+(best.q-MT.q)*Math.min(1,dt*4);MT.x=MT.D*mtEase(MT.q);
+  if(MT.ph==='stop'||MT.ph==='close')MT.open=hard?best.o:MT.open+(best.o-MT.open)*Math.min(1,dt*6);
+  if(!!MT.ff!==best.ff){MT.ff=best.ff?1:0;const b=$('#mtFF');if(b)b.classList.toggle('on',!!MT.ff)}
+  IX.lead=best.uid}
+// the other players' indoor bodies
+function ixScale(av){return av.userData.hum?.74:.62}
+function ixAv(o){let v=o.ixAv;const a=o.a||'',hum=!!(o.av&&o.av.userData.hum);
+  if(!v||v.userData.nm!==o.n||(v.userData.a||'')!==a||!!v.userData.hum!==hum){if(v&&v.parent)v.parent.remove(v);v=o.ixAv=makeAvatar(o.n,a);v.userData.nm=o.n;if(v.parent)v.parent.remove(v);v.userData.fresh=1}
+  return v}
+function ixHide(o){const v=o.ixAv;if(v&&v.parent)v.parent.remove(v)}
+function ixWhere(o){const x=o.ix;if(!x)return null;
+  if(TOWN.metro&&x.s==='mt'&&MT.ready&&MT.me&&MT.me.parent){
+    if(x.t){const t=ixPeerTr(o),m=ixMyTr();if(t&&m&&MT.H&&t.k===m.k&&t.d===m.d&&Math.abs(t.u-m.u)<.25)return MT.H;return null}
+    return x.st===MT.st?MT.W:null}
+  if(TOWN.stn&&x.s==='sn'&&SN.ready&&SN.me&&SN.me.parent){const F=SN.floors[SN.fk],y=+x.p[1]||0;return F&&y<=F.y+.6?SN.W:null}
+  if(TOWN.tp&&x.s==='tp'&&TP.ready&&TP.me&&TP.me.parent)return TP.g;
+  return null}
+function ixFrame(dt){
+  if(!ixIn()){if(TOWN.ex.ix){delete TOWN.ex.ix;townSend(true)}IX.lead=null;IX.auto=0;for(const o of TOWN.others.values())ixHide(o);return}
+  if(TOWN.metro&&typeof MT!=='undefined'&&MT.ready&&MT.me&&MT.me.parent)ixMtSync(dt);
+  const m=ixMine();if(m)TOWN.ex.ix=m;else delete TOWN.ex.ix;
+  const now=performance.now(),me=ixMe();
+  for(const o of TOWN.others.values()){const par=ixWhere(o);if(!par){ixHide(o);continue}const v=ixAv(o),p=o.ix.p,fresh=v.parent!==par||v.userData.fresh;
+    if(v.parent!==par)par.add(v);v.scale.setScalar(ixScale(v));
+    const tx=+p[0],ty=+p[1],tz=+p[2],ex=tx-v.position.x,ez=tz-v.position.z,d=Math.hypot(ex,ez);
+    if(fresh||d>4){v.position.set(tx,ty,tz);v.rotation.y=+p[3]||0;v.userData.fresh=0}
+    else{const k=Math.min(1,dt*10);v.position.x+=ex*k;v.position.z+=ez*k;v.position.y+=(ty-v.position.y)*k;let a=(+p[3]||0)-v.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));v.rotation.y+=a*Math.min(1,dt*12)}
+    v.userData.sit=!!p[4];animChibi(v,!p[4]&&d>.04,dt)}
+  for(const av of[me,...[...TOWN.others.values()].map(o=>o.ixAv)]){const u=av&&av.userData;if(u&&u.bub&&now-u.bubT>6000){av.remove(u.bub);u.bub=null}}
+  if(IX.toastT&&now>IX.toastT){IX.toastT=0;const t=document.getElementById('ixToast');if(t)t.style.opacity=0}}
+// the nearest player in the same indoor place (for P: Talk / Chat)
+function ixNear(){const me=ixMe();if(!me)return null;let best=null,bd=1.6;for(const o of TOWN.others.values()){const v=o.ixAv;if(!v||!v.parent||v.parent!==me.parent||!o.u)continue;const d=Math.hypot(v.position.x-me.position.x,v.position.z-me.position.z);if(d<bd){bd=d;best=o}}return best}
+// called by the indoor frames: menus first, then P next to someone opens Talk / Chat
+function ixKeys(yesP,noP,dx,dz){document.body.classList.toggle('twui',!!TOWN.ui&&TOWN.ui.k!=='menu');
+  if(TOWN.ui){TOWN.navX=dx;TOWN.navZ=dz;townUIKeys(yesP,noP);return true}
+  if(yesP&&!(TOWN.metro&&MT.sit)&&!(TOWN.stn&&SN.sit)){const o=ixNear();if(o){townMenu(o);return true}}
+  return false}
+function ixToast(t){let e=document.getElementById('ixToast');if(!e){e=document.createElement('div');e.id='ixToast';e.style.cssText='position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:12;background:rgba(18,20,28,.88);color:#fff;padding:8px 16px;border-radius:12px;font:600 15px system-ui,"Noto Sans TC",sans-serif;pointer-events:none;transition:opacity .3s;white-space:nowrap';($('#app')||document.body).appendChild(e)}
+  e.textContent=t;e.style.opacity=1;IX.toastT=performance.now()+2600}
+
 /* ---------- boot ---------- */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({cpu:G.cpu,diff:G.diff}));
@@ -4226,7 +4311,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212040411';
+const BUILD='20261212094212';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
