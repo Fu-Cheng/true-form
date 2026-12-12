@@ -4158,6 +4158,8 @@ function smtTrain(H,n){SMT.L=SMT.L.filter(a=>a.g!==H);const S=MT.tSeat||[],B=MT.
 function smtWalk(a,tx,tz,dt,free){const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz);if(d<.06)return true;const st=Math.min(d,a.sp*dt),nx=a.x+dx/d*st,nz=a.z+dz/d*st;
   if(!free||free(nx,nz)){a.x=nx;a.z=nz}else if(free(nx,a.z))a.x=nx;else if(free(a.x,nz))a.z=nz;else{a.x+=dz/d*st*.6;a.z-=dx/d*st*.6}   // slide round
   const w=Math.atan2(dx,dz);a.yaw+=Math.atan2(Math.sin(w-a.yaw),Math.cos(w-a.yaw))*Math.min(1,dt*8);a.mv=1;return false}
+function smtWp(a,dt){const w=a.wp&&a.wp[0];if(!w)return true;if(smtWalk(a,w[0],w[1],dt,null))a.wp.shift();return !a.wp.length}
+function smtAisle(a){const x=Math.max(-.35,Math.min(.35,a.x));return[[x,a.z]]}
 function simMetroTick(dt){if(!SIM.on||!MT.scene||!MT.W)return;if(!SMT.cap){const ph=VW()<=1000||/iPhone|Android/.test(navigator.userAgent);SMT.cap=ph?64:110;SMT.pcap=ph?26:44;SMT.tcap=ph?18:30}
   const M=smtSet(),me=MT.me;
   if(SMT.st!==MT.st){SMT.st=MT.st;smtPlatform()}
@@ -4166,23 +4168,23 @@ function simMetroTick(dt){if(!SIM.on||!MT.scene||!MT.W)return;if(!SMT.cap){const
   for(const[H]of SMT.tp)if(!H.visible&&!(MT.inT&&H===MT.H)){SMT.tp.delete(H);SMT.L=SMT.L.filter(a=>a.g!==H)}
   // a stop: some get off, the queue gets on
   const dock=MT.H&&MT.dock&&MT.open>.9,H=MT.H,s=MT.s;
-  if(dock&&!SMT.stopK){SMT.stopK=1;for(const a of SMT.L){if(a.g===H&&Math.random()<.35){a.st='alight';a.door=(MT.DZ||[0]).reduce((b,d)=>Math.abs(d-a.z)<Math.abs(b-a.z)?d:b);a.seat=null;a.y=.4}else if(a.g===MT.W&&a.st==='wait'&&a.s===s&&Math.random()<.85){a.st='board'}}}
+  if(dock&&!SMT.stopK){SMT.stopK=1;for(const a of SMT.L){if(a.g===H&&Math.random()<.35){a.st='alight';a.door=(MT.DZ||[0]).reduce((b,d)=>Math.abs(d-a.z)<Math.abs(b-a.z)?d:b);const sq=a.seat;a.seat=null;a.y=.4;if(sq){a.x=sq.x+Math.sin(sq.ry)*.3;a.z=sq.z+Math.cos(sq.ry)*.3}a.wp=[[0,a.z],[0,a.door],[-1.4,a.door]]}else if(a.g===MT.W&&a.st==='wait'&&a.s===s&&Math.random()<.85){a.st='board'}}}
   if(!MT.dock)SMT.stopK=0;
   // keep the platform alive: new people come down the stairs now and then
   SMT.t-=dt;if(SMT.t<=0){SMT.t=1.5+Math.random()*2;const n=SMT.L.filter(a=>a.g===MT.W).length;if(n<SMT.pcap*smtLevel()&&MT.W.visible){const a=smtNew(MT.W,(Math.random()*2-1)*1.8,26,'down');a.tz=4+Math.random()*10;a.tx=(Math.random()*2-1)*3;a.y=4.8;SMT.L.push(a)}}
   const pw=me&&me.parent?me.position:null,pg=me&&me.parent;
   for(let i=SMT.L.length-1;i>=0;i--){const a=SMT.L[i];a.mv=0;
-    if(a.st==='stroll'){if(smtWalk(a,a.x,a.tz,dt,smtFreeP)){a.t-=dt;if(a.t<=0){a.tz=-17+Math.random()*31;a.t=1+Math.random()*4}}}
-    else if(a.st==='stand'||a.st==='wait'){a.t-=dt;if(a.st==='stand'&&a.t<=0){a.t=3+Math.random()*6;if(Math.random()<.3){a.st='stroll';a.tz=-17+Math.random()*31}}}
+    if(a.st==='stroll'){if(a.g!==MT.W){a.st='stand';continue}if(smtWalk(a,a.x,a.tz,dt,smtFreeP)){a.t-=dt;if(a.t<=0){a.tz=-17+Math.random()*31;a.t=1+Math.random()*4}}}
+    else if(a.st==='stand'||a.st==='wait'){a.t-=dt;if(a.st==='stand'&&a.t<=0){a.t=3+Math.random()*6;if(a.g===MT.W&&Math.random()<.3){a.st='stroll';a.tz=-17+Math.random()*31}}}
     else if(a.st==='down'){a.y=a.z>16?Math.min(4.8,(a.z-16)/12*4.8):0;if(smtWalk(a,a.z>16?a.x*.5:a.tx,a.z>16?15.5:a.tz,dt,a.z>16?null:smtFreeP))a.st=Math.random()<.5?'stand':'stroll',a.tz=a.z}
     else if(a.st==='up'){a.y=a.z>16?Math.min(4.8,(a.z-16)/12*4.8):0;if(smtWalk(a,a.z<15?Math.max(-1.8,Math.min(1.8,a.x)):a.x,28,dt,null)||a.z>27){SMT.L.splice(i,1);continue}}
-    else if(a.st==='board'){if(!dock){a.st='wait';continue}const tz=s*a.door;if(Math.abs(a.z-tz)>.12&&s*a.x<3.4)smtWalk(a,a.x,tz,dt,null);else smtWalk(a,s*4.6,tz,dt,null);
-      if(s*a.x>4.45){a.g=H;a.x=-.55;a.z=a.door;a.y=.4;const S=MT.tSeat||[];const q=S.filter(q=>!smtSeatTaken(S,q)).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0];if(q&&Math.random()<.6){a.st='toSeat';a.seat=q}else{a.st='in';a.tz=a.z+(Math.random()-.5)*3;a.tx=(Math.random()-.5)*.9}}}
-    else if(a.st==='toSeat'||a.st==='in'){const q=a.seat,tx=q?q.x+Math.sin(q.ry)*.35:a.tx,tz=q?q.z+Math.cos(q.ry)*.35:a.tz;if(smtWalk(a,tx,tz,dt,(x,z)=>mtFree(H,x,z)||Math.abs(x)<1.3)){if(q){a.st='sit';a.x=q.x;a.z=q.z;a.y=q.y;a.yaw=q.ry}else{a.st='stand';a.yaw=Math.random()<.5?Math.PI/2:-Math.PI/2}}}
-    else if(a.st==='alight'){if(!dock){a.st='stand';continue}if(Math.abs(a.z-a.door)>.12&&a.x>-.9)smtWalk(a,-.5,a.door,dt,null);else smtWalk(a,-1.4,a.door,dt,null);
+    else if(a.st==='board'){if(!dock){a.st='wait';a.x=Math.min(3.1,Math.abs(a.x))*s;continue}const tz=s*a.door;if(Math.abs(a.z-tz)>.12&&s*a.x<3.4)smtWalk(a,a.x,tz,dt,null);else smtWalk(a,s*4.6,tz,dt,null);
+      if(s*a.x>4.45){a.g=H;a.x=-.55;a.z=a.door;a.y=.4;const S=MT.tSeat||[];const q=S.filter(q=>!smtSeatTaken(S,q)).sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z))[0];let tz=a.z+(Math.random()-.5)*3;if(!mtFree(H,0,tz))tz=a.z;if(q&&Math.random()<.6){a.st='toSeat';a.seat=q;a.wp=[[0,a.z],[0,q.z],[q.x+Math.sin(q.ry)*.3,q.z+Math.cos(q.ry)*.3]]}else{a.st='in';const tx=(Math.random()-.5)*.8;a.wp=[[0,a.z],[0,tz],[tx,tz]]}}}
+    else if(a.st==='toSeat'||a.st==='in'){const q=a.seat;if(!a.wp)a.wp=[[0,a.z]];if(smtWp(a,dt)){a.wp=null;if(q){a.st='sit';a.x=q.x;a.z=q.z;a.y=q.y;a.yaw=q.ry}else{a.st='stand';a.yaw=Math.random()<.5?Math.PI/2:-Math.PI/2}}}
+    else if(a.st==='alight'){if(!dock){a.st='in';a.wp=[[Math.max(-.5,a.x),a.z],[0,a.z]];continue}smtWp(a,dt);
       if(a.x<-1.25){a.g=MT.W;a.x=s*3.3;a.z=s*a.door;a.y=0;a.st='up'}}
     // make room for the player in the same frame, smoothly
-    if(pg===a.g&&a.st!=='sit'&&!/board|alight/.test(a.st)){const dx=a.x-pw.x,dz=a.z-pw.z,d=Math.hypot(dx,dz)||.01;if(d<.75){const k=Math.min(.75-d,1.6*dt),nx=a.x+dx/d*k,nz=a.z+dz/d*k;if(a.g===MT.W?smtFreeP(nx,nz):mtFree(a.g,nx,nz)){a.x=nx;a.z=nz}}}
+    if(pg===a.g&&a.st!=='sit'&&!a.wp&&!/board|alight/.test(a.st)){const dx=a.x-pw.x,dz=a.z-pw.z,d=Math.hypot(dx,dz)||.01;if(d<.75){const k=Math.min(.75-d,1.6*dt),nx=a.x+dx/d*k,nz=a.z+dz/d*k;if(a.g===MT.W?smtFreeP(nx,nz):mtFree(a.g,nx,nz)){a.x=nx;a.z=nz}}}
     if(a.st==='sit'&&me&&me.userData.sit&&pg===a.g&&Math.hypot(a.x-pw.x,a.z-pw.z)<.35){a.st='stand';a.seat=null;a.y=a.g===MT.W?0:.4;a.z+=.6}   // you sat where someone was: they get up
   }
   // draw
@@ -4350,7 +4352,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261212151455';
+const BUILD='20261212152805';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
