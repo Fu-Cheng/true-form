@@ -4191,8 +4191,10 @@ function brCarInterior(g){const I=new THREE.Group();I.name='interior';g.add(I);c
 function brCarMesh(){const g=poVehMesh('car');if(!g)return null;g.traverse(o=>{if(o.isMesh){const M=Array.isArray(o.material)?o.material:[o.material];const N=M.map(m=>{if(/glass/.test(m.name||'')){const c=m.clone();c.transparent=true;c.opacity=.35;c.depthWrite=false;return c}return m});o.material=Array.isArray(o.material)?N:N[0]}});
   brCarInterior(g);g.userData.body=g.getObjectByName('body');return g}
 /* the roof cut away while you ride (local clipping on this car's own material copies) */
-function brCarCut(V,on){if(!!V.cut===!!on)return;V.cut=on;R.localClippingEnabled=true;const b=V.g.userData.body;if(!b)return;if(on&&!V.cutM){V.cutM=(Array.isArray(b.material)?b.material:[b.material]).map(m=>{const c=m.clone();c.clippingPlanes=[BRP.clip];c.clipShadows=true;c.side=THREE.DoubleSide;return c});V.orgM=b.material}
-  b.material=on?(Array.isArray(V.orgM)?V.cutM:V.cutM[0]):V.orgM;V.g.traverse(o=>{if(o.isMesh&&/text_|light_/.test(o.name))o.visible=!on})}
+function brCarCut(V,on){if(!!V.cut===!!on)return;V.cut=on;R.localClippingEnabled=true;const b=V.g.userData.body;if(!b)return;
+  /* 'body' can be one mesh or a group of meshes: every mesh under it gets its own clipped copy of its materials */
+  if(on&&!V.cutL){V.cutL=[];b.traverse(o=>{if(!o.isMesh||!o.material)return;const A=Array.isArray(o.material)?o.material:[o.material],C=A.map(m=>{const c=m.clone();c.clippingPlanes=[BRP.clip];c.clipShadows=true;c.side=THREE.DoubleSide;return c});V.cutL.push({o,org:o.material,cut:Array.isArray(o.material)?C:C[0]})})}
+  for(const e of V.cutL||[])e.o.material=on?e.cut:e.org;V.g.traverse(o=>{if(o.isMesh&&/text_|light_/.test(o.name))o.visible=!on})}
 /* who is wanted: whoever threw the first punch (you, or the townsperson who started it) */
 function brWanted(f){if(!f)return;if(f!==BR_ME&&(!f.br||f.br.st==='down'))return;BRP.heat.set(f,brNow())}
 function brNearestStation(x,z){let b=null,bd=1e9;for(const s of PO.D.S){const d=Math.hypot(s.door[0]-x,s.door[1]-z);if(d<bd){bd=d;b=s}}return b}
@@ -5025,7 +5027,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213201349';
+const BUILD='20261213201552';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
