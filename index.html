@@ -3672,6 +3672,7 @@ function simTick(dt){if(!SIM.on||!TOWN.real||!TOWN.me)return;
   for(const a of L){if(a.fr){if(typeof brSimDraw==='function'&&brSimDraw(a,i,M,o,m,pm))i++;continue}if(a.stop>0)a.stop-=dt;else{a.s+=a.d*a.sp*(rain?1.15:1)*(1-.7*(a.slow||0))*dt;const e=NAV.net.E[a.e];if(a.s<0||a.s>e.L)simNext(a);if(Math.random()<dt*.012)a.stop=1+Math.random()*3}   // now and then someone stops (phone, shop window)
     if(a.oc==null)a.oc=a.off;a.oc+=(a.off-a.oc)*Math.min(1,dt*1.5);const p0=simPos(a);if(a.lp){const ex=a.lp.x-p0.x,ez=a.lp.z-p0.z;if(Math.hypot(ex,ez)>a.sp*dt*2+.04){a.jx=(a.jx||0)+ex;a.jz=(a.jz||0)+ez}}a.lp={x:p0.x,z:p0.z};   // corners, junctions, turn-backs: the path jumps, the person does not
     if(a.jx||a.jz){const jl=Math.hypot(a.jx,a.jz),f=Math.max(0,jl-dt*(.8+jl*.6))/jl;a.jx*=f;a.jz*=f}const p={x:p0.x+(a.jx||0),z:p0.z+(a.jz||0),yaw:p0.yaw},q=simAvoid(a,p.x,p.z,me,1.2,dt);let x=q.x,z=q.z;if(q.d<1.6){const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);if((me.x-p.x)*fx+(me.z-p.z)*fz>0)a.slow=Math.min(1,(a.slow||0)+dt*3)}else a.slow=Math.max(0,(a.slow||0)-dt*2)   // step round the player smoothly, slow down if you are in the way
+    if(typeof brCarPush==='function'){const cp=brCarPush(a,x,z,p.yaw,dt);if(cp){x=cp.x;z=cp.z}}
     if(i%8===SIM.rr&&tBlocked(p.x,p.z,.12)){if(a.off>.05)a.off=a.off>.4?a.off*.5:0;else{SIM.bad&&SIM.bad.set(a.e,1);a.d=-a.d}}   // a wall loaded late under this path: move to the middle, or turn back
     a.p={x,z};const mv=a.stop<=0,v=mv?a.sp*(rain?1.15:1)*(1-.7*(a.slow||0)):0;a.ph+=dt*v*8.6/a.h;a.am=(a.am||0)+((mv?1:0)-(a.am||0))*Math.min(1,dt*6);if(a.yw==null)a.yw=p.yaw;a.yw+=Math.atan2(Math.sin(p.yaw-a.yw),Math.cos(p.yaw-a.yw))*Math.min(1,dt*7);const sw=Math.sin(a.ph)*a.am,bob=Math.abs(Math.cos(a.ph))*.035*a.am,h=a.h;
     o.position.set(x,bob,z);o.rotation.set(0,a.yw,0);o.scale.setScalar(h);o.updateMatrix();pm.copy(o.matrix);
@@ -4255,6 +4256,45 @@ function brRideUI2(J,on){let e=$('#brRide2');if(!e){e=document.createElement('di
     const st=document.createElement('style');st.textContent='#brRide2{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 18px;border-radius:16px;background:rgba(14,20,40,.82);color:#fff;font:800 15px "Noto Sans TC",system-ui,sans-serif;text-align:center}#brRide2 small{font-weight:600;opacity:.8;font-size:12px}#brRide2 button{margin-top:4px;padding:6px 14px;border-radius:10px;border:1px solid rgba(255,210,63,.7);background:transparent;color:#ffd23f;font:800 13px "Noto Sans TC",sans-serif;cursor:pointer}body:not(.intown) #brRide2{display:none}';document.head.appendChild(st);
     e.querySelector('button').addEventListener('click',()=>{const j=BRP.jobs.find(q=>q.s===BR_ME&&q.st==='drive');if(j){const R=j.V.R;R.s=Math.max(R.s,R.L-12);const p=brAt(R,R.s,j.V.off);j.V.x=p.x;j.V.z=p.z;j.V.yaw=p.yaw;j.V.v=4}})}
   if(on!=null)show('#brRide2',on);if(on===false)return;const st=J.stn,R=J.V.R;e.querySelector('b').textContent='🚓 押往 '+st.n;e.querySelector('small').textContent=(st.en?st.en+' · ':'')+'還有 '+Math.max(0,Math.round((R.L-R.s)*4))+' m'}
+/* ---- faces for officers and paramedics: eyes, brows and a small mouth on a patch of the head's front (+Z) */
+const BRF={tex:null,geo:null,mat:null};
+function brFaceMat(){if(BRF.mat)return BRF.mat;const c=document.createElement('canvas');c.width=128;c.height=96;const x=c.getContext('2d');
+  for(const ex of[44,84]){x.fillStyle='#1c1a1f';x.beginPath();x.ellipse(ex,50,6.5,9,0,0,Math.PI*2);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(ex+2,46,2.4,0,Math.PI*2);x.fill();
+    x.strokeStyle='#2a221e';x.lineWidth=3.2;x.lineCap='round';x.beginPath();x.moveTo(ex-8,34+(ex<64?1:0));x.lineTo(ex+7,33+(ex<64?0:1));x.stroke()}
+  x.strokeStyle='#7a3b33';x.lineWidth=3;x.beginPath();x.arc(64,66,7,.25*Math.PI,.75*Math.PI);x.stroke();
+  x.fillStyle='rgba(240,120,110,.35)';for(const ex of[34,94]){x.beginPath();x.ellipse(ex,66,7,4,0,0,Math.PI*2);x.fill()}
+  BRF.tex=new THREE.CanvasTexture(c);BRF.tex._keep=1;BRF.mat=new THREE.MeshBasicMaterial({map:BRF.tex,transparent:true,alphaTest:.25,depthWrite:false});return BRF.mat}
+function brFaceGeo(){return BRF.geo||(BRF.geo=new THREE.SphereGeometry(.254,14,10,Math.PI/2-.62,1.24,Math.PI/2-.48,.96))}
+function brAddFace(g,y){const f=new THREE.Mesh(brFaceGeo(),brFaceMat());f.position.set(0,y,0);f.renderOrder=2;g.add(f);return f}
+{const cop=brCop,med=brMedic;brCop=function(){const g=cop();brAddFace(g,1.27);return g};brMedic=function(){const g=med();brAddFace(g,1.27);return g}}
+/* the instanced patrol officers get one more instanced part: the face */
+{const fb=poFigBuild,fg=poFig,fe=poFigEnd;
+  poFigBuild=function(N){const F=fb(N);if(!F.face){F.face=new THREE.InstancedMesh(brFaceGeo(),brFaceMat(),F.N);F.face.instanceMatrix.setUsage(THREE.DynamicDrawUsage);F.face.count=0;F.face.frustumCulled=false;F.face.renderOrder=2;tScene.add(F.face)}return F};
+  poFig=function(x,y,z,yaw,ph,pose,h){const F=PO.F,i=F.i;fg(x,y,z,yaw,ph,pose,h);if(i>=F.N||!F.face)return;const o=F.o,bob=pose===1?Math.abs(Math.cos(ph))*.04:0;
+    o.position.set(0,1.27+bob,0);o.rotation.set(0,0,0);o.scale.set(1,1,1);o.updateMatrix();F.m.multiplyMatrices(F.p,o.matrix);F.face.setMatrixAt(i,F.m)};
+  poFigEnd=function(){const F=PO.F,n=F.i;fe();if(F.face){F.face.count=n;F.face.instanceMatrix.needsUpdate=true}}}
+/* ---- townsfolk don't walk through police cars, scooters or ambulances: they slow down and step round them */
+const BRV={L:[],f:-1};
+function brVehBox(g){const U=g.userData;if(U.hb)return U.hb;const p=g.position.clone(),r=g.rotation.y;g.position.set(0,0,0);g.rotation.y=0;g.updateMatrixWorld(true);
+  const b=new THREE.Box3();g.traverse(o=>{if(o.isMesh&&o.visible&&o.name!=='interior'&&!/text_|light_|glass/.test(o.name)){o.geometry.computeBoundingBox();const q=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);b.union(q)}});
+  g.position.copy(p);g.rotation.y=r;g.updateMatrixWorld(true);U.hb=b.isEmpty()?{x:.8,z:1.8}:{x:Math.min(1.3,Math.max(Math.abs(b.min.x),b.max.x)),z:Math.min(3.4,Math.max(Math.abs(b.min.z),b.max.z))};return U.hb}
+function brVehList(){const f=TOWN.frameN||performance.now()|0;if(BRV.f===f)return BRV.L;BRV.f=f;const L=BRV.L;L.length=0;
+  const add=(x,z,yaw,hx,hz)=>L.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),hx,hz});
+  for(const a of PO.veh)if(a.g)add(a.x,a.z,a.yaw,a.car==='moto'?.4:.78,a.car==='moto'?.85:1.8);
+  for(const J of(typeof BRA!=='undefined'?BRA.jobs:[]))if(J.V&&J.V.g){const b=brVehBox(J.V.g);add(J.V.x,J.V.z,J.V.yaw,b.x,b.z)}
+  for(const J of(typeof BRP!=='undefined'?BRP.jobs:[]))if(J.V&&J.V.g){add(J.V.x,J.V.z,J.V.yaw,.78,1.8)}
+  return L}
+function brCarPush(a,x,z,yaw,dt){const L=brVehList();if(!L.length)return null;let hit=0,near=0;const fx=Math.sin(yaw),fz=Math.cos(yaw);
+  for(const v of L){const M=.32;let dx=x-v.x,dz=z-v.z;if(Math.abs(dx)>4.5||Math.abs(dz)>4.5)continue;const lx=dx*v.c-dz*v.s,lz=dx*v.s+dz*v.c,hx=v.hx+M,hz=v.hz+M;
+    if(Math.abs(lx)<hx+.9&&Math.abs(lz)<hz+.9&&(v.x-x)*fx+(v.z-z)*fz>0)near=1;   // a car just ahead: slow down
+    if(Math.abs(lx)<hx&&Math.abs(lz)<hz){let nx=lx,nz=lz;if(hx-Math.abs(lx)<hz-Math.abs(lz))nx=Math.sign(lx||1)*hx;else nz=Math.sign(lz||1)*hz;x=v.x+nx*v.c+nz*v.s;z=v.z-nx*v.s+nz*v.c;hit=1}}
+  if(near||hit)a.slow=Math.min(1,(a.slow||0)+dt*4);return hit?{x,z}:null}
+/* the player can't walk through the ambulance or the arresting patrol car either (unless it is the one taking you) */
+{const bt=brTick;brTick=function(dt){bt(dt);if(!TOWN.me||BR.me.ko||BR.me.lock||BR.me.cuffed||BR.me.carried)return;const me=TOWN.me.position;
+  const one=(V,hx,hz)=>{const c=Math.cos(V.yaw),sn=Math.sin(V.yaw),dx=me.x-V.x,dz=me.z-V.z,lx=dx*c-dz*sn,lz=dx*sn+dz*c,X=hx+.3,Z=hz+.3;
+    if(Math.abs(lx)<X&&Math.abs(lz)<Z){let nx=lx,nz=lz;if(X-Math.abs(lx)<Z-Math.abs(lz))nx=Math.sign(lx||1)*X;else nz=Math.sign(lz||1)*Z;me.x=V.x+nx*c+nz*sn;me.z=V.z-nx*sn+nz*c}};
+  for(const J of BRA.jobs)if(J.V&&J.V.g&&J.v!==BR_ME){const b=brVehBox(J.V.g);one(J.V,b.x,b.z)}
+  for(const J of BRP.jobs)if(J.V&&J.V.g&&J.s!==BR_ME)one(J.V,.78,1.8)}}
 /* ---------- Home door (任意門): press H or the 🚪 button, a door rises out of the ground in front of you; walk in and you come out of a second door at the place everyone starts from (TOWN.spawn). Outdoors only (not in the MRT or inside Taipei Main Station). Other players see both doors. ---------- */
 const DR={st:null,t:0,me:null,mine:[],old:[],peers:new Map(),seq:0,pH:false};
 const DR_W=1.4,DR_H=2.85,DR_S=1.4,DR_CLIP=new THREE.Plane(new THREE.Vector3(0,1,0),.002);   // the door is cut at the ground, so it looks like it grows out of it
@@ -4979,7 +5019,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213150453';
+const BUILD='20261213200929';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
