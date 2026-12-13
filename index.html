@@ -2332,7 +2332,7 @@ function makeChibi(name,S){const h=nameHash(name||'?'),g=new THREE.Group(),P=k=>
   g.userData={body,head,aL:arm(-1),aR:arm(1),lL:leg(-1),lR:leg(1),ph:0};
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.4,16),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;g.add(sh);
   const lab=new THREE.Sprite(new THREE.SpriteMaterial({map:tLabel(name,{font:'800 54px "Noto Sans TC",sans-serif',w:512,h:96}),depthTest:false}));lab.scale.set(2.4,.45,1);lab.position.y=1.95;lab.renderOrder=5;g.add(lab);
-  g.scale.setScalar(1.25);tScene.add(g);return g}
+  avFit(g,AV.T);tScene.add(g);return g}
 /* bound accounts: these log-in names always play as one set character (town name, town avatar, preselected fighter) */
 const ACCTS={tsai:{name:'阿程',av:'cheng',avs:['cheng','cheng-c'],fighter:'sample-5',pw:'6e8cd908aed6be645829a710fad08347de8c9ac9746ecf23fa462fcb05f02484'}};   // pw = sha256('tf-acct:'+login+':'+password); the shared town password does not open these
 async function acctPwOk(id,t){const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('tf-acct:'+id+':'+t.trim()));return[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===ACCTS[id].pw}
@@ -2346,7 +2346,7 @@ function makeAvatar(name,a){if(AVC[a]&&AVC[a].hairM)preloadGLB(AVC[a].hairM);if(
 function makeHum(name,S){const m=specModel(S);if(!m||!m.userData.hum)return null;
   const g=new THREE.Group(),B=humBones(m),d=B.dim,k=1.75/(d.hipY/.53);m.scale.setScalar(k);m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false}});g.add(m);
   const dm=()=>new THREE.Group();g.userData={hum:{B,m,k,p:{...BASE,...HUMB}},body:dm(),head:dm(),aL:dm(),aR:dm(),lL:dm(),lR:dm(),ph:0};
-  avDeco(g,name,2.05);g.scale.setScalar(1.25);tScene.add(g);return g}
+  avDeco(g,name,2.05);avFit(g,AV.T);tScene.add(g);return g}
 function animHum(g,moving,dt){const u=g.userData,H=u.hum,B=H.B,k=H.k,d=B.dim,p=Object.assign(H.p,BASE,HUMB);
   p.tail=0;p.Lx=.05;p.Lz=.1;p.Ly=0;p.Le=.2;p.Rx=.05;p.Rz=.1;p.Ry=0;p.Re=.2;p.fLz=p.fRz=0;p.fx=.07;p.hd=-.1;p.walk=0;p.ph=0;
   if(u.bike)u.bike.position.y=0;
@@ -2465,7 +2465,7 @@ function enterGym(){if(G.mode!=='town')return;preFighters();followStop();TOWN.as
   G.mode='select';document.body.classList.remove('intown');show('#townUI',0);show('#select',1);show('#toTown',1);toSelect();if(TOWN.fighter){const e=ROSTER.find(x=>x.id===TOWN.fighter);if(e&&cards[0].entry!==e)choose(cards[0],e)}}
 async function leaveGym(){if(G.mode!=='select'&&G.mode!=='view'&&!TOWN.fight)return;if(G.mode==='view')closeViewer();const f=TOWN.fight;TOWN.fight=null;if(NET.role)await netLeave();NET.alt=null;document.body.classList.remove('townfight');if(f)G.net=false,G.cpu=true,syncSeg();enterTown('gym')}
 function townFrame(dt){const me=TOWN.me;if(!me)return;if(typeof ixFrame==='function')ixFrame(dt);
-  if(TOWN.metro){mtFrame(dt);return}if(TOWN.stn&&typeof snFrame==='function'){snFrame(dt);return}if(TOWN.tp&&typeof tpFrame==='function'){tpFrame(dt);return}
+  if(TOWN.metro){mtFrame(dt);return}if(TOWN.stn&&typeof snFrame==='function'){snFrame(dt);return}if(TOWN.tp&&typeof tpFrame==='function'){tpFrame(dt);return}if(TOWN.ps&&typeof psFrame==='function'){psFrame(dt);return}
   let dx=0,dz=0;const K=c=>keys.has(c);
   if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
   // follow view (like a map app's navigation mode): up walks the way you face, left/right turn you and the camera with you
@@ -2512,18 +2512,18 @@ function townFrame(dt){const me=TOWN.me;if(!me)return;if(typeof ixFrame==='funct
   townSend();
   const p=me.position,narrow=VW()<=860;tCam.aspect=VW()/VH();tCam.fov=TOWN.real?(narrow?50:44):(narrow?44:38);tCam.updateProjectionMatrix();
   const h=fol?TOWN.hd:Math.PI,fx=Math.sin(h),fz=Math.cos(h);TOWN.fx=fx;TOWN.fz=fz;
-  const want=TOWN.real?(fol?new THREE.Vector3(p.x-fx*(narrow?10:11),narrow?6.5:7,p.z-fz*(narrow?10:11)):new THREE.Vector3(p.x,narrow?13:14,p.z+(narrow?16:18))):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));
+  const CK=AV.T/AV.oldT,want=TOWN.real?(fol?new THREE.Vector3(p.x-fx*(narrow?10:11)*CK,(narrow?6.5:7)*CK,p.z-fz*(narrow?10:11)*CK):new THREE.Vector3(p.x,(narrow?13:14)*CK,p.z+(narrow?16:18)*CK)):new THREE.Vector3(p.x,narrow?17:19,p.z+(narrow?13:15));
   tCam.position.lerp(want,TOWN.camInit?Math.min(1,dt*(fol?9:6)):1);TOWN.camInit=1;
   // a tall tower ahead (Taipei 101): pull the view back, widen it and tilt it up so the whole tower and you both fit
-  {if(!TOWN.tallT||TOWN.tallN!==TOWN.mods.length){TOWN.tallN=TOWN.mods.length;TOWN.tallT=TOWN.mods.filter(m=>m.h>20)}const ux=fol?fx:0,uz=fol?fz:-1,D0=fol?(narrow?10:11):(narrow?16:18),H0=fol?(narrow?6.5:7):(narrow?13:14),F0=tCam.fov;let K=0,tw=null;
+  {if(!TOWN.tallT||TOWN.tallN!==TOWN.mods.length){TOWN.tallN=TOWN.mods.length;TOWN.tallT=TOWN.mods.filter(m=>m.h>20)}const ux=fol?fx:0,uz=fol?fz:-1,D0=(fol?(narrow?10:11):(narrow?16:18))*CK,H0=(fol?(narrow?6.5:7):(narrow?13:14))*CK,F0=tCam.fov;let K=0,tw=null;
    for(const m of TOWN.tallT){const dx=m.x-p.x,dz=m.z-p.z,f=dx*ux+dz*uz,sd=Math.abs(dx*uz-dz*ux);if(f>-4&&f<140&&sd<Math.max(f,4)*.7+10){const sp=(Math.atan((m.h-H0)/(Math.max(f,2)+D0))+Math.atan(H0/D0))*180/Math.PI,k=Math.min(1,Math.max(0,(sp-(F0-12))/24));if(k>K){K=k;tw={h:m.h,f:Math.max(f,2)}}}}
-   TOWN.tk=(TOWN.tk||0)+(K-(TOWN.tk||0))*Math.min(1,dt*2);if(tw)TOWN.tw=tw;const k=TOWN.tk,D=D0+9*k,H=H0+4*k;
+   TOWN.tk=(TOWN.tk||0)+(K-(TOWN.tk||0))*Math.min(1,dt*2);if(tw)TOWN.tw=tw;const k=TOWN.tk,D=D0+9*k*CK,H=H0+4*k*CK;
    if(k>.001){tCam.fov=F0+16*k;tCam.updateProjectionMatrix();want.set(p.x-ux*D,H,p.z-uz*D);tCam.position.lerp(want,Math.min(1,dt*6))}
-   let ly=fol?(narrow?.6:1.2):(narrow?-1.5:.2),ld=fol?14:20;if(k>.001&&TOWN.tw){const T=TOWN.tw,c=(Math.atan((T.h-H)/(T.f+D))-Math.atan(H/D))/2-.07,y=H+Math.tan(c)*(D+ld);ly=ly+(y-ly)*k}
+   let ly=(fol?(narrow?.6:1.2):(narrow?-1.5:.2))*CK,ld=(fol?14:20)*CK;if(k>.001&&TOWN.tw){const T=TOWN.tw,c=(Math.atan((T.h-H)/(T.f+D))-Math.atan(H/D))/2-.07,y=H+Math.tan(c)*(D+ld);ly=ly+(y-ly)*k}
    if(fol)tCam.lookAt(p.x+fx*ld,ly,p.z+fz*ld);else if(TOWN.real)tCam.lookAt(p.x,ly,p.z-ld);else tCam.lookAt(p.x,.8,p.z-.5);}
   {const c=document.getElementById('twCompass');if(c){c.style.display=TOWN.real?'':'none';c.firstChild.style.transform='rotate('+(fol?(h-Math.PI):0)+'rad)'}}
   if(TOWN.labs)for(const l of TOWN.labs){const d=Math.hypot(l.position.x-p.x,l.position.z-p.z);l.visible=d<46&&((l.position.x-p.x)*(TOWN.fx||0)+(l.position.z-p.z)*(TOWN.fz==null?-1:TOWN.fz))>-3;l.material.opacity=Math.min(1,(46-d)/8)}if(TOWN.occ){TOWN.occ.uP.value.set(p.x,1.4,TOWN.CUT?p.z:1e6);TOWN.occ.uC.value.copy(tCam.position)}{const S=TOWN.sun,c=S.shadow.camera,T=(c.right-c.left)/S.shadow.mapSize.x,O=TOWN.sunOff||new THREE.Vector3(12,26,10),B=(TOWN.sb&&TOWN.sb.k===O.x+','+O.y)?TOWN.sb:(TOWN.sb=(()=>{const d=O.clone().normalize(),r=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),d).normalize();return{k:O.x+','+O.y,d,r,u:new THREE.Vector3().crossVectors(d,r)}})()),P=new THREE.Vector3(p.x,0,p.z),Q=new THREE.Vector3().addScaledVector(B.r,Math.round(P.dot(B.r)/T)*T).addScaledVector(B.u,Math.round(P.dot(B.u)/T)*T).addScaledVector(B.d,P.dot(B.d));S.target.position.copy(Q);S.position.copy(Q).add(O)}
-  tilesTick(p);todTick();{const W=TOWN.wxW||{};rainTick(dt,p,W);if(W.storm){TOWN.flash=Math.max(0,(TOWN.flash||0)-dt*3);if(Math.random()<dt*.12)TOWN.flash=1;TOWN.hemi.intensity=TOWN.hemiBase+TOWN.flash*1.4}else if(TOWN.flash){TOWN.flash=0;TOWN.hemi.intensity=TOWN.hemiBase}}fadeTick(dt,p);R.render(tScene,tCam)}
+  tilesTick(p);todTick();{const W=TOWN.wxW||{};rainTick(dt,p,W);if(W.storm){TOWN.flash=Math.max(0,(TOWN.flash||0)-dt*3);if(Math.random()<dt*.12)TOWN.flash=1;TOWN.hemi.intensity=TOWN.hemiBase+TOWN.flash*1.4}else if(TOWN.flash){TOWN.flash=0;TOWN.hemi.intensity=TOWN.hemiBase}}fadeTick(dt,p);if(typeof fpCam==='function')fpCam(dt);R.render(tScene,tCam)}
 const tRay=new THREE.Raycaster(),tPl=new THREE.Plane(new THREE.Vector3(0,1,0),0);
 function townPick(x,y){tRay.setFromCamera({x:x/VW()*2-1,y:-(y/VH())*2+1},tCam);const v=new THREE.Vector3();return tRay.ray.intersectPlane(tPl,v)?{x:v.x,z:v.z}:null}
 {const lp=e=>ROT.on?{x:e.clientY,y:(ROT.w||innerWidth)-e.clientX}:{x:e.clientX,y:e.clientY};
@@ -3095,7 +3095,7 @@ function mtArrive(){const leg=MT.route[MT.li],d=leg.j>leg.i?1:-1;MT.k=leg.k;MT.d
   MT.ph='arr';MT.q=.5;MT.T=mtSegT(leg.k,leg.i,leg.i+d);MT.open=0;MT.boarded=false;mtSetStation(MT.st)}
 function mtInDoor(){const me=MT.me;if(!me||!me.parent)return false;return me.parent===MT.W?MT.s*me.position.x>3.45&&Math.abs(me.position.z)<15:me.parent===MT.H&&me.position.x<-.8}   // someone in the doorway: the doors wait
 // avatar size underground: a person about half the car width tall (car 2.5 wide); human models are 1.75 tall at scale 1
-function mtSc(){return MT.me&&MT.me.userData.hum?.74:.62}
+function mtSc(){return MT.me?AV.MT/avH1(MT.me):.62}
 function mtYaw(o){const v=new THREE.Vector3(0,0,1).applyQuaternion(o.quaternion);o.rotation.set(0,Math.atan2(v.x,v.z),0)}   // attach() can leave a flipped euler (x=z=PI) on a train turned round: keep pure yaw
 function mtLeg(){return MT.route&&MT.route[MT.li]}
 function mtHere(){const leg=mtLeg();return leg?MT.lines[leg.k].st[MT.si]:null}
@@ -3159,12 +3159,12 @@ if(typeof ixKeys==='function'&&ixKeys(yesP,noP,dx,dz)){yesP=noP=false;dx=dz=0}  
   // camera: from the platform side, looking across at the train
   {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*1.1*dt}if(MT.hd0==null)MT.hd0=TOWN.hd;
   const base=MT.inT?(MT.s>0?Math.PI/2:-Math.PI/2):(MT.s>0?0:Math.PI),want=base-(TOWN.hd-MT.hd0)*.45;let da=want-MT.ca;da=Math.atan2(Math.sin(da),Math.cos(da));MT.ca+=da*(MT.camI?Math.min(1,Math.abs(da)>.6?dt*2.5:dt*12):1);
-  const P=me.getWorldPosition(new THREE.Vector3()),narrow=VW()<=860,Dd=narrow?6.4:6,Hh=narrow?7.2:6.8;MT.cam.aspect=VW()/VH();MT.cam.fov=narrow?52:46;MT.cam.updateProjectionMatrix();
+  const P=me.getWorldPosition(new THREE.Vector3()),narrow=VW()<=860,CK=AV.MT/AV.old,Dd=(narrow?6.4:6)*CK,Hh=(narrow?7.2:6.8)*CK;MT.cam.aspect=VW()/VH();MT.cam.fov=narrow?52:46;MT.cam.updateProjectionMatrix();
   if(MT.inT){   // inside the car: the camera rides in the car just behind you
     MT.cam.fov=narrow?74:66;MT.cam.updateProjectionMatrix();const fx=Math.cos(MT.ca),fz=Math.sin(MT.ca),cw=new THREE.Vector3(P.x-fx*1.8,P.y+2.1*mtSc(),P.z-fz*1.8),l=MT.H.worldToLocal(cw.clone());l.x=Math.max(-1.02,Math.min(1.02,l.x));l.y=Math.min(l.y,2.4);MT.H.localToWorld(l);
     if(MT.camI===2)MT.cam.position.lerp(l,Math.min(1,dt*10));else MT.cam.position.copy(l);MT.camI=2;MT.cam.lookAt(P.x+fx*3,P.y+.7,P.z+fz*3)}
   else{const cw=new THREE.Vector3(P.x-Math.cos(MT.ca)*Dd,P.y+Hh,P.z-Math.sin(MT.ca)*Dd);if(MT.camI===1)MT.cam.position.lerp(cw,Math.min(1,dt*8));else MT.cam.position.copy(cw);MT.camI=1;
-  MT.cam.lookAt(P.x+Math.cos(MT.ca)*1.4,P.y+.5,P.z+Math.sin(MT.ca)*1.4)}
+  MT.cam.lookAt(P.x+Math.cos(MT.ca)*1.4*CK,P.y+.5*CK,P.z+Math.sin(MT.ca)*1.4*CK)}
   if(typeof simMetroTick==='function')simMetroTick(dt);townSend();R.render(MT.scene,MT.cam)}
 /* in town: show "P Enter station" next to an MRT exit */
 function mtTownTick(){const me=TOWN.me;if(!me)return null;const e=(TOWN.ui||TOWN.metro)?null:mtNearExit(me.position);MT.near=e;mtUI();const h=$('#mtHint');
@@ -3292,7 +3292,7 @@ function snBuild1F(F){const X=SN.X,Z=SN.Z,H=4.6,g=F.g;
 /* ---------- walking ---------- */
 function snFree(F,x,z){const r=.32;let inW=false;for(const w of F.walk)if(x>=w[0]+r*0&&x<=w[2]&&z>=w[1]&&z<=w[3]){inW=true;break}if(!inW)return false;
   for(const b of F.block)if(x>b[0]-r&&x<b[2]+r&&z>b[1]-r&&z<b[3]+r)return false;return true}
-function snSc(){return SN.me&&SN.me.userData.hum?.74:.62}
+function snSc(){return SN.me?AV.SN/avH1(SN.me):.62}
 function snSetFloor(k){SN.fk=k;snVis(SN.floors[k].y);snBar()}
 function snBar(){const F=SN.floors[SN.fk];if(!F)return;const b=$('#snBar');if(b){b.querySelector('b').textContent='台北車站 · '+F.zh;b.querySelector('small').textContent='Taipei Main Station · '+F.en}}
 function snUI(){if(SN.ui)return;SN.ui=1;mtUI();const st=document.createElement('style');st.textContent=`
@@ -3355,8 +3355,8 @@ function snFrame(dt){if(!SN.ready||!SN.me||!SN.me.parent){R.render(tScene,tCam);
   if(SN.fk==='1F'&&!SN.lane){const p=me.position;if(p.z<-SN.Z-.9)return exitStation('N');if(p.z>SN.Z+.9)return exitStation('S');if(p.x>SN.X+.9)return exitStation('E');if(p.x<-SN.X-.9)return exitStation('W')}
   if(noP){}   // reserved (close menus)
   // camera: behind you, above; walls between the camera and you turn see-through
-  const narrow=VW()<=860,Dd=narrow?6.4:6,Hh=narrow?4.8:4.4,P=me.position;SN.cam.aspect=VW()/VH();SN.cam.fov=narrow?56:50;SN.cam.updateProjectionMatrix();
-  const cw=new THREE.Vector3(P.x-fx*Dd,P.y+Hh,P.z-fz*Dd);if(SN.camI)SN.cam.position.lerp(cw,Math.min(1,dt*8));else SN.cam.position.copy(cw);SN.camI=1;SN.cam.lookAt(P.x+fx*3.2,P.y+.9,P.z+fz*3.2);
+  const narrow=VW()<=860,CK=AV.SN/AV.old,Dd=(narrow?6.4:6)*CK,Hh=(narrow?4.8:4.4)*CK,P=me.position;SN.cam.aspect=VW()/VH();SN.cam.fov=narrow?56:50;SN.cam.updateProjectionMatrix();
+  const cw=new THREE.Vector3(P.x-fx*Dd,P.y+Hh,P.z-fz*Dd);if(SN.camI)SN.cam.position.lerp(cw,Math.min(1,dt*8));else SN.cam.position.copy(cw);SN.camI=1;SN.cam.lookAt(P.x+fx*3.2*CK,P.y+.9*CK,P.z+fz*3.2*CK);
   {const cx=SN.cam.position.x,cz=SN.cam.position.z;for(const w of SN.walls){if(w.F!==F)continue;const hit=!(w.esc&&SN.lane)&&snSegBox(cx,cz,P.x,P.z,w.b,.4);for(const m of w.m){const o0=m.userData.o0==null?(m.userData.o0=m.opacity):m.userData.o0,o=hit?Math.min(.16,o0):o0;m.opacity+=(o-m.opacity)*Math.min(1,dt*10);m.depthWrite=o0>.99&&m.opacity>.9}}}
   townSend();R.render(SN.scene,SN.cam)}
 // does the segment (ax,az)-(bx,bz) cross box b (grown by e)?
@@ -4334,8 +4334,136 @@ function brVehSep(dt){const J=[...BRA.jobs.map(j=>j.V),...BRP.jobs.map(j=>j.V)].
 {const bt=brTick;brTick=function(dt){bt(dt);if(BR.on&&TOWN.me&&typeof PO!=='undefined'&&NAV.net)brVehSep(dt)}}
 /* a new ambulance / patrol car never appears on top of another vehicle */
 {const st=brAmbStart;brAmbStart=function(x,z){let s=null;for(let n=0;n<6;n++){s=st(x,z);if(!s)return null;const o=brVehOthers(null).some(v=>Math.hypot(v.x-s.x,v.z-s.z)<7);if(!o)return s}return s}}
-/* release shim: the player keeps the old size until the new size goes live */
-const AV={T:0,IN:1};function avFit(g,H){g.scale.setScalar(H===AV.IN?1.25*BR_INS:1.25)}
+/* ---------- the player's size: about as tall as the townsfolk around them (FC: everyone within ±20%) ----------
+   AV.* are standing heights in each place's own units: town (townsfolk ~1.5), metro (passengers ~1.2), station and temple (staff ~1.6), inside a vehicle 1.3.
+   Before, the avatar was 2.1 tall in town (scale 1.25) and 1.04 indoors; every camera that framed the player moves by the same ratio, so you keep the same share of the screen. */
+const AV={T:1.5,MT:1.2,SN:1.55,TP:1.6,IN:1.3,old:1.04,oldT:2.1};
+function avH1(g){const u=g.userData;if(u.h1)return u.h1;if(u.hum)return u.h1=1.75;   // photo avatars are built 1.75 tall (makeHum)
+  const s=g.scale.x,p=g.position.clone(),r=g.rotation.clone();g.scale.setScalar(1);g.position.set(0,0,0);g.rotation.set(0,0,0);g.updateMatrixWorld(true);
+  const b=new THREE.Box3();g.traverse(o=>{if(o.isMesh&&!o.isSprite&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}});
+  g.scale.setScalar(s);g.position.copy(p);g.rotation.copy(r);g.updateMatrixWorld(true);const h=b.isEmpty()?1.68:Math.max(.5,b.max.y-Math.max(0,b.min.y));if(!b.isEmpty())u.h1=h;return h}
+function avFit(g,H){g.scale.setScalar(H/avH1(g))}
+/* ---------- first-person view (第一人稱): the 👁 button or V. Town only (on foot or on the bike); indoors, in the metro and while being driven somewhere it goes back to the normal view ---------- */
+const FP={on:localStorage.getItem('pfFP')==='1',pitch:0,act:false,hid:null};
+function fpCan(){return G.mode==='town'&&TOWN.real&&TOWN.me&&!TOWN.metro&&!TOWN.stn&&!TOWN.tp&&!(typeof BR!=='undefined'&&(BR.me.carried||BR.me.ko))}
+function fpSet(on){FP.on=on;localStorage.setItem('pfFP',on?'1':'0');FP.pitch=0;const b=$('#twFP');if(b)b.classList.toggle('on',on);if(on&&!camFollow())camToggle();TOWN.camInit=0}
+function fpHide(h){const me=TOWN.me;if(!me)return;if(h){if(FP.hid===me)return;fpHide(false);FP.hid=me;me.traverse(o=>{if((o.isMesh||o.isSprite)&&o.visible){o.userData.fpV=1;o.visible=false}})}else if(FP.hid){FP.hid.traverse(o=>{if(o.userData.fpV){o.visible=true;delete o.userData.fpV}});FP.hid=null}}
+function fpCam(dt){fpUI();const act=FP.on&&fpCan();if(!act){if(FP.act){FP.act=false;fpHide(false);tCam.near=.1;tCam.updateProjectionMatrix();TOWN.camInit=0}return}
+  if(!camFollow())camToggle();FP.act=true;fpHide(true);const me=TOWN.me,p=me.position,h=TOWN.hd,fx=Math.sin(h),fz=Math.cos(h),eye=AV.T*.9+(me.userData.ride?.45:0)+(p.y||0);
+  tCam.near=.05;tCam.fov=VW()<=860?70:62;tCam.updateProjectionMatrix();tCam.position.set(p.x+fx*.12,eye,p.z+fz*.12);
+  const cp=Math.cos(FP.pitch),sp=Math.sin(FP.pitch);tCam.lookAt(p.x+fx*10*cp,eye+10*sp,p.z+fz*10*cp)}
+function fpUI(){let b=$('#twFP');if(!b){const ui=$('#townUI');if(!ui)return;b=document.createElement('button');b.id='twFP';b.type='button';b.innerHTML='<span>👁</span><small>V</small>';b.title='First-person view (V)';
+    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fpSet(!FP.on)});ui.appendChild(b);
+    const st=document.createElement('style');st.textContent='#twFP{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 276px);width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(18,16,24,.6);color:#fff;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 18px/1 system-ui,sans-serif;cursor:pointer}#twFP small{font-size:10px;opacity:.75;margin-top:2px}#twFP.on{background:rgba(255,210,63,.85);color:#1a1408;border-color:#fff}body:not(.intown) #twFP,body.metro #twFP,body.stn #twFP,body.tpl #twFP{display:none!important}';document.head.appendChild(st);b.classList.toggle('on',FP.on)}
+  const vis=fpCan();if(b.dataset.v!==String(vis)){b.dataset.v=String(vis);b.style.visibility=vis?'':'hidden'}}
+/* V toggles; dragging up and down on the screen looks up and down (left and right already turns) */
+addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&G.mode==='town'&&!TOWN.ui&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))&&fpCan())fpSet(!FP.on)});
+{let lx=null,ly=null,pid=null;addEventListener('pointerdown',e=>{if(e.target&&e.target.tagName==='CANVAS'){lx=e.clientX;ly=e.clientY;pid=e.pointerId}},true);addEventListener('pointerup',e=>{if(e.pointerId===pid)lx=null},true);
+  addEventListener('pointermove',e=>{if(lx==null||e.pointerId!==pid)return;const ddx=e.clientX-lx,ddy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(!FP.act)return;const up=document.documentElement.classList.contains('rot')?ddx:-ddy;FP.pitch=Math.max(-1.1,Math.min(1.1,FP.pitch+up*.005))},true)}
+/* ---------- inside the police station (派出所): you are walked in, locked in a holding cell, and later an officer unlocks it and follows you out the front door ----------
+   Model + meta: models/interiors/police-station-interior.glb / -meta.json (floor y 0, +z = street side, people ~1.5 tall). Arrested townsfolk you saw taken in sit in the other cells. */
+const PS={on:false,ready:false,loadP:null,ph:'',t:0,cell:0,hold:30,door:{},open:{},cops:[],ppl:[],jail:[],J:null};
+const PSH=1.5;
+function psLoad(){if(PS.loadP)return PS.loadP;
+  PS.loadP=Promise.all([gl1('models/interiors/police-station-interior.glb?v='+BUILD),fetch('models/interiors/police-station-interior-meta.json?v='+BUILD).then(r=>r.json())]).then(([g,M])=>{if(!g||!M)throw new Error('police interior');psBuild(g.scene,M)});
+  PS.loadP.catch(()=>{PS.loadP=null});return PS.loadP}
+function psBuild(root,M){PS.M=M;const S=PS.scene=new THREE.Scene();S.background=new THREE.Color('#1b1e24');
+  S.add(new THREE.HemisphereLight('#ffffff','#5b5f66',.9));const d=new THREE.DirectionalLight('#fff6e6',.5);d.position.set(-6,18,10);S.add(d);
+  PS.cam=new THREE.PerspectiveCamera(52,1,.1,120);PS.g=new THREE.Group();S.add(PS.g);PS.g.add(root);
+  const ceil=root.getObjectByName('ceiling');if(ceil)ceil.visible=false;{const L=root.getObjectByName('lights');if(L)L.visible=false}      // seen from above, like the station and the temple
+  for(const k in M.doors){const n=root.getObjectByName(k);if(n){PS.door[k]=n;PS.open[k]=0}}
+  // walls between the camera and you turn see-through
+  PS.walls=[];root.updateMatrixWorld(true);root.traverse(o=>{if(!o.isMesh)return;let p=o,w=false;while(p){if(/^wall/i.test(p.name||'')){w=true;break}p=p.parent}if(!w)return;
+    const b=new THREE.Box3().setFromObject(o);if(b.max.y-b.min.y<1.2)return;o.material=o.material.clone();o.material.transparent=true;PS.walls.push({o,b})});
+  // the duty desk, the office and the cell-block jailer
+  const sit=(k,jail)=>{const c=psCop(),s=M.spots[k];c.position.set(s.p[0],s.p[1]-.46*c.scale.x,s.p[2]);c.rotation.y=s.ry;c.userData.sit=1;c.userData.home=k;if(jail)PS.jailer=c;return c};
+  sit('duty_seat');sit('duty_seat_2');sit('office_1');sit('office_6');sit('cellblock_guard',1);
+  PS.ready=true}
+function psCop(){const c=brCop();avFit(c,PSH*(.92+Math.random()*.16));PS.g.add(c);PS.cops.push(c);return c}
+function psSp(k){const s=PS.M.spots[k.replace('<i>',PS.cell)];return s?{x:s.p[0],z:s.p[2]}:null}
+function psRoute(r){return r.map(q=>Array.isArray(q)?{x:q[0],z:q[2]}:psSp(q))}
+/* where people can stand: inside the walkable area, outside furniture and closed doors */
+function psFree(x,z,r){r=r||.28;const M=PS.M;let inW=false;for(const w of M.walk)if(x>=w[0]&&x<=w[2]&&z>=w[1]&&z<=w[3]){inW=true;break}if(!inW&&!(z>8&&x>-5.6&&x<-3.4))return false;
+  for(const b of M.block)if(x>b[0]-r&&x<b[2]+r&&z>b[1]-r&&z<b[3]+r)return false;
+  for(const k in M.doors){if(PS.open[k]>.6)continue;const b=M.doors[k].closed_block;if(x>b[0]-r&&x<b[2]+r&&z>b[1]-r&&z<b[3]+r)return false}return true}
+function psWalk(g,x,z,sp,dt){const p=g.position,dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz);if(d>.05){const st=Math.min(d,sp*dt);p.x+=dx/d*st;p.z+=dz/d*st;let a=Math.atan2(dx,dz)-g.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));g.rotation.y+=a*Math.min(1,dt*10)}
+  brMedicAnim(g,d>.05,dt);return d}
+function psFace(g,yaw,dt){let a=yaw-g.rotation.y;a=Math.atan2(Math.sin(a),Math.cos(a));g.rotation.y+=a*Math.min(1,dt*8)}
+/* walk a list of points; returns true at the end */
+function psPath(g,P,i,sp,dt){const q=P[g.userData.pi||0];if(!q)return true;if(psWalk(g,q.x,q.z,sp,dt)<.12)g.userData.pi=(g.userData.pi||0)+1;return (g.userData.pi||0)>=P.length}
+function psStand(c){if(c.userData.sit){c.userData.sit=0;c.position.y=0}}
+function psSitAnim(c,dt){if(c.userData.sit)brMedicAnim(c,false,dt,'sit')}
+/* in town: remember who was taken to which station, so they are in the cells when you get there */
+function psJailNote(st){PS.jail.push({st:st&&st.n,t:performance.now()/1000});if(PS.jail.length>6)PS.jail.shift()}
+/* ---- in and out ---- */
+function psEnter(J){PS.J=J;const st=J.stn;
+  psLoad().then(()=>{const M=PS.M,me=TOWN.me;brFree2(J);   // free of the handcuffs here; the station's own walls keep you in
+    TOWN.ps=1;PS.on=true;PS.ph='in';PS.t=0;PS.st=st;PS.cell=Math.floor(Math.random()*M.cells.length);
+    if(PS.me&&PS.me.parent)PS.me.parent.remove(PS.me);PS.me=makeAvatar(TOWN.name,TOWN.ex.a);avFit(PS.me,PSH);PS.g.add(PS.me);
+    const a=psSp('front_in');PS.me.position.set(a.x,0,a.z-.4);PS.me.rotation.y=Math.PI;PS.hd=Math.PI;TOWN.hdIn=TOWN.hd;PS.camI=0;
+    for(const k in PS.open)PS.open[k]=0;
+    // the officer who brought you in walks you to the cell
+    if(!PS.esc)PS.esc=psCop();const e=PS.esc;e.visible=true;e.position.set(a.x,0,a.z+.5);e.rotation.y=Math.PI;e.userData.pi=0;PS.route=psRoute(PS.M.booking_route);PS.me.userData.pi=0;
+    // the jailer is back on his chair
+    const j=PS.jailer,s=M.spots.cellblock_guard;j.userData.sit=1;j.position.set(s.p[0],s.p[1]-.46*j.scale.x,s.p[2]);j.rotation.y=s.ry;j.userData.pi=0;
+    psInmates(st);
+    psUI();document.body.classList.add('pol');show('#psUI',1);psBar(st.n+' 派出所',(st.en||'Police station')+' · 押送到拘留室 Being taken to a holding cell');
+    keys.clear();setTimeout(()=>brFade(0),80)}).catch(err=>{console.warn('police interior',err);PS.fail=1;psBooked0(J)})}
+function psExit(){if(!PS.on)return;brFade(1);setTimeout(()=>{TOWN.ps=0;PS.on=false;document.body.classList.remove('pol');show('#psUI',0);if(PS.me&&PS.me.parent)PS.me.parent.remove(PS.me);keys.clear();psBooked0(PS.J)},420)}
+/* other people arrested and brought here lately sit in the other cells */
+function psInmates(st){for(const g of PS.ppl)if(g.parent)g.parent.remove(g);PS.ppl=[];const now=performance.now()/1000;
+  const n=Math.min(PS.M.cells.length-1,PS.jail.filter(j=>now-j.t<600).length);let k=0;
+  for(const c of PS.M.cells){if(c.id===PS.cell||k>=n)continue;k++;try{const g=makeChibi('p'+Math.floor(Math.random()*1e6));g.traverse(o=>{if(o.isSprite)o.visible=false});avFit(g,PSH*(.9+Math.random()*.15));PS.g.add(g);g.position.set(c.inside[0]+(Math.random()-.3)*1.2,0,c.inside[2]-1+Math.random());g.rotation.y=Math.random()-.5;g.userData.sitIn=1;PS.ppl.push(g)}catch(e){}}}
+/* ---- every frame while inside ---- */
+function psFrame(dt){if(!PS.ready||!PS.me){R.render(tScene,tCam);return}const me=PS.me,p=me.position,M=PS.M;PS.t+=dt;let dx=0,dz=0;const K=c=>keys.has(c);
+  if(K('ArrowLeft')||K('KeyA')||touchH.l)dx--;if(K('ArrowRight')||K('KeyD')||touchH.r)dx++;if(K('ArrowUp')||K('KeyW')||touchH.u)dz--;if(K('ArrowDown')||K('KeyS')||touchH.d)dz++;
+  {const q=(K('KeyQ')?1:0)-(K('KeyE')?1:0);if(q)TOWN.hd+=q*2*dt}
+  const hd=PS.hd+(TOWN.hd-TOWN.hdIn),fx=Math.sin(hd),fz=Math.cos(hd);let wx=-fz*dx-fx*dz,wz=fx*dx-fz*dz;const Lm=Math.hypot(wx,wz);let moving=Lm>0&&(PS.ph==='cell'||PS.ph==='open'||PS.ph==='out');if(moving){wx/=Lm;wz/=Lm}
+  const e=PS.esc,j=PS.jailer,cellK=M.cells[PS.cell].door,near=(x,z,r)=>Math.hypot(p.x-x,p.z-z)<r;
+  // front doors open for anyone close to them, the cell-block gate while someone goes through
+  {const fi=psSp('front_in');let f=near(fi.x,fi.z,2.6);for(const c of PS.cops)if(c.visible&&Math.hypot(c.position.x-fi.x,c.position.z-fi.z)<2.6)f=true;PS.want={door_front_L:f,door_front_R:f}}
+  if(PS.ph==='in'){   // walked in ahead of the officer, hands behind the back
+    const done=psPath(me,PS.route,0,1.5,dt);animChibi(me,!done,dt);const b=me.rotation.y;psWalk(e,p.x-Math.sin(b)*.75,p.z-Math.cos(b)*.75,1.9,dt);
+    const gi=me.userData.pi||0;PS.want.gate_cellblock=gi>=2&&gi<=4;PS.want[cellK]=gi>=4;
+    if(done){PS.ph='lock';PS.t=0;e.userData.pi=0;PS.lockR=[psSp('cell_<i>_door'),psSp('gate_in'),psSp('gate_out'),{x:3,z:6.5},psSp('duty_seat_1')].filter(Boolean);psBar('拘留室 Holding cell','警察關上牢門 · The door is locked behind you')}}
+  else if(PS.ph==='lock'){PS.want.gate_cellblock=true;PS.want[cellK]=PS.t<1.4;if(PS.t>1.6){PS.ph='cell';PS.t=0}}
+  else if(PS.ph==='cell'){PS.want.gate_cellblock=e.visible&&(e.userData.pi||0)<=2;PS.want[cellK]=false;
+    const left=Math.max(0,PS.hold-PS.t);psBar('拘留中 · 還有 '+Math.ceil(left)+' 秒','In a holding cell · '+Math.ceil(left)+' s until release');
+    if(PS.t>=PS.hold){PS.ph='rel';PS.t=0;psStand(j);j.userData.pi=0;PS.relR=[{x:8.8,z:-2.2},{x:8.8,z:-4.0},psSp('cell_<i>_guard')];psBar('警察來開門了','An officer is coming to unlock the cell')}}
+  else if(PS.ph==='rel'){moving=Lm>0;const d=psPath(j,PS.relR,0,1.7,dt);if(d){psFace(j,Math.atan2(p.x-j.position.x,p.z-j.position.z),dt);PS.want[cellK]=true;if(PS.open[cellK]>.8){PS.ph='open';PS.t=0;psBar('可以走了，出去吧','You can go · walk out the front door, the officer follows you')}}}
+  else if(PS.ph==='open'||PS.ph==='out'){PS.want[cellK]=true;PS.want.gate_cellblock=true;
+    if(PS.ph==='open'&&p.z>-4.6)PS.ph='out';
+    if(PS.ph==='out'){let a=-PS.hd;a=Math.atan2(Math.sin(a),Math.cos(a));const st=a*Math.min(1,dt*1.2);PS.hd+=st;TOWN.hdIn+=0}   // the view turns to face the way out
+    if(PS.ph==='out'){const dd=Math.hypot(p.x-j.position.x,p.z-j.position.z);if(dd>1.7){const b=Math.atan2(p.x-j.position.x,p.z-j.position.z);psWalk(j,p.x-Math.sin(b)*1.5,p.z-Math.cos(b)*1.5,dd>2.6?3.7:2.2,dt)}else{brMedicAnim(j,false,dt);psFace(j,Math.atan2(p.x-j.position.x,p.z-j.position.z),dt)}}
+    else{brMedicAnim(j,false,dt);psFace(j,Math.atan2(p.x-j.position.x,p.z-j.position.z),dt)}
+    psBar(PS.ph==='out'?'走到前門離開':'可以走了，出去吧',PS.ph==='out'?'Walk out the front door · 警察跟在後面':'You can go · walk out the front door');
+    if(p.z>9.2&&p.x>-5.8&&p.x<-3.2)return psExit()}
+  if(PS.ph!=='in'&&e.visible&&psPath(e,PS.lockR,0,1.9,dt))e.visible=false;   // the officer who brought you in goes back to the front desk
+  if(moving){const sp=3.6*dt,nx=p.x+wx*sp,nz=p.z+wz*sp;if(psFree(nx,nz)){p.x=nx;p.z=nz}else if(psFree(nx,p.z))p.x=nx;else if(psFree(p.x,nz))p.z=nz;
+    const want=Math.atan2(wx,wz);let d=want-me.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.rotation.y+=d*Math.min(1,dt*14)}
+  if(PS.ph!=='in')animChibi(me,moving,dt);p.y=0;
+  for(const c of PS.cops)psSitAnim(c,dt);for(const g of PS.ppl)animChibi(g,false,dt);
+  // doors swing towards where they want to be
+  for(const k in PS.door){const w=PS.want[k]?1:0;PS.open[k]+=(w-PS.open[k])*Math.min(1,dt*3.2);if(Math.abs(w-PS.open[k])<.01)PS.open[k]=w;PS.door[k].rotation.y=PS.open[k]*M.doors[k].open}
+  // camera behind you, above; walls in between fade
+  const narrow=VW()<=860,Dd=narrow?5.6:5.2,Hh=narrow?6.4:6;PS.cam.aspect=VW()/VH();PS.cam.fov=narrow?58:52;PS.cam.updateProjectionMatrix();
+  const cw=new THREE.Vector3(p.x-fx*Dd,Hh,p.z-fz*Dd);if(PS.camI)PS.cam.position.lerp(cw,Math.min(1,dt*6));else PS.cam.position.copy(cw);PS.camI=1;PS.cam.lookAt(p.x+fx*1.6,.7,p.z+fz*1.6);
+  {const o=PS.cam.position,dir=new THREE.Vector3(p.x,.9,p.z).sub(o),L=dir.length();dir.normalize();const ray=new THREE.Ray(o,dir),hit=new THREE.Vector3();
+    for(const w of PS.walls){const h=ray.intersectBox(w.b,hit)&&hit.distanceTo(o)<L-.3,t=h?.18:1,m=w.o.material;m.opacity+=(t-m.opacity)*Math.min(1,dt*10);m.depthWrite=m.opacity>.9}}
+  R.render(PS.scene,PS.cam)}
+/* ---- UI: the status bar at the top and a skip button while you wait ---- */
+function psUI(){if($('#psUI'))return;const u=document.createElement('div');u.id='psUI';u.innerHTML='<div id="psBar"><b></b><small></small><button type="button" id="psSkip">略過等待 Skip ▶</button></div>';brRoot().appendChild(u);
+  const st=document.createElement('style');st.textContent='#psUI{position:absolute;inset:0;pointer-events:none;z-index:9;font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff}#psBar{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(14,20,40,.84);border-left:5px solid #2f6fdc;border-radius:12px;padding:7px 16px;max-width:min(460px,calc(100% - 40px));text-align:center}#psBar b{font:900 15px/1.25 "Noto Sans TC",sans-serif}#psBar small{font:600 12px/1.3 system-ui,sans-serif;opacity:.8}#psSkip{display:none;margin-top:3px;pointer-events:auto;padding:5px 12px;border-radius:10px;border:1px solid rgba(255,210,63,.7);background:transparent;color:#ffd23f;font:800 12px "Noto Sans TC",sans-serif;cursor:pointer}#psUI.wait #psSkip{display:block}'
+    +'body.pol #twBike,body.pol #twCompass,body.pol #twTime,body.pol #twWx,body.pol #twCredit,body.pol #twFollow,body.pol #mtHint,body.pol #twLog,body.pol #twNav,body.pol #navBar,body.pol #navBox,body.pol #twHome,body.pol #twFP,body.pol #brRide2{display:none!important}';
+  document.head.appendChild(st);$('#psSkip').addEventListener('click',()=>{if(PS.ph==='cell')PS.t=PS.hold})}
+function psBar(b,s){const e=$('#psBar');if(!e)return;if(e.dataset.b!==b){e.dataset.b=b;e.querySelector('b').textContent=b}if(e.dataset.s!==s){e.dataset.s=s;e.querySelector('small').textContent=s}$('#psUI').classList.toggle('wait',PS.ph==='cell')}
+/* booked at the station: now you go inside first (the old ending — let go at the door with a message — runs when you walk out) */
+let psBooked0=brBooked;
+brBooked=function(J){if(PS.fail)return psBooked0(J);psEnter(J)};
+/* townsfolk taken in are noted so they show up in the cells */
+{const f0=brArrestEnd;brArrestEnd=function(J){if(J&&J.s!==BR_ME&&(J.st==='gone'))psJailNote(J.stn);return f0.apply(this,arguments)}}
+{const f0=brArrest;brArrest=function(s){if(s===BR_ME)psLoad();return f0.apply(this,arguments)}}
+{const f0=fpCan;fpCan=function(){return !TOWN.ps&&f0()}}
 /* ---------- Home door (任意門): press H or the 🚪 button, a door rises out of the ground in front of you; walk in and you come out of a second door at the place everyone starts from (TOWN.spawn). Outdoors only (not in the MRT or inside Taipei Main Station). Other players see both doors. ---------- */
 const DR={st:null,t:0,me:null,mine:[],old:[],peers:new Map(),seq:0,pH:false};
 const DR_W=1.4,DR_H=2.85,DR_S=1.4,DR_CLIP=new THREE.Plane(new THREE.Vector3(0,1,0),.002);   // the door is cut at the ground, so it looks like it grows out of it
@@ -4616,7 +4744,7 @@ function tpBuild(){const S=TP.scene=new THREE.Scene();S.background=new THREE.Col
 function tpFree(x,z){const r=.32;let inW=false;for(const w of TP.walk)if(x>=w[0]&&x<=w[2]&&z>=w[1]&&z<=w[3]){inW=true;break}if(!inW)return false;
   for(const b of TP.block)if(x>b[0]-r&&x<b[2]+r&&z>b[1]-r&&z<b[3]+r)return false;
   for(const n of TP.npc){if(!n.m.visible||n.sj)continue;const p=n.m.position;if(Math.hypot(p.x-x,p.z-z)<.55)return false}return true}
-function tpSc(){return TP.me&&TP.me.userData.hum?.74:.62}
+function tpSc(){return TP.me?AV.TP/avH1(TP.me):.62}
 function tpUI(){if(TP.ui)return;TP.ui=1;mtUI();const st=document.createElement('style');st.textContent=`
 #tpUI{position:absolute;inset:0;pointer-events:none;z-index:9;font-family:"Noto Sans TC",system-ui,sans-serif;color:#fff}#tpUI.hide{display:none}
 #tpBar{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(26,16,14,.78);border:1px solid rgba(255,255,255,.18);border-left:5px solid #b3261e;border-radius:10px;padding:5px 11px;max-width:min(420px,calc(100% - 300px));box-shadow:0 4px 12px rgba(0,0,0,.3);transition:opacity .8s;pointer-events:none}#tpBar.off{opacity:0}
@@ -4674,8 +4802,8 @@ function tpFrame(dt){if(!TP.ready||!TP.me||!TP.me.parent){R.render(tScene,tCam);
   {const z=tpZone(p),b=$('#tpBar');if(b.dataset.z!==z[0]){b.dataset.z=z[0];b.querySelector('b').textContent=z[0];b.querySelector('small').textContent=z[1];b.classList.remove('off');TP.barT=1}else if(TP.barT>0&&(TP.barT-=dt)<=0)b.classList.add('off')}   // zone name shows for 1 s, then fades so it never covers the altar
   if(p.z>TP.Z1+.9)return exitTemple();
   // camera: behind you, above; walls and columns between the camera and you turn see-through
-  const narrow=VW()<=860,Dd=narrow?6.4:6,Hh=narrow?4.8:4.4;TP.cam.aspect=VW()/VH();TP.cam.fov=narrow?56:50;TP.cam.updateProjectionMatrix();
-  const cw=new THREE.Vector3(p.x-fx*Dd,p.y+Hh,p.z-fz*Dd);if(TP.camI)TP.cam.position.lerp(cw,Math.min(1,dt*8));else TP.cam.position.copy(cw);TP.camI=1;TP.cam.lookAt(p.x+fx*3.2,p.y+.9,p.z+fz*3.2);if(typeof sjCam==='function')sjCam(dt,p);
+  const narrow=VW()<=860,CK=AV.TP/AV.old,Dd=(narrow?6.4:6)*CK,Hh=(narrow?4.8:4.4)*CK;TP.cam.aspect=VW()/VH();TP.cam.fov=narrow?56:50;TP.cam.updateProjectionMatrix();
+  const cw=new THREE.Vector3(p.x-fx*Dd,p.y+Hh,p.z-fz*Dd);if(TP.camI)TP.cam.position.lerp(cw,Math.min(1,dt*8));else TP.cam.position.copy(cw);TP.camI=1;TP.cam.lookAt(p.x+fx*3.2*CK,p.y+.9*CK,p.z+fz*3.2*CK);if(typeof sjCam==='function')sjCam(dt,p);
   {const cx=TP.cam.position.x,cz=TP.cam.position.z;for(const w of TP.walls){const hit=tpSeg(cx,cz,p.x,p.z,w.b,.4);for(const m of w.m){const o0=m.userData.o0==null?(m.userData.o0=m.opacity):m.userData.o0,o=hit?Math.min(.16,o0):o0;m.opacity+=(o-m.opacity)*Math.min(1,dt*10);m.depthWrite=o0>.99&&m.opacity>.9}}
     for(const n of TP.npc){const g=n.m;if(!g.visible)continue;const x=g.position.x,z=g.position.z,hit=!(typeof SJ!=='undefined'&&SJ.stage)&&(Math.hypot(x-cx,z-cz)<2.8||Math.hypot(x-p.x,z-p.z)>.7&&tpSeg(cx,cz,p.x,p.z,[x-.3,z-.3,x+.3,z+.3],0));   // people right at the camera or between it and you fade
       if(!g.userData.fm){if(!hit)continue;g.userData.fm=[];g.traverse(q=>{if(q.isMesh||q.isSprite){q.material=q.material.clone();q.material.transparent=true;g.userData.fm.push(q.material)}})}
@@ -5060,7 +5188,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213213729';
+const BUILD='20261213215728';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
