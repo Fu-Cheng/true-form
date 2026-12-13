@@ -3847,9 +3847,9 @@ function brBarsDraw(){const H=brBars(),o=H.o,q=tCam.quaternion,R=new THREE.Vecto
   for(const a of SIM.list){if(a.hp==null||(!a.br&&(a.hp>=a.max||now-a.hpT>15)))continue;if(a.br&&(a.br.st==='carry'||a.br.st==='gone'||a.br.hide))continue;const p=a.fr||a.p;if(!p||Math.hypot(p.x-me.x,p.z-me.z)>38)continue;put(p.x,(a.br&&a.br.st==='down'?.9:2.05)*(a.h||1),p.z,Math.max(0,a.hp/a.max))}
   H.bg.count=H.fg.count=n;H.bg.instanceMatrix.needsUpdate=H.fg.instanceMatrix.needsUpdate=true;if(H.fg.instanceColor)H.fg.instanceColor.needsUpdate=true}
 /* ---- the player's own bar (top of the screen) and messages */
-function brUI(){let e=$('#brHud');if(e)return e;e=document.createElement('div');e.id='brHud';e.className='hide';e.innerHTML='<b>HP</b><i><u></u></i><span></span>';document.body.appendChild(e);
-  const m=document.createElement('div');m.id='brMsg';m.className='hide';document.body.appendChild(m);
-  const f=document.createElement('div');f.id='brFlash';document.body.appendChild(f);
+function brUI(){let e=$('#brHud');if(e)return e;e=document.createElement('div');e.id='brHud';e.className='hide';e.innerHTML='<b>HP</b><i><u></u></i><span></span>';brRoot().appendChild(e);
+  const m=document.createElement('div');m.id='brMsg';m.className='hide';brRoot().appendChild(m);
+  const f=document.createElement('div');f.id='brFlash';brRoot().appendChild(f);
   const st=document.createElement('style');st.textContent='#brHud{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:14px;background:rgba(16,12,14,.66);color:#fff;font:800 13px "Noto Sans TC",system-ui,sans-serif;pointer-events:none}'+
    '#brHud i{display:block;width:150px;height:10px;border-radius:5px;background:#3a3436;overflow:hidden}#brHud u{display:block;height:100%;width:100%;background:#3ddc5a;transition:width .15s,background .3s}#brHud span{min-width:52px;text-align:right;opacity:.85}'+
    '#brMsg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9;padding:10px 18px;border-radius:14px;background:rgba(16,12,14,.78);color:#fff;font:800 17px "Noto Sans TC",system-ui,sans-serif;text-align:center;pointer-events:none;max-width:84vw}#brMsg small{display:block;font-weight:600;font-size:12px;opacity:.75;margin-top:3px}'+
@@ -3965,6 +3965,12 @@ function brTick(dt){if(!BR.on||!TOWN.real||!TOWN.me||TOWN.metro||TOWN.stn||TOWN.
 {const _tf=townFrame;townFrame=function(dt){if(BR.me.ko||BR.me.lock){const K=[...keys],T={...touchH};keys.clear();for(const k in touchH)touchH[k]=0;TOWN.tgt=null;TOWN.hold=null;try{_tf(dt)}finally{K.forEach(k=>keys.add(k));Object.assign(touchH,T)}}else _tf(dt)}}
 {const _po=poTick;poTick=function(dt){_po(dt);brTick(dt)}}
 {const _ac=animChibi;animChibi=function(g,moving,dt){_ac(g,moving,dt);if(g===TOWN.me&&BR.on)brPose(g)}}
+
+/* everyone inside a vehicle is drawn about the same size (player, officers, paramedics): officers and paramedics vary ±20% */
+const BR_INS=.62,BR_INC=.85;
+function brInScale(o){const u=o.userData;if(u.fs==null)u.fs=.8+Math.random()*.4;return BR_INC*u.fs}
+/* our HUD lives inside #app, so it turns with the game when the phone layout is rotated (html.rot) */
+function brRoot(){return document.getElementById("app")||document.body}
 /* ---------- ambulance (救護車): whoever is knocked out is picked up and taken to the nearest real hospital with an emergency room ----------
    map/hospitals.json: the real hospitals in the map areas from OpenStreetMap (amenity=hospital with emergency=yes or a mapped emergency_ward_entrance),
    with the ER door and the road point where the ambulance stops (tools: modeling/map/hospitals.py). Each hospital gets an ER canopy with an 急診 sign and a name sign.
@@ -4142,11 +4148,11 @@ function brJobTick(J,dt){const V=J.V,U=V.g.userData,v=J.v;J.t+=dt;const me=TOWN.
   /* you ride inside: the roof is cut away so you see the interior from above */
   if(U.roof)U.roof.visible=!(isMe&&BR.me.carried&&(J.st==='toHosp'||J.st==='close'||J.st==='away'||J.st==='arrive'||J.st==='load'));}
 /* the ride: where you are going, how far, and a skip button */
-function brRideUI(J,on){let e=$('#brRide');if(!e){e=document.createElement('div');e.id='brRide';e.innerHTML='<b></b><small></small><button type="button">跳過 Skip ▶</button>';document.body.appendChild(e);
+function brRideUI(J,on){let e=$('#brRide');if(!e){e=document.createElement('div');e.id='brRide';e.innerHTML='<b></b><small></small><button type="button">跳過 Skip ▶</button>';brRoot().appendChild(e);
     const st=document.createElement('style');st.textContent='#brRide{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 18px;border-radius:16px;background:rgba(16,12,14,.8);color:#fff;font:800 15px "Noto Sans TC",system-ui,sans-serif;text-align:center}#brRide small{font-weight:600;opacity:.8;font-size:12px}#brRide button{margin-top:4px;padding:6px 14px;border-radius:10px;border:1px solid rgba(255,210,63,.7);background:transparent;color:#ffd23f;font:800 13px "Noto Sans TC",sans-serif;cursor:pointer}body:not(.intown) #brRide{display:none}#brFade{position:fixed;inset:0;z-index:10;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}';document.head.appendChild(st);
     e.querySelector('button').addEventListener('click',()=>{const j=BRA.jobs.find(q=>q.v===BR_ME);if(j&&j.st==='toHosp'){const R=j.V.R;R.s=Math.max(R.s,R.L-14);const p=brAt(R,R.s,j.V.off);j.V.x=p.x;j.V.z=p.z;j.V.yaw=p.yaw;j.V.v=4}})}
   if(on!=null)show('#brRide',on);if(!on&&on!=null)return;const H=J.hosp,R=J.V.R;e.querySelector('b').textContent='🚑 送往 '+(H?H.n:'醫院');e.querySelector('small').textContent=(H&&H.en?H.en+' · ':'')+'還有 '+Math.max(0,Math.round((R.L-R.s)*4))+' m'}
-function brFade(on){let f=$('#brFade');if(!f){f=document.createElement('div');f.id='brFade';document.body.appendChild(f)}f.style.opacity=on?'1':'0'}
+function brFade(on){let f=$('#brFade');if(!f){f=document.createElement('div');f.id='brFade';brRoot().appendChild(f)}f.style.opacity=on?'1':'0'}
 /* you wake up at the ER door, patched up */
 function brWake(J){const M=BR.me,me=TOWN.me,H=J.hosp;M.ko=0;M.carried=0;M.lock=0;M.hp=M.max;me.rotation.x=0;me.position.y=0;me.scale.setScalar(1.25);show('#brRide',0);
   if(H){const dx=H.bay[0]-H.door[0],dz=H.bay[1]-H.door[1],L=Math.hypot(dx,dz)||1;let x=H.door[0]+dx/L*1.2,z=H.door[1]+dz/L*1.2;if(tBlocked(x,z,.35)){x=H.bay[0];z=H.bay[1]}me.position.set(x,0,z);me.rotation.y=Math.atan2(dx,dz);TOWN.hd=me.rotation.y;TOWN.camInit=0}
@@ -4252,7 +4258,7 @@ function brFree2(J){const M=BR.me;M.lock=0;M.cuffed=0;M.carried=0;TOWN.me.userDa
 /* you are booked at the station, warned and let go at its door */
 function brBooked(J){const st=J.stn,me=TOWN.me;brFree2(J);me.position.set(st.door[0]+st.dir[0]*1.6,0,st.door[1]+st.dir[1]*1.6);me.rotation.y=Math.atan2(st.dir[0],st.dir[1]);TOWN.hd=me.rotation.y;TOWN.camInit=0;BR.me.hp=Math.max(BR.me.hp,60);
   setTimeout(()=>{brFade(0);brMsg('在'+st.n+'做完筆錄','警告一次後釋放 · Booked at '+(st.en||st.n)+' and let go with a warning',3.6)},900)}
-function brRideUI2(J,on){let e=$('#brRide2');if(!e){e=document.createElement('div');e.id='brRide2';e.innerHTML='<b></b><small></small><button type="button">跳過 Skip ▶</button>';document.body.appendChild(e);
+function brRideUI2(J,on){let e=$('#brRide2');if(!e){e=document.createElement('div');e.id='brRide2';e.innerHTML='<b></b><small></small><button type="button">跳過 Skip ▶</button>';brRoot().appendChild(e);
     const st=document.createElement('style');st.textContent='#brRide2{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 18px;border-radius:16px;background:rgba(14,20,40,.82);color:#fff;font:800 15px "Noto Sans TC",system-ui,sans-serif;text-align:center}#brRide2 small{font-weight:600;opacity:.8;font-size:12px}#brRide2 button{margin-top:4px;padding:6px 14px;border-radius:10px;border:1px solid rgba(255,210,63,.7);background:transparent;color:#ffd23f;font:800 13px "Noto Sans TC",sans-serif;cursor:pointer}body:not(.intown) #brRide2{display:none}';document.head.appendChild(st);
     e.querySelector('button').addEventListener('click',()=>{const j=BRP.jobs.find(q=>q.s===BR_ME&&q.st==='drive');if(j){const R=j.V.R;R.s=Math.max(R.s,R.L-12);const p=brAt(R,R.s,j.V.off);j.V.x=p.x;j.V.z=p.z;j.V.yaw=p.yaw;j.V.v=4}})}
   if(on!=null)show('#brRide2',on);if(on===false)return;const st=J.stn,R=J.V.R;e.querySelector('b').textContent='🚓 押往 '+st.n;e.querySelector('small').textContent=(st.en?st.en+' · ':'')+'還有 '+Math.max(0,Math.round((R.L-R.s)*4))+' m'}
@@ -5019,7 +5025,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213200929';
+const BUILD='20261213201349';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
