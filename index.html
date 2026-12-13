@@ -3784,7 +3784,7 @@ function poTick(dt){if(!PO.on||!TOWN.real||!TOWN.me||TOWN.metro||TOWN.stn||TOWN.
     a.t-=dt;if(a.t<0&&a.home)a.back=true;
     /* stop for the player and for the police car in front */
     const fx=Math.sin(a.yaw),fz=Math.cos(a.yaw);let want=a.sp;const blk=(bx,bz,len)=>{const dx=bx-a.x,dz=bz-a.z,ah=dx*fx+dz*fz,sd=Math.abs(dx*fz-dz*fx);return ah>0&&ah<len&&sd<1.3};
-    if(blk(me.x,me.z,4.2))want=0;for(const b of PO.veh)if(b!==a&&blk(b.x,b.z,4.6))want=0;
+    if(blk(me.x,me.z,4.2))want=0;for(const b of PO.veh)if(b!==a&&blk(b.x,b.z,4.6))want=0;if(typeof brVehOthers==='function')for(const b of brVehOthers(a))if(!PO.veh.includes(b)&&blk(b.x,b.z,5.4))want=0;
     if(!a.out){const e=NAV.net.E[a.e],left=a.d>0?e.L-a.s:a.s;if(left<4)want=Math.min(want,3.2)}
     a.v=(a.v||0)+Math.max(-9*dt,Math.min(4*dt,want-(a.v||0)));const st=a.v*dt;
     {a.s+=a.d*st;const e=NAV.net.E[a.e];if(a.s<0||a.s>e.L){a.s=Math.max(0,Math.min(e.L,a.s));if(!poNext(a)){tScene.remove(a.g);PO.veh.splice(i,1);continue}}
@@ -4074,6 +4074,9 @@ function brAt(R,s,off){const P=R.P,C=R.C;s=Math.max(0,Math.min(R.L,s));let k=R.k
 function brTurnAhead(R,s,look){const a=brAt(R,s,0),b=brAt(R,Math.min(R.L,s+look),0);let d=b.yaw-a.yaw;return Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))}
 function brDrive(V,dt,vmax,isMe){const R=V.R;let want=vmax;const left=R.L-R.s;want=left<.05?0:Math.min(want,Math.max(.6,left*.9));if(brTurnAhead(R,R.s,7)>.6)want=Math.min(want,3);
   if(!isMe&&left>9){const me=TOWN.me.position,fx=Math.sin(V.yaw),fz=Math.cos(V.yaw),dx=me.x-V.x,dz=me.z-V.z,ah=dx*fx+dz*fz,sd=Math.abs(dx*fz-dz*fx);if(ah>0&&ah<5&&sd<1.4&&!BR.me.carried)want=0}
+  /* another vehicle just ahead (patrol car, ambulance, scooter): stop behind it; after a few seconds near the end, park right there */
+  {let blk=false;const fx=Math.sin(V.yaw),fz=Math.cos(V.yaw);for(const o of brVehOthers(V)){const dx=o.x-V.x,dz=o.z-V.z,ah=dx*fx+dz*fz,sd=Math.abs(dx*fz-dz*fx);if(ah>0&&ah<5.4&&sd<1.7){blk=Math.cos(V.yaw-o.yaw)<-.3?2:1;break}}
+    if(blk){V.bk=(V.bk||0)+dt;if(V.bk>2.5&&left<30){R.L=R.s;V.v=0;V.bk=0;return true}if(blk===1||V.bk<8)want=0;else if(V.bk>10)V.bk=0}else V.bk=Math.max(0,(V.bk||0)-dt)}   // same direction: always queue; nose to nose for 8 s: squeeze past
   V.v=(V.v||0)+Math.max(-8*dt,Math.min(3.5*dt,want-(V.v||0)));R.s=Math.min(R.L,R.s+V.v*dt);const off=left<6?Math.min(1.1,V.off+.5*(1-left/6)):V.off,p=brAt(R,R.s,off);
   const dy=Math.atan2(Math.sin(p.yaw-V.yaw),Math.cos(p.yaw-V.yaw));V.yaw+=dy*Math.min(1,dt*5);V.x+=(p.x-V.x)*Math.min(1,dt*8);V.z+=(p.z-V.z)*Math.min(1,dt*8);return left<.25&&V.v<.3}
 function brCarSnap(x,z){const sn=poSnap(x,z,true);if(!sn)return null;const e=NAV.net.E[sn.e],p=e.P[sn.k],q=e.P[sn.k+1],L=e.C[sn.k+1]-e.C[sn.k]||1e-6,t=(sn.s-e.C[sn.k])/L;return{e:sn.e,k:sn.k,s:sn.s,t,x:p[0]+(q[0]-p[0])*t,z:p[1]+(q[1]-p[1])*t,d:sn.d}}
@@ -4303,6 +4306,15 @@ function brCarPush(a,x,z,yaw,dt){const L=brVehList();if(!L.length)return null;le
     if(Math.abs(lx)<X&&Math.abs(lz)<Z){let nx=lx,nz=lz;if(X-Math.abs(lx)<Z-Math.abs(lz))nx=Math.sign(lx||1)*X;else nz=Math.sign(lz||1)*Z;me.x=V.x+nx*c+nz*sn;me.z=V.z-nx*sn+nz*c}};
   for(const J of BRA.jobs)if(J.V&&J.V.g&&J.v!==BR_ME){const b=brVehBox(J.V.g);one(J.V,b.x,b.z)}
   for(const J of BRP.jobs)if(J.V&&J.V.g&&J.s!==BR_ME)one(J.V,.78,1.8)}}
+/* every other vehicle on the road right now (for queueing behind it) */
+function brVehOthers(V){const L=[];for(const a of PO.veh)if(a.g&&a!==V)L.push(a);for(const J of BRA.jobs)if(J.V&&J.V!==V)L.push(J.V);for(const J of BRP.jobs)if(J.V&&J.V!==V)L.push(J.V);return L}
+/* a patrol car that ended up nose-in behind an ambulance or an arresting car (it cut in) backs off along its road until there's a gap */
+function brVehHz(V){return V.car?(V.car==='moto'?.85:1.8):V.g&&V.g.userData&&V.g.userData.hb?V.g.userData.hb.z:V.g?brVehBox(V.g).z:1.8}
+function brVehSep(dt){const J=[...BRA.jobs.map(j=>j.V),...BRP.jobs.map(j=>j.V)].filter(Boolean);if(!J.length)return;
+  for(const a of PO.veh){if(!a.g||(a.v||0)>1.2||a.e==null)continue;const fx=Math.sin(a.yaw),fz=Math.cos(a.yaw),ha=brVehHz(a);
+    for(const V of J){const dx=V.x-a.x,dz=V.z-a.z,ah=dx*fx+dz*fz,sd=Math.abs(dx*fz-dz*fx);if(ah<=0||sd>1.5)continue;const need=ha+brVehHz(V)*.85+.4;
+      if(ah<need){const st=Math.min(need-ah,dt*1.6);a.s-=a.d*st;const e=NAV.net.E[a.e];a.s=Math.max(0,Math.min(e.L,a.s));a.v=0;const p=poPos(a);a.x=p.x;a.z=p.z;break}}}}
+{const bt=brTick;brTick=function(dt){bt(dt);if(BR.on&&TOWN.me&&typeof PO!=='undefined'&&NAV.net)brVehSep(dt)}}
 /* ---------- Home door (任意門): press H or the 🚪 button, a door rises out of the ground in front of you; walk in and you come out of a second door at the place everyone starts from (TOWN.spawn). Outdoors only (not in the MRT or inside Taipei Main Station). Other players see both doors. ---------- */
 const DR={st:null,t:0,me:null,mine:[],old:[],peers:new Map(),seq:0,pH:false};
 const DR_W=1.4,DR_H=2.85,DR_S=1.4,DR_CLIP=new THREE.Plane(new THREE.Vector3(0,1,0),.002);   // the door is cut at the ground, so it looks like it grows out of it
@@ -5027,7 +5039,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213204903';
+const BUILD='20261213212015';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
