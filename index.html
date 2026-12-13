@@ -3950,8 +3950,8 @@ function brNpcFights(dt){BR.nT-=dt;if(BR.nT>0)return;BR.nT=3;const me=TOWN.me.po
 /* ---- the tick (runs after the police, outdoors in the real town) */
 function brTick(dt){if(!BR.on||!TOWN.real||!TOWN.me||TOWN.metro||TOWN.stn||TOWN.tp||G.mode!=='town')return;brUI();if(!BR.hosp)brHospLoad();
   const M=BR.me;
-  /* punch: J / , / the P button; kick: K / . / the K button (same keys as in the fights). Only when there is nothing to talk to or walk into: then they keep their old meaning */
-  {const busy=TOWN.ui||NAV.open||TOWN.atDoor||(typeof TP!=='undefined'&&TP.near)||(typeof SN!=='undefined'&&SN.near)||MT.near||townNear(),p=keys.has('KeyJ')||keys.has('Comma')||!!touchH.p,k=keys.has('KeyK')||keys.has('Period')||!!touchH.k;if(!busy){if(p&&!BR.pF)brPlayerAtk(false);else if(k&&!BR.pS)brPlayerAtk(true)}BR.pF=p;BR.pS=k}
+  /* punch: J / P / , / the P button; kick: K / . / the K button (same keys as in the fights). Only when there is nothing to talk to or walk into: then they keep their old meaning */
+  {const busy=TOWN.ui||NAV.open||TOWN.atDoor||(typeof TP!=='undefined'&&TP.near)||(typeof SN!=='undefined'&&SN.near)||MT.near||townNear(),p=keys.has('KeyJ')||keys.has('KeyP')||keys.has('Comma')||!!touchH.p,k=keys.has('KeyK')||keys.has('Period')||!!touchH.k;if(!busy){if(p&&!BR.pF)brPlayerAtk(false);else if(k&&!BR.pS)brPlayerAtk(true)}BR.pF=p;BR.pS=k}
   brPlayerTick(dt);
   for(const a of SIM.list)if(a.br)brAgentTick(a,dt);
   if(!BR.me.ko)brNpcFights(dt);
@@ -4979,7 +4979,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213150440';
+const BUILD='20261213150453';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
