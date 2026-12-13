@@ -2358,6 +2358,7 @@ function animHum(g,moving,dt){const u=g.userData,H=u.hum,B=H.B,k=H.k,d=B.dim,p=O
   else{u.ph+=dt*(moving?10:0);if(!moving)u.ph*=.8;const c=Math.cos(u.ph),s=Math.sin(u.ph);p.ph=u.ph;p.walk=moving?2.2:0;
     p.Lx=.05+c*.5;p.Rx=.05-c*.5;p.Le=p.Re=.35;p.tw=moving?-s*.08:0;p.hd=moving?-.04-Math.abs(s)*.03:-.1+Math.sin(performance.now()/500)*.006}
   if(B.foot0===undefined)B.foot0=d.hipY-.05-d.Lt-(d.Lt-.04);
+  if(u.brK&&typeof brHumPose==='function')brHumPose(u,p);
   poseHum(B,p)}
 /* look switch (bound accounts with more than one look): the Look button in the town panel or V */
 function avBtn(){const ac=ACCTS[TOWN.acct];let b=$('#twAv');if(!b){b=document.createElement('button');b.id='twAv';b.type='button';b.textContent='Look';b.title='Switch look (V)';b.style.cssText='font:700 12px "Noto Sans TC";padding:4px 8px;border-radius:8px;border:1px solid rgba(255,210,63,.6);background:transparent;color:#ffd23f;margin-left:auto;cursor:pointer';b.addEventListener('click',e=>{e.preventDefault();if(TOWN.metro||TOWN.stn||TOWN.tp)avSwitch();else TOWN.avTap=true});$('#twOut').before(b)}b.style.display=ac&&ac.avs&&ac.avs.length>1?'':'none';if(ac&&ac.avs)ac.avs.forEach(a=>{if(AVS[a])avReady(a);else if(AVC[a]&&AVC[a].hairM)preloadGLB(AVC[a].hairM)})}   // start loading every look so switching is instant
@@ -3665,10 +3666,10 @@ function simTick(dt){if(!SIM.on||!TOWN.real||!TOWN.me)return;
   if(!SIM.cap)SIM.cap=VW()<=1000||/iPhone|Android/.test(navigator.userAgent)?70:150;const M=simBuild(),me=TOWN.me.position,R1=58;
   SIM.t-=dt;if(SIM.t<=0){SIM.t=.5;SIM.want=Math.round(SIM.cap*Math.min(1,simLevel()*simHot(me.x,me.z)*.8))}
   const L=SIM.list;
-  for(let i=L.length-1;i>=0;i--){const p=L[i].p;if(!p||Math.hypot(p.x-me.x,p.z-me.z)>R1+8||(L.length>SIM.want+4&&Math.hypot(p.x-me.x,p.z-me.z)>34&&Math.random()<.05)){L.splice(i,1)}}   // far away, or too many: leave quietly out of sight
+  for(let i=L.length-1;i>=0;i--){const p=L[i].fr||L[i].p;if(L[i].br&&p&&Math.hypot(p.x-me.x,p.z-me.z)<R1+40)continue;if(!p||Math.hypot(p.x-me.x,p.z-me.z)>R1+8||(L.length>SIM.want+4&&Math.hypot(p.x-me.x,p.z-me.z)>34&&Math.random()<.05)){L.splice(i,1)}}   // far away, or too many: leave quietly out of sight
   for(let n=0;n<4&&L.length<Math.min(SIM.want,SIM.cap);n++){const a=simSpawn(me.x,me.z,L.length<SIM.want*.5&&!SIM.seeded?3:36,R1);if(a)L.push(a);else break}if(L.length>=SIM.want*.5)SIM.seeded=1;
   const W=TOWN.wxW||{},rain=W.rain>0,o=M.o,m=M.m,pm=M.p;let i=0;SIM.rr=((SIM.rr||0)+1)%8;
-  for(const a of L){if(a.stop>0)a.stop-=dt;else{a.s+=a.d*a.sp*(rain?1.15:1)*(1-.7*(a.slow||0))*dt;const e=NAV.net.E[a.e];if(a.s<0||a.s>e.L)simNext(a);if(Math.random()<dt*.012)a.stop=1+Math.random()*3}   // now and then someone stops (phone, shop window)
+  for(const a of L){if(a.fr){if(typeof brSimDraw==='function'&&brSimDraw(a,i,M,o,m,pm))i++;continue}if(a.stop>0)a.stop-=dt;else{a.s+=a.d*a.sp*(rain?1.15:1)*(1-.7*(a.slow||0))*dt;const e=NAV.net.E[a.e];if(a.s<0||a.s>e.L)simNext(a);if(Math.random()<dt*.012)a.stop=1+Math.random()*3}   // now and then someone stops (phone, shop window)
     if(a.oc==null)a.oc=a.off;a.oc+=(a.off-a.oc)*Math.min(1,dt*1.5);const p0=simPos(a);if(a.lp){const ex=a.lp.x-p0.x,ez=a.lp.z-p0.z;if(Math.hypot(ex,ez)>a.sp*dt*2+.04){a.jx=(a.jx||0)+ex;a.jz=(a.jz||0)+ez}}a.lp={x:p0.x,z:p0.z};   // corners, junctions, turn-backs: the path jumps, the person does not
     if(a.jx||a.jz){const jl=Math.hypot(a.jx,a.jz),f=Math.max(0,jl-dt*(.8+jl*.6))/jl;a.jx*=f;a.jz*=f}const p={x:p0.x+(a.jx||0),z:p0.z+(a.jz||0),yaw:p0.yaw},q=simAvoid(a,p.x,p.z,me,1.2,dt);let x=q.x,z=q.z;if(q.d<1.6){const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);if((me.x-p.x)*fx+(me.z-p.z)*fz>0)a.slow=Math.min(1,(a.slow||0)+dt*3)}else a.slow=Math.max(0,(a.slow||0)-dt*2)   // step round the player smoothly, slow down if you are in the way
     if(i%8===SIM.rr&&tBlocked(p.x,p.z,.12)){if(a.off>.05)a.off=a.off>.4?a.off*.5:0;else{SIM.bad&&SIM.bad.set(a.e,1);a.d=-a.d}}   // a wall loaded late under this path: move to the middle, or turn back
@@ -3796,6 +3797,464 @@ function poTick(dt){if(!PO.on||!TOWN.real||!TOWN.me||TOWN.metro||TOWN.stn||TOWN.
       if(Math.abs(lx)<hx&&Math.abs(lz)<hz){let nx=lx,nz=lz;if(hx-Math.abs(lx)<hz-Math.abs(lz))nx=Math.sign(lx||1)*hx;else nz=Math.sign(lz||1)*hz;me.x=a.x+nx*c+nz*sn;me.z=a.z-nx*sn+nz*c}}}
   poFigEnd()}
 function poHide(){if(PO.F){PO.F.i=0;poFigEnd()}for(const a of PO.veh)if(a.g)tScene.remove(a.g);PO.veh.length=0;PO.foot.length=0}
+/* ---------- street fights (打架): hit the townsfolk (F or the 打 button), they hit back; townsfolk now and then start a fight with each other ----------
+   Everyone has a health bar. No fights at the police stations, the hospitals or the temples (行天宮 and the others): those are safe zones.
+   A townsperson who is knocked out lies down until help comes (ambulance, below); the police arrest people who fight (below).
+   Townsfolk in a fight leave the road network (a.fr = free position) and go back to it when it is over. Local only, nothing networked. ?brawl=0 turns it off. */
+const BR={on:!/[?&]brawl=0/.test(location.search),lots:/[?&]brawl=lots/.test(location.search),
+  me:{hp:100,max:100,atk:0,kind:0,combo:0,cmbT:0,cd:0,hitT:0,ko:0,lastHit:-1e9,lastAtk:-1e9},
+  safe:null,hosp:null,hospP:null,nT:3,fx:[],bub:[],hb:null,pF:false,pS:false,msgT:0,ev:[]};
+const BRK={jab:{t:.32,hit:.12,r:1.35,dmg:[7,10]},cross:{t:.4,hit:.17,r:1.45,dmg:[10,14]},kick:{t:.52,hit:.24,r:1.6,dmg:[13,18]}};
+const BR_SAY={start:['看三小！','你撞到我了！','走路不看路喔？','你再說一次？','找麻煩是不是？','排隊啦！'],reply:['怎樣？','你想怎樣！','來啊！','誰怕誰！'],
+  hurt:['唉唷！','好痛！','住手！'],flee:['救命啊！','不要打了！','我錯了！'],watch:['哇…','打架了！','快報警！'],ko:['…']};
+const brPick=L=>L[Math.floor(Math.random()*L.length)];
+function brNow(){return performance.now()/1000}
+/* safe zones: police stations, hospitals and temples (circles around each footprint) */
+function brSafeBuild(){if(BR.safe&&BR.safe.n===(PO.D?1:0)+(BR.hosp?2:0)+((TOWN.mods&&TOWN.mods.index)?4:0))return BR.safe;const Z=[],ring=(poly,x,z,pad)=>{let r=0;for(const p of poly)r=Math.max(r,Math.hypot(p[0]-x,p[1]-z));Z.push({x,z,r:r+pad,poly})};
+  if(PO.D)for(const s of PO.D.S)ring(s.poly,s.x,s.z,5);
+  if(BR.hosp)for(const h of BR.hosp)ring(h.poly,h.x,h.z,5);
+  const I=TOWN.mods&&TOWN.mods.index;if(I&&I.forEach)I.forEach(b=>{if(/temple/.test(b.id)){const r=Math.hypot(b.w||10,b.d||10)/2;Z.push({x:b.x,z:b.z,r:r+7})}});
+  if(!Z.some(z=>Math.hypot(z.x-TP.bld.x,z.z-TP.bld.z)<5))Z.push({x:TP.bld.x,z:TP.bld.z,r:22});
+  BR.safe=Z;BR.safe.n=(PO.D?1:0)+(BR.hosp?2:0)+(I?4:0);return Z}
+function brSafe(x,z){for(const s of brSafeBuild())if(Math.hypot(s.x-x,s.z-z)<s.r)return s;return null}
+function brHospLoad(){if(BR.hospP)return BR.hospP;BR.hospP=fetch('map/hospitals.json?v='+BUILD).then(r=>r.json()).then(D=>{BR.hosp=D.H;BR.safe=null}).catch(e=>console.warn('hospitals',e));return BR.hospP}
+/* the two sides of a fight are the player ('me') or a townsperson */
+const BR_ME='me';
+function brPos(f){if(f===BR_ME){const p=TOWN.me.position;return{x:p.x,z:p.z}}return f.fr||f.p||{x:1e9,z:1e9}}
+function brDown(f){return f===BR_ME?!!(BR.me.ko||BR.me.cuffed):!f.br||f.br.st==='down'||f.br.st==='carry'||f.br.st==='gone'||!SIM.list.includes(f)}
+function brFree(a){if(!a.fr){const p=a.p||simPos(a);a.fr={x:p.x,z:p.z,yaw:a.yw!=null?a.yw:0}}return a.fr}
+function brHP(a){if(a.hp==null){a.max=a.old?70:100;a.hp=a.max}return a}
+/* back to walking: snap to the nearest street again (the path smoothing makes the step back onto the pavement gradual) */
+function brRelease(a){const F=a.fr;a.br=null;if(!F)return;const sn=navSnap(F.x,F.z);if(sn){a.e=sn.e;a.k=sn.k;a.s=sn.s;a.d=Math.random()<.5?1:-1;simLane(a);a.oc=a.off;const p0=simPos(a);a.lp={x:p0.x,z:p0.z};a.jx=F.x-p0.x;a.jz=F.z-p0.z;a.yw=F.yaw}a.fr=null;a.stop=.5}
+/* moving a free townsperson: never into a wall */
+function brStep(F,dx,dz,sp,dt){const L=Math.hypot(dx,dz);if(L<1e-4)return;const st=Math.min(L,sp*dt),nx=F.x+dx/L*st,nz=F.z+dz/L*st;if(!tBlocked(nx,nz,.25)){F.x=nx;F.z=nz}else if(!tBlocked(nx,F.z,.25))F.x=nx;else if(!tBlocked(F.x,nz,.25))F.z=nz}
+function brFace(F,x,z,dt){const w=Math.atan2(x-F.x,z-F.z);F.yaw+=Math.atan2(Math.sin(w-F.yaw),Math.cos(w-F.yaw))*Math.min(1,dt*10)}
+/* ---- effects: '砰!' bursts and speech bubbles (small sprite pools) */
+function brSprite(pool,tex,sx,sy){let s=pool.find(q=>!q.visible);if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false,transparent:true}));s.renderOrder=9;tScene.add(s);pool.push(s)}if(s.material.map&&s.material.map!==tex&&!s.material.map._keep)s.material.map.dispose();s.material.map=tex;s.material.needsUpdate=true;s.scale.set(sx,sy,1);s.visible=true;s.userData.t=0;s.userData.sx=sx;s.userData.sy=sy;return s}
+const BR_POW=[];function brPowTex(k){return BR_POW[k]||(BR_POW[k]=(()=>{const t=tLabel(['砰！','啪！','碰！','KO'][k],{font:'900 84px "Noto Sans TC",sans-serif',col:k===3?'#ff4d4d':'#ffd23f',stroke:'#2a1208',lw:14,w:256,h:128});t._keep=1;return t})())}
+function brPow(x,y,z,k){const s=brSprite(BR.fx,brPowTex(k==null?Math.floor(Math.random()*3):k),k===3?1.6:1.1,k===3?.8:.55);s.position.set(x,y,z);s.userData.life=.55}
+function brSay(f,text){const p=brPos(f);const t=tLabel(text,{font:'800 50px "Noto Sans TC",sans-serif',col:'#1d1b1a',bg:'rgba(255,255,255,.92)',stroke:false,w:420,h:90});const s=brSprite(BR.bub,t,2.3,.5);s.userData.f=f;s.userData.life=2.2;s.position.set(p.x,2.55,p.z)}
+function brFxTick(dt){for(const s of BR.fx)if(s.visible){s.userData.t+=dt;const u=s.userData.t/s.userData.life;if(u>=1){s.visible=false;continue}s.position.y+=dt*.8;s.material.opacity=1-u*u;const k=1+.4*Math.min(1,u*5);s.scale.set(s.userData.sx*k,s.userData.sy*k,1)}
+  for(const s of BR.bub)if(s.visible){s.userData.t+=dt;if(s.userData.t>s.userData.life){s.visible=false;continue}const p=brPos(s.userData.f);if(p.x>1e8){s.visible=false;continue}s.position.set(p.x,2.55,p.z);s.material.opacity=Math.min(1,(s.userData.life-s.userData.t)*3)}}
+/* ---- health bars over the townsfolk who were hurt (two instanced quads facing the camera) */
+function brBars(){if(BR.hb)return BR.hb;const N=48,mk=(c,ro)=>{const g=new THREE.PlaneGeometry(1,1);g.translate(.5,0,0);const m=new THREE.InstancedMesh(g,new THREE.MeshBasicMaterial({color:c,depthTest:false,transparent:true,opacity:.95,fog:false}),N);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(N*3).fill(1),3);m.frustumCulled=false;m.renderOrder=ro;m.count=0;tScene.add(m);return m};
+  BR.hb={N,bg:mk('#151515',7),fg:mk('#ffffff',8),o:new THREE.Object3D(),c:new THREE.Color()};return BR.hb}
+function brBarCol(f){return f>.6?'#3ddc5a':f>.3?'#ffcc33':'#ff4040'}
+function brBarsDraw(){const H=brBars(),o=H.o,q=tCam.quaternion,R=new THREE.Vector3(1,0,0).applyQuaternion(q),me=TOWN.me.position,now=brNow();let n=0;
+  const put=(x,y,z,frac)=>{if(n>=H.N)return;const W=1,Hh=.15;o.quaternion.copy(q);o.position.set(x-R.x*W/2,y-R.y*W/2,z-R.z*W/2);o.scale.set(W,Hh,1);o.updateMatrix();H.bg.setMatrixAt(n,o.matrix);
+    const w=Math.max(.001,(W-.04)*frac);o.position.set(x-R.x*(W/2-.02),y-R.y*(W/2-.02),z-R.z*(W/2-.02));o.scale.set(w,Hh-.04,1);o.updateMatrix();H.fg.setMatrixAt(n,o.matrix);H.fg.setColorAt(n,H.c.set(brBarCol(frac)));n++};
+  for(const a of SIM.list){if(a.hp==null||(!a.br&&(a.hp>=a.max||now-a.hpT>15)))continue;if(a.br&&(a.br.st==='carry'||a.br.st==='gone'||a.br.hide))continue;const p=a.fr||a.p;if(!p||Math.hypot(p.x-me.x,p.z-me.z)>38)continue;put(p.x,(a.br&&a.br.st==='down'?.9:2.05)*(a.h||1),p.z,Math.max(0,a.hp/a.max))}
+  H.bg.count=H.fg.count=n;H.bg.instanceMatrix.needsUpdate=H.fg.instanceMatrix.needsUpdate=true;if(H.fg.instanceColor)H.fg.instanceColor.needsUpdate=true}
+/* ---- the player's own bar (top of the screen) and messages */
+function brUI(){let e=$('#brHud');if(e)return e;e=document.createElement('div');e.id='brHud';e.className='hide';e.innerHTML='<b>HP</b><i><u></u></i><span></span>';document.body.appendChild(e);
+  const m=document.createElement('div');m.id='brMsg';m.className='hide';document.body.appendChild(m);
+  const f=document.createElement('div');f.id='brFlash';document.body.appendChild(f);
+  const st=document.createElement('style');st.textContent='#brHud{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:14px;background:rgba(16,12,14,.66);color:#fff;font:800 13px "Noto Sans TC",system-ui,sans-serif;pointer-events:none}'+
+   '#brHud i{display:block;width:150px;height:10px;border-radius:5px;background:#3a3436;overflow:hidden}#brHud u{display:block;height:100%;width:100%;background:#3ddc5a;transition:width .15s,background .3s}#brHud span{min-width:52px;text-align:right;opacity:.85}'+
+   '#brMsg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);z-index:9;padding:10px 18px;border-radius:14px;background:rgba(16,12,14,.78);color:#fff;font:800 17px "Noto Sans TC",system-ui,sans-serif;text-align:center;pointer-events:none;max-width:84vw}#brMsg small{display:block;font-weight:600;font-size:12px;opacity:.75;margin-top:3px}'+
+   '#brFlash{position:fixed;inset:0;z-index:7;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 45%,rgba(200,0,0,.55));opacity:0;transition:opacity .25s}'+
+   'body.intown #touch .sup{display:block;left:auto;right:4px;bottom:118px;width:58px!important;height:58px!important;border-radius:50%!important;font-size:0!important;background:rgba(150,30,30,.6)!important;color:#fff;border-color:rgba(255,180,160,.6)!important}body.intown #touch .sup:after{content:"打";font:900 21px "Noto Sans TC",sans-serif}body.intown.br-off #touch .sup{display:none}'+
+   'body:not(.intown) #brHud,body:not(.intown) #brMsg{display:none}';document.head.appendChild(st);return e}
+function brMsg(t,sub,sec){brUI();const m=$('#brMsg');m.innerHTML='';m.appendChild(document.createTextNode(t));if(sub){const s=document.createElement('small');s.textContent=sub;m.appendChild(s)}show('#brMsg',1);BR.msgT=sec||2.2}
+function brHud(){const e=brUI(),M=BR.me,f=Math.max(0,M.hp/M.max),now=brNow(),on=M.ko||M.hp<M.max||now-M.lastHit<8||now-M.lastAtk<8;e.classList.toggle('hide',!on);if(!on)return;e.querySelector('u').style.width=(f*100).toFixed(1)+'%';e.querySelector('u').style.background=brBarCol(f);e.querySelector('span').textContent=Math.ceil(M.hp)+' / '+M.max}
+function brFlash(){brUI();const f=$('#brFlash');f.style.transition='none';f.style.opacity='1';requestAnimationFrame(()=>{f.style.transition='opacity .45s';f.style.opacity='0'})}
+/* ---- damage */
+function brHurt(f,dmg,from,heavy){const now=brNow();
+  if(f===BR_ME){const M=BR.me;if(M.ko)return;M.hp=Math.max(0,M.hp-dmg);M.lastHit=now;M.hitT=.28;brFlash();(heavy?SFX.heavy:SFX.hit)();const p=TOWN.me.position,s=brPos(from),dx=p.x-s.x,dz=p.z-s.z,d=Math.hypot(dx,dz)||1,kb=heavy?.45:.25;if(!tBlocked(p.x+dx/d*kb,p.z+dz/d*kb,.35)){p.x+=dx/d*kb;p.z+=dz/d*kb}brPow(p.x,1.9,p.z);
+    if(M.hp<=0){M.ko=1;M.koT=0;BR.me.atk=0;SFX.ko();brPow(p.x,2.2,p.z,3);brEvent('ko',BR_ME,from)}return}
+  const a=brHP(f),F=brFree(a);a.hp=Math.max(0,a.hp-dmg);a.hpT=now;(heavy?SFX.heavy:SFX.hit)();const s=brPos(from),dx=F.x-s.x,dz=F.z-s.z,d=Math.hypot(dx,dz)||1;F.kx=dx/d*(heavy?3.2:2);F.kz=dz/d*(heavy?3.2:2);brPow(F.x,1.8*(a.h||1),F.z);
+  if(!a.br)a.br={st:'fight',foe:from,cd:.5+Math.random()*.4,t:0};a.br.hitT=.3;a.br.atk=0;
+  if(a.hp<=0){a.br={st:'down',t:0,by:from};SFX.ko();brPow(F.x,2,F.z,3);brEvent('ko',a,from);return}
+  brReact(a,from)}
+/* a townsperson who was hit: fight back, or run away (older people and the badly hurt usually run) */
+function brReact(a,from){const B=a.br;if(B.st==='fight'&&B.foe===from&&B.decided)return;B.decided=1;const brave=a.old?.15:.7,hurt=a.hp/a.max;
+  if(Math.random()<brave&&hurt>.3){B.st='fight';B.foe=from;if(!B.said){B.said=1;if(Math.random()<.6)brSay(a,brPick(BR_SAY.reply))}}
+  else{B.st='flee';B.foe=from;B.t=0;B.dur=6+Math.random()*4;brSay(a,brPick(BR_SAY.flee))}
+  brEvent('fight',from,a)}
+/* tell the other systems (police, ambulance) what happened */
+function brEvent(k,a,b){BR.ev.push({k,a,b,t:brNow(),at:brPos(a===BR_ME||!a?b:a)})}
+/* ---- the player's attacks: F / 打 button; press again quickly for jab, cross, kick */
+function brPlayerAtk(){const M=BR.me,me=TOWN.me;if(M.ko||M.atk>0||M.cd>0||me.userData.ride||M.lock)return;const now=brNow();
+  const p=me.position;if(brSafe(p.x,p.z)){brMsg('這裡禁止打架','No fighting here: police station, hospital or temple',1.6);return}
+  M.combo=now-M.cmbT<.75?(M.combo+1)%3:0;M.cmbT=now;M.kind=['jab','cross','kick'][M.combo];M.atk=BRK[M.kind].t;M.done=0;M.lastAtk=now;
+  /* turn towards the nearest person in reach (a soft lock-on) */
+  let best=null,bd=2.4;for(const a of SIM.list){if(brDown(a)&&a.br)continue;const q=a.fr||a.p;if(!q)continue;const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<bd){bd=d;best=q}}
+  if(best)me.rotation.y=Math.atan2(best.x-p.x,best.z-p.z);SFX.whiff()}
+function brPlayerTick(dt){const M=BR.me,me=TOWN.me;M.cd=Math.max(0,M.cd-dt);M.hitT=Math.max(0,M.hitT-dt);
+  if(M.atk>0){const K=BRK[M.kind],el=K.t-M.atk;M.atk-=dt;if(!M.done&&el>=K.hit){M.done=1;const p=me.position,fx=Math.sin(me.rotation.y),fz=Math.cos(me.rotation.y);let hit=null,hd=1e9;
+      for(const a of SIM.list){if(a.br&&(a.br.st==='down'||a.br.st==='carry'||a.br.st==='gone'||a.br.st==='cuffed'))continue;const q=a.fr||a.p;if(!q)continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d>K.r||d<.01)continue;if((dx*fx+dz*fz)/d<.35)continue;if(d<hd){hd=d;hit=a}}
+      if(hit){const dm=K.dmg[0]+Math.random()*(K.dmg[1]-K.dmg[0]);brHurt(hit,dm,BR_ME,M.kind==='kick');if(!hit.br||hit.br.st!=='down'){}brEvent('hit',BR_ME,hit)}}
+    if(M.atk<=0){M.atk=0;M.cd=.08}}
+  /* get your breath back after a while out of the fight */
+  if(M.ko&&typeof brHelpTick!=='function'){M.koT+=dt;if(M.koT>5){M.ko=0;M.hp=40;brMsg('你站起來了','You got back up',1.8)}}
+  const now=brNow();if(!M.ko&&M.hp<M.max&&now-M.lastHit>6)M.hp=Math.min(M.max,M.hp+dt*2.5)}
+/* the player's pose: punch, kick, being hit, lying down */
+function brPose(g){const u=g.userData,M=BR.me;if(g!==TOWN.me)return;let k=null,w=0;
+  if(M.ko){k='down'}else if(M.cuffed&&!u.sit){k='cuffed';w=1}else if(M.atk>0){const K=BRK[M.kind],el=K.t-M.atk;w=el<K.hit?el/K.hit:Math.max(0,1-(el-K.hit)/(K.t-K.hit));k=M.kind}else if(M.hitT>0){k='hit';w=M.hitT/.28}
+  u.brK=k;u.brW=w;if(u.hum)return;u.body.rotation.y=0;if(!k)return;
+  if(k==='jab'||k==='cross'){const a=k==='jab'?u.aL:u.aR,o=k==='jab'?u.aR:u.aL;a.rotation.x=-1.6*w;a.rotation.z=0;o.rotation.x=-.9;u.body.rotation.y=(k==='jab'?.25:-.35)*w}
+  else if(k==='kick'){u.lR.rotation.x=-1.45*w;u.lL.rotation.x=.15*w;u.aL.rotation.x=u.aR.rotation.x=-.7;u.body.rotation.x=.15*w}
+  else if(k==='hit'){u.body.rotation.x=-.3*w;u.aL.rotation.x=u.aR.rotation.x=.4*w}
+  else if(k==='cuffed'){u.aL.rotation.x=u.aR.rotation.x=.65;u.aL.rotation.z=.25;u.aR.rotation.z=-.25}
+  else if(k==='down'){u.lL.rotation.x=u.lR.rotation.x=.05;u.aL.rotation.x=u.aR.rotation.x=0;u.aL.rotation.z=-.5;u.aR.rotation.z=.5}}
+const BR_HUM={jab:{Lx:-1.55,Lz:.05,Ly:0,Le:.12,Rx:-1,Re:1.8,tw:.3},cross:{Rx:-1.55,Rz:.05,Ry:0,Re:.12,Lx:-1,Le:1.8,tw:-.4},kick:{kw:1,kx:-1.55,kk:.15,ky:0,sp:-.2,Lx:-.8,Rx:-.8,Le:1.6,Re:1.6},hit:HS.hit,down:HS.down,cuffed:{Lx:.55,Lz:-.25,Le:.9,Rx:.55,Rz:-.25,Re:.9}};
+function brHumPose(u,p){const P=BR_HUM[u.brK];if(!P)return;const w=u.brK==='down'?1:u.brW;for(const k in P)p[k]=(p[k]||0)+(P[k]-(p[k]||0))*w}
+/* lying down / getting up: the whole avatar tips over backwards */
+function brMeBody(dt){const me=TOWN.me,M=BR.me;if(M.carried)return;if(!M.ko&&Math.abs(me.rotation.x)<1e-3){if(me.rotation.x){me.rotation.x=0;me.position.y=0}return}me.rotation.order='YXZ';const want=M.ko&&!M.carried?-Math.PI/2:0;me.rotation.x+=(want-me.rotation.x)*Math.min(1,dt*7);if(!M.carried)me.position.y=-me.rotation.x/(Math.PI/2)*.32}
+/* ---- townsfolk in a fight */
+function brAgentTick(a,dt){const B=a.br,F=brFree(a);B.t+=dt;B.hitT=Math.max(0,(B.hitT||0)-dt);
+  if(F.kx||F.kz){brStep(F,F.kx,F.kz,Math.hypot(F.kx,F.kz),dt);F.kx*=Math.max(0,1-dt*7);F.kz*=Math.max(0,1-dt*7);if(Math.abs(F.kx)+Math.abs(F.kz)<.05)F.kx=F.kz=0}
+  a.ph=(a.ph||0);
+  if(B.st==='down'){if(typeof brDownTick==='function')brDownTick(a,dt);return}
+  if(B.st==='carry'||B.st==='gone'||B.st==='cuffed'||B.st==='held')return;
+  if(B.st==='watch'){B.t2=(B.t2||0)+dt;const q=brPos(B.foe);brFace(F,q.x,q.z,dt);if(B.t2>B.dur||brDown(B.foe)&&B.t2>3){brRelease(a)}return}
+  if(B.hitT>0)return;
+  const q=brPos(B.foe),dx=q.x-F.x,dz=q.z-F.z,d=Math.hypot(dx,dz);
+  if(B.st==='flee'){if(d<9)brStep(F,-dx,-dz,a.old?2.2:3.4,dt);a.ph+=dt*16;brFace(F,F.x-dx,F.z-dz,dt);if(B.t>B.dur){brRelease(a);if(a.hp<a.max)a.hpT=brNow()}return}
+  /* fight: close in, face, swing */
+  if(brDown(B.foe)){B.st='watch';B.t2=0;B.dur=2.5;if(Math.random()<.5)brSay(a,brPick(['哼！','活該！','下次小心點！']));return}
+  if(d>14||B.t>45){brRelease(a);return}
+  if(a.hp/a.max<.25&&!B.fl&&Math.random()<dt*.6){B.fl=1;B.st='flee';B.t=0;B.dur=6;brSay(a,brPick(BR_SAY.flee));return}
+  brFace(F,q.x,q.z,dt);
+  if(B.atk>0){const K=BRK[B.kind],el=K.t*1.15-B.atk;B.atk-=dt;if(!B.done&&el>=K.hit*1.15){B.done=1;const fx=Math.sin(F.yaw),fz=Math.cos(F.yaw);if(d<K.r+.1&&(dx*fx+dz*fz)/(d||1)>.3&&Math.random()<(B.foe===BR_ME?.75:.7)){const dm=(K.dmg[0]+Math.random()*(K.dmg[1]-K.dmg[0]))*(B.foe===BR_ME?.7:.85)*(a.old?.6:1);brHurt(B.foe,dm,a,B.kind==='kick')}else SFX.whiff()}if(B.atk<=0)B.atk=0;return}
+  B.cd=(B.cd||0)-dt;
+  if(d>1.05){brStep(F,dx,dz,a.old?1.6:2.6,dt);a.ph+=dt*15}else if(d<.7)brStep(F,-dx,-dz,1.2,dt);
+  if(d<1.4&&B.cd<=0){B.kind=Math.random()<.22?'kick':Math.random()<.5?'jab':'cross';B.atk=BRK[B.kind].t*1.15;B.done=0;B.cd=(a.old?1.4:.75)+Math.random()*.8}}
+/* downed people without help (until the ambulance below takes over): get up after a while */
+function brDownTick(a,dt){if(a.br.t>10){a.hp=a.max*.35;a.hpT=brNow();brRelease(a)}}
+/* drawing a townsperson who is off the road (fighting, running away, lying down): same instanced figure, own pose */
+function brSimDraw(a,i,M,o,m,pm){const B=a.br,F=a.fr,h=a.h||1;if(B&&B.hide)return false;let y=0,rx=0,yaw=F.yaw;
+  const st=B?B.st:'';if(st==='down'||st==='carry'){y=(F.y||0)+.2*h;rx=-Math.PI/2}
+  else if(B&&B.hitT>0)rx=-.28*(B.hitT/.3);
+  o.rotation.order='YXZ';o.position.set(F.x,y+(st==='flee'||st==='fight'?Math.abs(Math.sin(a.ph))*.03:0),F.z);o.rotation.set(rx,yaw,0);o.scale.setScalar(h);o.updateMatrix();pm.copy(o.matrix);
+  const put=(mesh,idx,lx,ly,lz,rx,sx)=>{o.position.set(lx,ly,lz);o.rotation.set(rx||0,0,0);o.scale.set(sx||1,1,sx||1);o.updateMatrix();m.multiplyMatrices(pm,o.matrix);mesh.setMatrixAt(idx,m)};
+  put(M.body,i,0,.72,0,a.old?.12:0);put(M.head,i,0,1.27-(a.old?.04:0),a.old?.08:0);put(M.hair,i,0,1.31-(a.old?.04:0),a.old?.06:-.02,-.25);
+  let lL=0,lR=0,aL=0,aR=0,azL=0;const sw=Math.sin(a.ph||0);
+  if(st==='fight'||st==='flee'){const run=st==='flee'||(F.mv);lL=sw*.6;lR=-sw*.6;aL=st==='fight'?-1.05:-sw*.7;aR=st==='fight'?-.95:sw*.7;
+    if(st==='fight'&&B.atk>0){const K=BRK[B.kind],T=K.t*1.15,el=T-B.atk,hh=K.hit*1.15,w=el<hh?el/hh:Math.max(0,1-(el-hh)/(T-hh));if(B.kind==='kick'){lR=-1.45*w;lL=.1}else if(B.kind==='jab')aL=-1.05-.55*w;else aR=-.95-.65*w}}
+  else if(st==='down'||st==='carry'){aL=.0;aR=0}
+  else if(st==='cuffed'||st==='held'){aL=aR=.55;lL=sw*.5;lR=-sw*.5}
+  else if(st==='watch'){aL=aR=-.2}
+  put(M.leg,i*2,-.1,.46,0,lL);put(M.leg,i*2+1,.1,.46,0,lR);put(M.arm,i*2,-.25,.96,st==='cuffed'||st==='held'?-.08:0,aL);put(M.arm,i*2+1,.25,.96,st==='cuffed'||st==='held'?-.08:0,aR);
+  o.position.set(0,-50,0);o.rotation.set(0,0,0);o.scale.set(0,0,0);o.updateMatrix();M.umb.setMatrixAt(i,o.matrix);
+  if(a.ci!==i){simColors(a,i);a.ci=i}return true}
+/* townsfolk now and then start a fight with each other (never in a safe zone, never the elderly) */
+function brNpcFights(dt){BR.nT-=dt;if(BR.nT>0)return;BR.nT=3;const me=TOWN.me.position;let busy=0;for(const a of SIM.list)if(a.br&&a.br.st==='fight'&&a.br.foe!==BR_ME)busy++;if(busy>=(BR.lots?6:2))return;
+  if(Math.random()>(BR.lots?.6:.07))return;
+  const C=SIM.list.filter(a=>!a.br&&!a.old&&a.p&&Math.hypot(a.p.x-me.x,a.p.z-me.z)<32&&Math.hypot(a.p.x-me.x,a.p.z-me.z)>3);
+  for(let n=0;n<6&&C.length;n++){const a=C[Math.floor(Math.random()*C.length)];let b=null,bd=3.2;for(const c of C){if(c===a)continue;const d=Math.hypot(c.p.x-a.p.x,c.p.z-a.p.z);if(d<bd){bd=d;b=c}}
+    if(!b||brSafe(a.p.x,a.p.z)||brSafe(b.p.x,b.p.z))continue;brHP(a);brHP(b);brFree(a);brFree(b);
+    a.br={st:'fight',foe:b,cd:1.2,t:0,decided:1,said:1,npc:1};b.br={st:'fight',foe:a,cd:1.6,t:0,decided:1,said:1,npc:1};brSay(a,brPick(BR_SAY.start));setTimeout(()=>{if(b.br&&b.br.st==='fight')brSay(b,brPick(BR_SAY.reply))},900);brEvent('fight',a,b);
+    /* people nearby stop and look */
+    for(const c of C){if(c===a||c===b||c.br)continue;const d=Math.hypot(c.p.x-a.p.x,c.p.z-a.p.z);if(d<8&&Math.random()<.45){brFree(c);c.br={st:'watch',foe:a,t:0,t2:0,dur:4+Math.random()*5};if(Math.random()<.25)brSay(c,brPick(BR_SAY.watch))}}
+    return}}
+/* ---- the tick (runs after the police, outdoors in the real town) */
+function brTick(dt){if(!BR.on||!TOWN.real||!TOWN.me||TOWN.metro||TOWN.stn||TOWN.tp||G.mode!=='town')return;brUI();if(!BR.hosp)brHospLoad();
+  const M=BR.me;
+  {const f=keys.has('KeyF')&&!TOWN.ui&&!NAV.open,s=!!touchH.s;if((f&&!BR.pF)||(s&&!BR.pS))brPlayerAtk();BR.pF=f;BR.pS=s}
+  brPlayerTick(dt);
+  for(const a of SIM.list)if(a.br)brAgentTick(a,dt);
+  if(!BR.me.ko)brNpcFights(dt);
+  if(typeof brHelpTick==='function')brHelpTick(dt);
+  if(typeof brPoliceTick==='function')brPoliceTick(dt);
+  BR.ev.length=0;
+  brMeBody(dt);brFxTick(dt);brBarsDraw();brHud();
+  if(BR.msgT>0){BR.msgT-=dt;if(BR.msgT<=0)show('#brMsg',0)}}
+/* while you are knocked out (or carried, or under arrest) you can't walk */
+{const _tf=townFrame;townFrame=function(dt){if(BR.me.ko||BR.me.lock){const K=[...keys],T={...touchH};keys.clear();for(const k in touchH)touchH[k]=0;TOWN.tgt=null;TOWN.hold=null;try{_tf(dt)}finally{K.forEach(k=>keys.add(k));Object.assign(touchH,T)}}else _tf(dt)}}
+{const _po=poTick;poTick=function(dt){_po(dt);brTick(dt)}}
+{const _ac=animChibi;animChibi=function(g,moving,dt){_ac(g,moving,dt);if(g===TOWN.me&&BR.on)brPose(g)}}
+/* ---------- ambulance (救護車): whoever is knocked out is picked up and taken to the nearest real hospital with an emergency room ----------
+   map/hospitals.json: the real hospitals in the map areas from OpenStreetMap (amenity=hospital with emergency=yes or a mapped emergency_ward_entrance),
+   with the ER door and the road point where the ambulance stops (tools: modeling/map/hospitals.py). Each hospital gets an ER canopy with an 急診 sign and a name sign.
+   The ambulance, its interior (bench, cabinets, monitor, oxygen, IV pole), the stretcher and the two paramedics are built here from simple shapes in the town's toon style.
+   It drives the real streets (navRoute), parks, the rear doors open, the stretcher comes out, the patient is lifted on and wheeled in, and off it goes with the siren.
+   If you are the one knocked out you ride along inside (the roof is cut away so you see the interior) and wake up at the ER door. */
+const BRA={jobs:[],q:[],mod:null,hs:new Map()};
+/* ---- shared pieces */
+function brMat(c){return twm(c)}
+function brBasic(c){return new THREE.MeshBasicMaterial({color:c})}
+function brBox(w,h,d,c,x,y,z,to,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||brMat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;if(to)to.add(m);return m}
+function brCyl(r1,r2,h,c,x,y,z,to,seg,mat){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg||12),mat||brMat(c));m.position.set(x,y,z);m.castShadow=true;if(to)to.add(m);return m}
+function brDecal(tex,w,h,x,y,z,ry,to){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,transparent:true}));m.position.set(x,y,z);m.rotation.y=ry||0;to.add(m);return m}
+function brCanvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t}
+function brStar(g,x,y,r,col){g.save();g.translate(x,y);g.fillStyle=col;for(let k=0;k<3;k++){g.save();g.rotate(k*Math.PI/3);g.fillRect(-r*.28,-r,r*.56,r*2);g.restore()}g.restore()}   // star of life
+/* ---- the ambulance: front +Z, origin = ground centre, 1.8 wide, 4.6 long */
+function brAmbModel(){if(BRA.mod)return BRA.mod.clone(true);const g=new THREE.Group(),W='#f4f4f0',RED='#d4232b',GL='#25384f',DK='#22262b',IN='#dfe5e8';
+  const side=brCanvasTex(512,128,(c,w,h)=>{c.clearRect(0,0,w,h);c.fillStyle='#d4232b';c.fillRect(0,46,w,30);c.fillStyle='#f2c500';c.fillRect(0,78,w,8);c.font='900 40px "Noto Sans TC",sans-serif';c.fillStyle='#d4232b';c.textAlign='center';c.fillText('救護車  AMBULANCE',w/2,34);brStar(c,w-42,100,20,'#1f5fbf');c.fillStyle='#fff';c.font='900 22px "Noto Sans TC",sans-serif';c.fillText('119',w/2,70)});
+  const back=brCanvasTex(256,128,(c,w,h)=>{c.clearRect(0,0,w,h);brStar(c,w/2,52,40,'#1f5fbf');c.fillStyle='#d4232b';c.fillRect(0,100,w,18);c.font='900 26px sans-serif';c.fillStyle='#fff';c.textAlign='center';c.fillText('119',w/2,116)});
+  const hoodT=brCanvasTex(256,64,(c,w,h)=>{c.fillStyle='#f4f4f0';c.fillRect(0,0,w,h);c.font='900 44px sans-serif';c.fillStyle='#d4232b';c.textAlign='center';c.save();c.translate(w/2,h/2+15);c.scale(-1,1);c.fillText('AMBULANCE',0,0);c.restore()});
+  /* cab */
+  const cab=new THREE.Group();g.add(cab);
+  brBox(1.78,.75,1.4,W,0,.72,1.55,cab);                                   // lower cab + bonnet
+  const hood=brBox(1.7,.06,.8,W,0,1.11,1.85,cab);hood.material=new THREE.MeshToonMaterial({map:hoodT,gradientMap:twGrad});
+  brBox(1.78,.7,.8,W,0,1.45,1.05,cab);                                    // cab top
+  brBox(1.62,.52,.05,GL,0,1.48,1.46,cab).rotation.x=-.32;                   // windscreen
+  for(const s of[-1,1]){brBox(.04,.42,.62,GL,s*.9,1.5,1.05,cab)}           // side windows
+  brBox(1.8,.22,.12,DK,0,.42,2.3,cab);                                     // bumper
+  for(const s of[-1,1]){brBox(.3,.14,.04,'#fff8d0',s*.6,.82,2.26,cab,brBasic('#fff8d0'))}   // headlights
+  brBox(.9,.18,.04,'#30343a',0,.78,2.27,cab);                               // grille
+  /* light bar on the cab: red / blue halves flash */
+  const lr=brBox(.62,.13,.3,'#ff2a2a',-.36,1.86,1.05,g,new THREE.MeshBasicMaterial({color:'#ff2a2a'}));lr.name='lightR';
+  const lb=brBox(.62,.13,.3,'#2a6bff',.36,1.86,1.05,g,new THREE.MeshBasicMaterial({color:'#2a6bff'}));lb.name='lightB';
+  /* patient compartment: thin panels so the inside is really there */
+  const box=new THREE.Group();box.name='box';g.add(box);const L=3.05,Z0=-2.3,Z1=Z0+L,Y0=.45,H=1.95,Wd=1.84,t=.05,zc=(Z0+Z1)/2;
+  brBox(Wd,t,L,DK,0,Y0,zc,box);                                             // floor (under)
+  brBox(Wd-2*t,.02,L-.06,'#9aa3a8',0,Y0+.035,zc,box);                       // floor lining
+  for(const s of[-1,1]){const w=brBox(t,H,L,W,s*(Wd/2-t/2),Y0+H/2,zc,box);brDecal(side,2.9,.72,s*(Wd/2+.003),Y0+1.15,zc,s>0?Math.PI/2:-Math.PI/2,box);brBox(.02,H-.1,L-.1,IN,s*(Wd/2-t-.012),Y0+H/2,zc,box)}
+  brBox(Wd,H,t,W,0,Y0+H/2,Z1-t/2,box);brBox(Wd-.12,H-.1,.02,IN,0,Y0+H/2,Z1-t-.012,box);   // front wall (to the cab)
+  const roof=new THREE.Group();roof.name='roof';box.add(roof);brBox(Wd+.04,t,L+.04,W,0,Y0+H+t/2,zc,roof);brBox(Wd-.2,.02,L-.3,IN,0,Y0+H-.012,zc,roof);
+  for(const s of[-1,1])brBox(.16,.1,.16,'#ff2a2a',s*.8,Y0+H+.08,Z0+.12,roof,new THREE.MeshBasicMaterial({color:s<0?'#ff2a2a':'#2a6bff'})).name=s<0?'lightR':'lightB';
+  brBox(Wd,.12,.16,DK,0,.4,Z0-.08,box);                                     // rear step
+  for(const s of[-1,1])brBox(.12,.22,.04,'#c0161c',s*.78,.75,Z0-.02,box,brBasic('#e0262c'));   // tail lights
+  /* inside: bench on the left, cabinets and monitor on the right, oxygen, IV pole, ceiling light */
+  const inn=new THREE.Group();inn.name='interior';box.add(inn);
+  brBox(.48,.42,1.5,'#3b5f8c',-.6,Y0+.24,zc+.2,inn);brBox(.48,.1,1.5,'#4f7bb0',-.6,Y0+.5,zc+.2,inn);brBox(.08,.5,1.5,'#4f7bb0',-.83,Y0+.8,zc+.2,inn);   // bench + back
+  brBox(.36,.5,2.2,'#e8ecef',.72,Y0+1.5,zc-.1,inn);for(let k=0;k<4;k++)brBox(.02,.44,.5,'#b9c2c8',.53,Y0+1.5,zc-.9+k*.55,inn);   // overhead cabinets
+  brBox(.36,.7,.5,'#e8ecef',.72,Y0+.36,Z1-.35,inn);                          // low cabinet by the cab wall
+  const mon=brBox(.42,.3,.06,'#1d2228',.35,Y0+1.35,Z1-.1,inn);brBox(.36,.22,.01,'#1d2228',.35,Y0+1.35,Z1-.135,inn,new THREE.MeshBasicMaterial({map:brCanvasTex(128,80,(c,w,h)=>{c.fillStyle='#071a10';c.fillRect(0,0,w,h);c.strokeStyle='#33ff7a';c.lineWidth=3;c.beginPath();for(let x=0;x<w;x++){const u=(x%42)/42;const y=u>.4&&u<.46?10:u>.46&&u<.52?62:40;x?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();c.fillStyle='#ffe14a';c.font='bold 18px sans-serif';c.fillText('72',w-30,22)})}));
+  brCyl(.1,.1,.75,'#2e9e5b',-.62,Y0+.5,Z1-.25,inn);brCyl(.05,.08,.1,'#c9c9c9',-.62,Y0+.92,Z1-.25,inn);   // oxygen
+  brCyl(.015,.015,1.5,'#b9c2c8',.08,Y0+.75,Z0+.45,inn,6);brBox(.14,.2,.05,'#dff1ff',.08,Y0+1.42,Z0+.45,inn,new THREE.MeshBasicMaterial({color:'#dff1ff',transparent:true,opacity:.85}));   // IV pole + bag
+  brBox(.5,.02,1.2,'#fffbe8',0,Y0+H-.03,zc,inn,brBasic('#fffbe8'));          // ceiling light
+  brBox(.7,.06,2.0,'#8a9399',.22,Y0+.08,zc-.05,inn);                          // stretcher rails on the floor
+  /* rear doors: hinged at the outer edges */
+  const doorTex=brCanvasTex(128,256,(c,w,h)=>{c.fillStyle='#f4f4f0';c.fillRect(0,0,w,h);c.fillStyle='#25384f';c.fillRect(14,18,w-28,70);c.fillStyle='#d4232b';c.fillRect(0,150,w,26);c.fillStyle='#f2c500';c.fillRect(0,178,w,8)});
+  for(const s of[-1,1]){const d=new THREE.Group();d.name=s<0?'doorL':'doorR';d.position.set(s*Wd/2,Y0,Z0);box.add(d);const p=brBox(Wd/2-.02,H-.06,t,W,-s*(Wd/4-.01),H/2,-t/2,d);p.material=[brMat(W),brMat(W),brMat(W),brMat(W),new THREE.MeshToonMaterial({color:'#eef0f0',gradientMap:twGrad}),new THREE.MeshToonMaterial({map:doorTex,gradientMap:twGrad})];
+    brDecal(back,.55,.28,-s*(Wd/4-.01),H*.62,-t-.004,Math.PI,d)}
+  /* wheels */
+  const wG=new THREE.CylinderGeometry(.34,.34,.24,16);wG.rotateZ(Math.PI/2);
+  for(const[x,z]of[[-.82,1.45],[.82,1.45],[-.82,-1.5],[.82,-1.5]]){const w=new THREE.Mesh(wG,brMat('#1c1d20'));w.position.set(x,.34,z);w.name='wheel';w.castShadow=true;g.add(w);const hub=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.25,10).rotateZ(Math.PI/2),brMat('#b9bec4'));w.add(hub)}
+  BRA.mod=g;return g.clone(true)}
+function brAmbMesh(){const g=brAmbModel(),U={W:[],Lr:[],Lb:[]};g.traverse(o=>{if(o.name==='wheel')U.W.push(o);if(o.isMesh&&o.name==='lightR'){o.material=o.material.clone();U.Lr.push(o.material)}if(o.isMesh&&o.name==='lightB'){o.material=o.material.clone();U.Lb.push(o.material)}});
+  U.dL=g.getObjectByName('doorL');U.dR=g.getObjectByName('doorR');U.roof=g.getObjectByName('roof');g.userData=U;tScene.add(g);return g}
+/* ---- the stretcher (擔架床): frame, mattress, pillow, side rails, folding legs on castors. Head at -Z. setH(h) raises / lowers it */
+function brStretcher(){const g=new THREE.Group(),top=new THREE.Group(),legs=new THREE.Group();g.add(legs,top);
+  brBox(.6,.06,1.9,'#aeb6bc',0,0,0,top);brBox(.56,.1,1.84,'#3d7cc9',0,.08,0,top);brBox(.5,.08,.36,'#f4f6f8',0,.16,-.7,top);brBox(.54,.015,1.1,'#f4f6f8',0,.14,.25,top);   // frame, mattress, pillow, sheet
+  for(const s of[-1,1]){brBox(.025,.025,1.3,'#c8ced3',s*.32,.2,0,top);brBox(.025,.14,.025,'#c8ced3',s*.32,.13,-.6,top);brBox(.025,.14,.025,'#c8ced3',s*.32,.13,.6,top)}
+  brBox(.6,.03,.03,'#2a2d31',0,.05,-1.0,top);brBox(.6,.03,.03,'#2a2d31',0,.05,1.0,top);   // push handles
+  for(const[x,z]of[[-.24,-.75],[.24,-.75],[-.24,.75],[.24,.75]]){brCyl(.022,.022,1,'#c8ced3',x,.5,z,legs,6);brCyl(.06,.06,.05,'#1c1d20',x,.06,z,g,10).rotation.z=Math.PI/2}
+  brBox(.52,.03,.03,'#c8ced3',0,.2,-.75,legs);brBox(.52,.03,.03,'#c8ced3',0,.2,.75,legs);
+  g.userData={top,legs,h:.9,setH(h){this.h=h;top.position.y=h-.11;legs.scale.y=Math.max(.05,h-.2);legs.position.y=.08}};g.userData.setH(.9);tScene.add(g);return g}
+/* ---- paramedics: navy with orange reflective bands, white helmet */
+function brMedic(){const g=new THREE.Group(),m=c=>brMat(c),L=(geo,c,x,y,z,to)=>{const k=new THREE.Mesh(geo,m(c));k.position.set(x,y,z);k.castShadow=true;(to||g).add(k);return k};
+  L(new THREE.CylinderGeometry(.2,.23,.56,10),'#1f2c48',0,.73,0);L(new THREE.CylinderGeometry(.215,.235,.07,10),'#ff7a1a',0,.82,0);L(new THREE.CylinderGeometry(.235,.235,.05,10),'#d9e24a',0,.6,0);
+  L(new THREE.SphereGeometry(.25,12,10),['#f2cfb1','#e0ac85','#d6a57f'][Math.floor(Math.random()*3)],0,1.27,0);const hm=L(new THREE.SphereGeometry(.27,12,8,0,Math.PI*2,0,Math.PI*.5),'#f4f4f0',0,1.32,0);hm.scale.y=.9;
+  const limb=(x,y,len,r,c)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);L(new THREE.CylinderGeometry(r,r*.9,len,7),c,0,-len/2,0,p);return p};
+  g.userData={lL:limb(-.1,.46,.44,.075,'#1f2c48'),lR:limb(.1,.46,.44,.075,'#1f2c48'),aL:limb(-.26,.96,.38,.06,'#1f2c48'),aR:limb(.26,.96,.38,.06,'#1f2c48'),ph:Math.random()*6};tScene.add(g);return g}
+function brMedicAnim(g,walk,dt,pose){const u=g.userData;u.ph+=dt*(walk?9:0);const s=Math.sin(u.ph)*(walk?1:0);u.lL.rotation.x=s*.6;u.lR.rotation.x=-s*.6;
+  if(pose==='push'){u.aL.rotation.x=u.aR.rotation.x=-1.25}else if(pose==='lift'){u.aL.rotation.x=u.aR.rotation.x=-1.5}else if(pose==='sit'){u.lL.rotation.x=u.lR.rotation.x=-1.4;u.aL.rotation.x=u.aR.rotation.x=-.5}else{u.aL.rotation.x=-s*.5;u.aR.rotation.x=s*.5}}
+/* ---- hospitals on the map: ER canopy with a lit 急診 sign at the real ER door, a name sign with a red cross */
+function brHospDress(){const me=TOWN.me.position;if(!BR.hosp)return;for(const h of BR.hosp){const d=Math.hypot(h.x-me.x,h.z-me.z),have=BRA.hs.get(h);
+    if(d<170&&!have){BRA.hs.set(h,brHospBuild(h))}else if(d>230&&have){tScene.remove(have);BRA.hs.delete(h)}}}
+function brHospBuild(h){const g=new THREE.Group(),dx=h.bay[0]-h.door[0],dz=h.bay[1]-h.door[1],L=Math.hypot(dx,dz)||1,yaw=L>.3?Math.atan2(dx,dz):Math.atan2(h.door[0]-h.x,h.door[1]-h.z);
+  g.position.set(h.door[0],0,h.door[1]);g.rotation.y=yaw;tScene.add(g);
+  /* canopy: from the door out towards the road */
+  const D=Math.min(4.2,Math.max(2.4,L+.6));brBox(3.6,.16,D,'#e9ecef',0,2.35,D/2-.3,g);brBox(3.7,.06,D+.1,'#b7c0c7',0,2.25,D/2-.3,g);
+  for(const s of[-1,1])brCyl(.08,.08,2.3,'#9aa3a8',s*1.65,1.15,D-.45,g);
+  const er=brCanvasTex(512,128,(c,w,hh)=>{c.fillStyle='#c8141c';c.fillRect(0,0,w,hh);c.fillStyle='#fff';c.font='900 64px "Noto Sans TC",sans-serif';c.textAlign='center';c.fillText('急診',w*.36,80);c.font='900 30px sans-serif';c.fillText('EMERGENCY',w*.36,118);c.fillStyle='#fff';c.fillRect(w-110,24,24,80);c.fillRect(w-138,52,80,24)});
+  const sm=new THREE.MeshBasicMaterial({map:er});const sg=new THREE.Mesh(new THREE.BoxGeometry(2.6,.62,.1),[brMat('#c8141c'),brMat('#c8141c'),brMat('#c8141c'),brMat('#c8141c'),sm,sm]);sg.position.set(0,2.75,D-.3);g.add(sg);
+  /* name sign: two posts, a white board with the name, a red cross on top */
+  const nm=brCanvasTex(1024,192,(c,w,hh)=>{c.fillStyle='#ffffff';c.fillRect(0,0,w,hh);c.fillStyle='#c8141c';c.fillRect(0,hh-22,w,22);c.fillStyle='#1d3b6a';c.font='900 '+(h.n.length>9?62:78)+'px "Noto Sans TC",sans-serif';c.textAlign='center';c.fillText(h.n,w/2,h.en?92:112);if(h.en){c.font='700 38px sans-serif';c.fillStyle='#4a5560';c.fillText(h.en,w/2,150)}});
+  const s=new THREE.Group();s.position.set(3.4,0,D-.2);g.add(s);for(const q of[-1,1])brCyl(.06,.06,2.3,'#7c868e',q*1.2,1.15,0,s);const nmM=new THREE.MeshBasicMaterial({map:nm});brBox(3,.58,.1,'#fff',0,2.1,0,s,[brMat('#ddd'),brMat('#ddd'),brMat('#ddd'),brMat('#ddd'),nmM,nmM]);
+  brBox(.16,.56,.1,'#c8141c',0,2.72,0,s,brBasic('#e0161e'));brBox(.56,.16,.1,'#c8141c',0,2.72,0,s,brBasic('#e0161e'));
+  /* the floor in front of the ER: a painted ambulance bay */
+  const bay=new THREE.Mesh(new THREE.PlaneGeometry(3.4,Math.max(2,D)),new THREE.MeshBasicMaterial({map:brCanvasTex(128,128,(c,w,hh)=>{c.fillStyle='#4a4f55';c.fillRect(0,0,w,hh);c.strokeStyle='#f2c500';c.lineWidth=8;c.strokeRect(6,6,w-12,hh-12);c.fillStyle='#fff';c.font='900 30px sans-serif';c.textAlign='center';c.fillText('救護車',w/2,72)}),transparent:true,opacity:.9}));
+  bay.rotation.x=-Math.PI/2;bay.rotation.z=Math.PI;bay.position.set(0,.025,D/2-.3);g.add(bay);return g}
+/* ---- driving along a polyline (the route): position, heading, slows for corners and for the player standing in front */
+function brPath(P){const C=[0];for(let i=1;i<P.length;i++)C.push(C[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return{P,C,L:C[C.length-1],s:0,k:0}}
+function brAt(R,s,off){const P=R.P,C=R.C;s=Math.max(0,Math.min(R.L,s));let k=R.k||0;while(k<P.length-2&&C[k+1]<s)k++;while(k>0&&C[k]>s)k--;R.k=k;const p=P[k],q=P[k+1]||p,L=(C[k+1]-C[k])||1e-6,t=(s-C[k])/L,dx=(q[0]-p[0])/L,dz=(q[1]-p[1])/L;
+  return{x:p[0]+(q[0]-p[0])*t-dz*(off||0),z:p[1]+(q[1]-p[1])*t+dx*(off||0),yaw:Math.atan2(dx,dz)}}
+function brTurnAhead(R,s,look){const a=brAt(R,s,0),b=brAt(R,Math.min(R.L,s+look),0);let d=b.yaw-a.yaw;return Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))}
+function brDrive(V,dt,vmax,isMe){const R=V.R;let want=vmax;const left=R.L-R.s;want=left<.05?0:Math.min(want,Math.max(.6,left*.9));if(brTurnAhead(R,R.s,7)>.6)want=Math.min(want,3);
+  if(!isMe&&left>9){const me=TOWN.me.position,fx=Math.sin(V.yaw),fz=Math.cos(V.yaw),dx=me.x-V.x,dz=me.z-V.z,ah=dx*fx+dz*fz,sd=Math.abs(dx*fz-dz*fx);if(ah>0&&ah<5&&sd<1.4&&!BR.me.carried)want=0}
+  V.v=(V.v||0)+Math.max(-8*dt,Math.min(3.5*dt,want-(V.v||0)));R.s=Math.min(R.L,R.s+V.v*dt);const off=left<6?Math.min(1.1,V.off+.5*(1-left/6)):V.off,p=brAt(R,R.s,off);
+  const dy=Math.atan2(Math.sin(p.yaw-V.yaw),Math.cos(p.yaw-V.yaw));V.yaw+=dy*Math.min(1,dt*5);V.x+=(p.x-V.x)*Math.min(1,dt*8);V.z+=(p.z-V.z)*Math.min(1,dt*8);return left<.25&&V.v<.3}
+function brCarSnap(x,z){const sn=poSnap(x,z,true);if(!sn)return null;const e=NAV.net.E[sn.e],p=e.P[sn.k],q=e.P[sn.k+1],L=e.C[sn.k+1]-e.C[sn.k]||1e-6,t=(sn.s-e.C[sn.k])/L;return{e:sn.e,k:sn.k,s:sn.s,t,x:p[0]+(q[0]-p[0])*t,z:p[1]+(q[1]-p[1])*t,d:sn.d}}
+function brRoute(ax,az,bx,bz){const A=brCarSnap(ax,az),B=brCarSnap(bx,bz)||navSnap(bx,bz);if(!A||!B)return null;const P=navRoute(A,B);return P&&P.length>1?P:null}
+/* where an ambulance comes from: a drivable road 45-70 away (or from the hospital if it is close) */
+function brAmbStart(x,z){for(let n=0;n<10;n++){const an=Math.random()*Math.PI*2,r=45+Math.random()*25,sn=brCarSnap(x+Math.sin(an)*r,z+Math.cos(an)*r);if(sn&&sn.d<8&&Math.hypot(sn.x-x,sn.z-z)>35)return sn}return null}
+function brNearestHosp(x,z){let b=null,bd=1e9;for(const h of BR.hosp||[]){const d=Math.hypot(h.x-x,h.z-z);if(d<bd){bd=d;b=h}}return b}
+function brVehDraw(V,dt){const g=V.g,U=g.userData;g.position.set(V.x,0,V.z);g.rotation.y=V.yaw;for(const w of U.W)w.rotation.x+=(V.v||0)*dt/.34;
+  V.fl=(V.fl||0)+dt;const ph=Math.floor(V.fl*5)%4,on=V.lights!==false,a=on&&ph<2,b=on&&ph>=2;for(const m of U.Lr)m.color.set(a?'#ff2a2a':'#5a1010');for(const m of U.Lb)m.color.set(b?'#2a6bff':'#10204a');
+  /* siren while driving near you */
+  if(V.siren&&V.v>1){const d=Math.hypot(V.x-TOWN.me.position.x,V.z-TOWN.me.position.z);V.sT=(V.sT||0)-dt;if(V.sT<=0&&d<70){V.sT=.55;V.sH=!V.sH;tone(V.sH?960:760,V.sH?960:760,.5,'triangle',.05*Math.max(0,1-d/70))}}
+  /* you can't walk through it */
+  if(!BR.me.carried&&!BR.me.lock){const me=TOWN.me.position,c=Math.cos(V.yaw),sn=Math.sin(V.yaw),dx=me.x-V.x,dz=me.z-V.z,lx=dx*c-dz*sn,lz=dx*sn+dz*c,hx=(V.hx||1.0)+.3,hz=(V.hz||2.35)+.3;
+    if(Math.abs(lx)<hx&&Math.abs(lz)<hz){let nx=lx,nz=lz;if(hx-Math.abs(lx)<hz-Math.abs(lz))nx=Math.sign(lx||1)*hx;else nz=Math.sign(lz||1)*hz;me.x=V.x+nx*c+nz*sn;me.z=V.z-nx*sn+nz*c}}}
+/* local -> world for a vehicle */
+function brL2W(V,lx,lz){const c=Math.cos(V.yaw),s=Math.sin(V.yaw);return{x:V.x+lx*c+lz*s,z:V.z-lx*s+lz*c}}
+/* ---- one ambulance call */
+function brCall(v){if(BRA.jobs.some(j=>j.v===v)||BRA.q.includes(v))return;BRA.q.push(v)}
+function brJobStart(v){const at=brPos(v),S=brAmbStart(at.x,at.z),stop=brCarSnap(at.x,at.z);if(!S||!stop)return null;const P=navRoute(S,stop);if(!P||P.length<2)return null;
+  const g=brAmbMesh(),V={g,x:S.x,z:S.z,yaw:0,v:0,off:.9,R:brPath(P),siren:true};const p=brAt(V.R,0,V.off);V.x=p.x;V.z=p.z;V.yaw=p.yaw;
+  const J={v,V,st:'drive',t:0,m:[brMedic(),brMedic()],str:brStretcher(),door:0,hosp:brNearestHosp(at.x,at.z)};J.m.forEach(m=>m.visible=false);J.str.visible=false;
+  if(v===BR_ME)brMsg('救護車在路上了','An ambulance is on its way',3);return J}
+function brJobEnd(J){tScene.remove(J.V.g);J.m.forEach(m=>tScene.remove(m));tScene.remove(J.str);BRA.jobs.splice(BRA.jobs.indexOf(J),1)}
+/* where the stretcher sits inside (local to the ambulance): along the right of the floor */
+const BR_IN={x:.22,z:-.95,h:.78},BR_OUT=-3.35;
+function brPlaceStr(J,lx,lz,h,yawOff){const V=J.V,w=brL2W(V,lx,lz);J.str.position.set(w.x,0,w.z);J.str.rotation.y=V.yaw+(yawOff||0);J.str.userData.setH(h)}
+/* put the patient on the stretcher (lying, head at the stretcher's -Z end) */
+function brOnStr(J){const S=J.str,y=S.userData.h+.02,yaw=S.rotation.y,fx=Math.sin(yaw),fz=Math.cos(yaw);
+  if(J.v===BR_ME){const me=TOWN.me;me.rotation.order='YXZ';me.rotation.set(-Math.PI/2,yaw,0);me.position.set(S.position.x+fx*.95,y+.3,S.position.z+fz*.95);me.scale.setScalar(1.25*.82)}
+  else{const F=brFree(J.v);F.x=S.position.x+fx*.8;F.z=S.position.z+fz*.8;F.y=y;F.yaw=yaw}}
+function brJobTick(J,dt){const V=J.V,U=V.g.userData,v=J.v;J.t+=dt;const me=TOWN.me.position,isMe=v===BR_ME;
+  if(!isMe&&(!SIM.list.includes(v)||Math.hypot(V.x-me.x,V.z-me.z)>95)){const i=SIM.list.indexOf(v);if(i>=0)SIM.list.splice(i,1);brJobEnd(J);return}
+  const door=k=>{J.door+=(k-J.door)*Math.min(1,dt*3);U.dL.rotation.y=J.door*1.9;U.dR.rotation.y=-J.door*1.9};
+  const rear=(d)=>brL2W(V,0,-2.3-d);
+  const walkTo=(m,x,z,sp)=>{const dx=x-m.position.x,dz=z-m.position.z,d=Math.hypot(dx,dz);if(d>.05){const s=Math.min(d,sp*dt);m.position.x+=dx/d*s;m.position.z+=dz/d*s;m.rotation.y=Math.atan2(dx,dz)}return d<.08};
+  if(J.st==='drive'){if(brDrive(V,dt,7.5,false)){J.st='park';J.t=0;V.v=0}}
+  else if(J.st==='park'){door(1);if(J.t>.9){J.st='out';J.t=0;J.m.forEach((m,k)=>{const p=brL2W(V,k?.5:-.5,-2.1);m.position.set(p.x,0,p.z);m.rotation.y=V.yaw+Math.PI;m.visible=true});J.str.visible=true;J.sz=-1.1}}
+  else if(J.st==='out'){door(1);J.sz=Math.max(BR_OUT,J.sz-dt*1.6);brPlaceStr(J,0,J.sz,J.sz>-2.3?BR_IN.h:Math.min(.9,BR_IN.h+(-2.3-J.sz)*.2));J.m.forEach((m,k)=>{const p=brL2W(V,k?.55:-.55,J.sz-.6);walkTo(m,p.x,p.z,3);brMedicAnim(m,false,dt,'push')});
+    if(J.sz<=BR_OUT){J.st='go';J.t=0}}
+  else if(J.st==='go'){const tg=brPos(v),S=J.str,dx=tg.x-S.position.x,dz=tg.z-S.position.z,d=Math.hypot(dx,dz);const yaw=Math.atan2(dx,dz)+Math.PI;   // the head end goes first
+    S.rotation.y+=Math.atan2(Math.sin(yaw-S.rotation.y),Math.cos(yaw-S.rotation.y))*Math.min(1,dt*4);
+    const stopAt=1.05,mv=d>stopAt;if(mv){const s=Math.min(d-stopAt,1.6*dt);S.position.x+=dx/d*s;S.position.z+=dz/d*s}
+    const fx=Math.sin(S.rotation.y),fz=Math.cos(S.rotation.y),rx=Math.cos(S.rotation.y),rz=-Math.sin(S.rotation.y);
+    walkTo(J.m[0],S.position.x+fx*1.25,S.position.z+fz*1.25,2.2);J.m[0].rotation.y=S.rotation.y+Math.PI;brMedicAnim(J.m[0],mv,dt,'push');
+    walkTo(J.m[1],S.position.x-rx*.6,S.position.z-rz*.6,2.2);brMedicAnim(J.m[1],mv,dt);
+    if(!mv&&J.t>.5){J.st='lift';J.t=0;if(!isMe&&v.br)v.br.st='carry'}}
+  else if(J.st==='lift'){const S=J.str,f=Math.min(1,J.t/1.4);const tg=brPos(v);J.m.forEach((m,k)=>{brMedicAnim(m,false,dt,'lift');m.rotation.y=Math.atan2(tg.x-m.position.x,tg.z-m.position.z)});
+    S.userData.setH(.9-.45*Math.sin(f*Math.PI));
+    if(J.t>.7&&!J.on){J.on=1;if(isMe){BR.me.carried=1}}
+    if(J.on)brOnStr(J);if(J.t>1.6){J.st='back';J.t=0}}
+  else if(J.st==='back'){const S=J.str,p=rear(1.25),dx=p.x-S.position.x,dz=p.z-S.position.z,d=Math.hypot(dx,dz),yaw=V.yaw;   // back to the rear doors, head end first into the ambulance
+    S.rotation.y+=Math.atan2(Math.sin(yaw-S.rotation.y),Math.cos(yaw-S.rotation.y))*Math.min(1,dt*3);const mv=d>.05;if(mv){const s=Math.min(d,1.5*dt);S.position.x+=dx/d*s;S.position.z+=dz/d*s}
+    const fx=Math.sin(S.rotation.y),fz=Math.cos(S.rotation.y);walkTo(J.m[0],S.position.x-fx*1.25,S.position.z-fz*1.25,2.2);J.m[0].rotation.y=S.rotation.y;brMedicAnim(J.m[0],mv,dt,'push');
+    const r2=brL2W(V,.65,-2.3-1.6);walkTo(J.m[1],r2.x,r2.z,2.2);brMedicAnim(J.m[1],mv,dt);brOnStr(J);if(!mv&&Math.abs(Math.atan2(Math.sin(yaw-S.rotation.y),Math.cos(yaw-S.rotation.y)))<.05){J.st='load';J.t=0;J.sz=-2.3-1.25}}
+  else if(J.st==='load'){J.sz=Math.min(BR_IN.z,J.sz+dt*1.3);brPlaceStr(J,J.sz<-2.3?0:BR_IN.x*Math.min(1,(J.sz+2.3)/1.3),J.sz,J.sz<-2.3?.9-(-2.3-J.sz)*.0:BR_IN.h);brOnStr(J);
+    const p=brL2W(V,0,J.sz-1.25);walkTo(J.m[0],p.x,p.z,2);brMedicAnim(J.m[0],true,dt,'push');brMedicAnim(J.m[1],false,dt);
+    if(J.sz>=BR_IN.z){J.st='close';J.t=0;J.m[0].visible=false;const q=brL2W(V,-.6,-.6);J.m[1].position.set(q.x,BR_IN.h-.6+.05+.45-.05,q.z);J.m[1].rotation.y=V.yaw+Math.PI/2;J.m[1].visible=isMe}}
+  else if(J.st==='close'){door(0);brPlaceStr(J,BR_IN.x,BR_IN.z,BR_IN.h);brOnStr(J);if(J.m[1].visible){const q=brL2W(V,-.6,-.6);J.m[1].position.set(q.x,.5,q.z);J.m[1].rotation.y=V.yaw+Math.PI/2;brMedicAnim(J.m[1],false,dt,'sit')}
+    if(J.t>1){if(!isMe&&v.br)v.br.hide=1;const H=J.hosp=J.hosp||brNearestHosp(V.x,V.z);const P=H&&brRoute(V.x,V.z,H.bay[0],H.bay[1]);if(P){V.R=brPath(P);J.st='toHosp';J.t=0;if(isMe)brRideUI(J,true)}else{J.st='away';J.t=0}}}
+  else if(J.st==='toHosp'||J.st==='away'){if(J.st==='away'){if(!V.R2){const S=brAmbStart(V.x,V.z);const P=S&&brRoute(V.x,V.z,S.x,S.z);V.R=P?brPath(P):V.R;V.R2=1}}
+    const done=brDrive(V,dt,isMe?9:7.5,isMe);brPlaceStr(J,BR_IN.x,BR_IN.z,BR_IN.h);brOnStr(J);if(J.m[1].visible){const q=brL2W(V,-.6,-.6);J.m[1].position.set(q.x,.5,q.z);J.m[1].rotation.y=V.yaw+Math.PI/2;brMedicAnim(J.m[1],false,dt,'sit')}
+    if(isMe)brRideUI(J);
+    if(done){if(J.st==='away'){if(isMe)brWake(J);brJobEnd(J);return}J.st='arrive';J.t=0;J.m[1].visible=false;if(isMe)brRideUI(J,false)}}
+  else if(J.st==='arrive'){door(1);if(J.t>1&&!J.outd){J.outd=1;J.sz=BR_IN.z;J.m.forEach((m,k)=>{const p=brL2W(V,k?.55:-.55,-2.9);m.position.set(p.x,0,p.z);m.visible=true})}
+    if(J.outd){J.sz=Math.max(BR_OUT,J.sz-dt*1.4);brPlaceStr(J,J.sz>-2.3?BR_IN.x:0,J.sz,BR_IN.h);brOnStr(J);J.m.forEach((m,k)=>{const p=brL2W(V,k?.55:-.55,J.sz-.6);walkTo(m,p.x,p.z,3);brMedicAnim(m,false,dt,'push')});if(J.sz<=BR_OUT){J.st='inER';J.t=0}}}
+  else if(J.st==='inER'){const H=J.hosp,S=J.str,dx=H.door[0]-S.position.x,dz=H.door[1]-S.position.z,d=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz)+Math.PI;S.rotation.y+=Math.atan2(Math.sin(yaw-S.rotation.y),Math.cos(yaw-S.rotation.y))*Math.min(1,dt*4);
+    if(d>.1){const s=Math.min(d,1.4*dt);S.position.x+=dx/d*s;S.position.z+=dz/d*s}brOnStr(J);const fx=Math.sin(S.rotation.y),fz=Math.cos(S.rotation.y);walkTo(J.m[0],S.position.x+fx*1.25,S.position.z+fz*1.25,2.2);J.m[0].rotation.y=S.rotation.y+Math.PI;brMedicAnim(J.m[0],true,dt,'push');walkTo(J.m[1],S.position.x-fx*1.25,S.position.z-fz*1.25,2.2);J.m[1].rotation.y=S.rotation.y+Math.PI;brMedicAnim(J.m[1],true,dt,'push');
+    if(isMe&&J.t>1.2&&!J.fade){J.fade=1;brFade(1)}
+    if(d<.6||J.t>14){if(isMe)brWake(J);else{const i=SIM.list.indexOf(v);if(i>=0)SIM.list.splice(i,1)}J.st='leave';J.t=0;J.m.forEach(m=>m.visible=false);J.str.visible=false}}
+  else if(J.st==='leave'){door(0);if(J.t>2.5){if(!V.R3){V.R3=1;const S=brAmbStart(V.x,V.z);const P=S&&brRoute(V.x,V.z,S.x,S.z);if(P){V.R=brPath(P);V.siren=false;V.lights=false}else{brJobEnd(J);return}}if(brDrive(V,dt,7,false)||J.t>40){brJobEnd(J);return}}}
+  brVehDraw(V,dt);
+  /* you ride inside: the roof is cut away so you see the interior from above */
+  if(U.roof)U.roof.visible=!(isMe&&BR.me.carried&&(J.st==='toHosp'||J.st==='close'||J.st==='away'||J.st==='arrive'||J.st==='load'));}
+/* the ride: where you are going, how far, and a skip button */
+function brRideUI(J,on){let e=$('#brRide');if(!e){e=document.createElement('div');e.id='brRide';e.innerHTML='<b></b><small></small><button type="button">跳過 Skip ▶</button>';document.body.appendChild(e);
+    const st=document.createElement('style');st.textContent='#brRide{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 18px;border-radius:16px;background:rgba(16,12,14,.8);color:#fff;font:800 15px "Noto Sans TC",system-ui,sans-serif;text-align:center}#brRide small{font-weight:600;opacity:.8;font-size:12px}#brRide button{margin-top:4px;padding:6px 14px;border-radius:10px;border:1px solid rgba(255,210,63,.7);background:transparent;color:#ffd23f;font:800 13px "Noto Sans TC",sans-serif;cursor:pointer}body:not(.intown) #brRide{display:none}#brFade{position:fixed;inset:0;z-index:10;background:#000;opacity:0;pointer-events:none;transition:opacity .6s}';document.head.appendChild(st);
+    e.querySelector('button').addEventListener('click',()=>{const j=BRA.jobs.find(q=>q.v===BR_ME);if(j&&j.st==='toHosp'){const R=j.V.R;R.s=Math.max(R.s,R.L-14);const p=brAt(R,R.s,j.V.off);j.V.x=p.x;j.V.z=p.z;j.V.yaw=p.yaw;j.V.v=4}})}
+  if(on!=null)show('#brRide',on);if(!on&&on!=null)return;const H=J.hosp,R=J.V.R;e.querySelector('b').textContent='🚑 送往 '+(H?H.n:'醫院');e.querySelector('small').textContent=(H&&H.en?H.en+' · ':'')+'還有 '+Math.max(0,Math.round((R.L-R.s)*4))+' m'}
+function brFade(on){let f=$('#brFade');if(!f){f=document.createElement('div');f.id='brFade';document.body.appendChild(f)}f.style.opacity=on?'1':'0'}
+/* you wake up at the ER door, patched up */
+function brWake(J){const M=BR.me,me=TOWN.me,H=J.hosp;M.ko=0;M.carried=0;M.lock=0;M.hp=M.max;me.rotation.x=0;me.position.y=0;me.scale.setScalar(1.25);show('#brRide',0);
+  if(H){const dx=H.bay[0]-H.door[0],dz=H.bay[1]-H.door[1],L=Math.hypot(dx,dz)||1;let x=H.door[0]+dx/L*1.2,z=H.door[1]+dz/L*1.2;if(tBlocked(x,z,.35)){x=H.bay[0];z=H.bay[1]}me.position.set(x,0,z);me.rotation.y=Math.atan2(dx,dz);TOWN.hd=me.rotation.y;TOWN.camInit=0}
+  brFade(1);setTimeout(()=>{brFade(0);brMsg(H?H.n+' 急診室':'醫院','治療完畢，出院囉！ You were treated and discharged',3.2)},700)}
+/* knocked-out townsfolk wait for the ambulance (if none can come, they get up after a minute) */
+function brDownTick(a,dt){if(!BRA.jobs.some(j=>j.v===a)&&!BRA.q.includes(a)&&a.br.t>1.5)brCall(a);if(a.br.t>70&&!BRA.jobs.some(j=>j.v===a)){a.hp=a.max*.35;a.hpT=brNow();const i=BRA.q.indexOf(a);if(i>=0)BRA.q.splice(i,1);brRelease(a)}}
+function brHelpTick(dt){if(!BR.hosp||!NAV.net||!PO.D)return;brHospDress();const M=BR.me;
+  if(M.ko&&!M.carried){M.koT=(M.koT||0)+dt;M.lock=1;if(M.koT>1.5&&!BRA.jobs.some(j=>j.v===BR_ME)&&!BRA.q.includes(BR_ME)){brCall(BR_ME);brMsg('你被打倒了…','You were knocked out. Someone called 119.',3)}
+    if(M.koT>30&&!BRA.jobs.some(j=>j.v===BR_ME)){M.ko=0;M.lock=0;M.hp=40;M.koT=0;const i=BRA.q.indexOf(BR_ME);if(i>=0)BRA.q.splice(i,1);brMsg('你自己爬起來了','You got back up',2)}}
+  /* start waiting calls (two ambulances at a time; you come first) */
+  BRA.q.sort((a,b)=>(b===BR_ME)-(a===BR_ME));
+  BRA.tq=(BRA.tq||0)-dt;if(BRA.tq<=0&&BRA.q.length)for(let i=0;i<BRA.q.length&&BRA.jobs.length<2;i++){BRA.tq=1;const v=BRA.q[i];if(v!==BR_ME&&!SIM.list.includes(v)){BRA.q.splice(i--,1);continue}const J=brJobStart(v);if(J){BRA.jobs.push(J);BRA.q.splice(i--,1)}}
+  for(const J of BRA.jobs.slice())brJobTick(J,dt);
+  /* while you ride, the camera sits behind the ambulance */
+  const mine=BRA.jobs.find(j=>j.v===BR_ME);if(mine&&M.carried){TOWN.hd+=Math.atan2(Math.sin(mine.V.yaw-TOWN.hd),Math.cos(mine.V.yaw-TOWN.hd))*Math.min(1,dt*2)}}
+/* ---------- arrests (逮捕): the police arrest whoever starts a fight, cuff them, put them in the back of a patrol car and take them into the nearest real police station ----------
+   A foot patrol nearby runs over at once; otherwise someone may call 110 and a patrol car comes. You can run away (they give up after a while).
+   The patrol car (models/vehicles/police-car.json) gets an interior here: front seats, a rear bench, the cage between them, dashboard, wheel, radio and laptop;
+   its windows are see-through, and while you ride in the back the roof is cut away. The stations are the real ones in map/police.json (buildsmith models). */
+const BRP={jobs:[],heat:new Map(),call:new Map(),clip:new THREE.Plane(new THREE.Vector3(0,-1,0),.92)};
+/* officers as small groups (same proportions as the patrols: light blue shirt, fluorescent vest, navy cap) */
+function brCop(){const g=new THREE.Group(),m=c=>brMat(c),L=(geo,c,x,y,z,to)=>{const k=new THREE.Mesh(geo,m(c));k.position.set(x,y,z);k.castShadow=true;(to||g).add(k);return k};
+  L(new THREE.CylinderGeometry(.19,.23,.55,10),POC.shirt,0,.72,0);L(new THREE.CylinderGeometry(.215,.245,.36,10),POC.vest,0,.8,0);L(new THREE.CylinderGeometry(.235,.235,.07,10),POC.belt,0,.5,0);
+  L(new THREE.SphereGeometry(.25,12,10),POC.skin[Math.floor(Math.random()*POC.skin.length)],0,1.27,0);L(new THREE.CylinderGeometry(.25,.23,.16,12),POC.cap,0,1.45,-.01).rotation.x=-.08;L(new THREE.BoxGeometry(.3,.025,.16),POC.brim,0,1.39,.21).rotation.x=.12;
+  const limb=(x,y,len,r,c)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);L(new THREE.CylinderGeometry(r,r*.9,len,7),c,0,-len/2,0,p);return p};
+  g.userData={lL:limb(-.1,.46,.44,.075,POC.navy),lR:limb(.1,.46,.44,.075,POC.navy),aL:limb(-.25,.96,.36,.06,POC.shirt),aR:limb(.25,.96,.36,.06,POC.shirt),ph:Math.random()*6};tScene.add(g);return g}
+/* the patrol car's interior (car: 1.55 wide, 3.6 long, front +Z; driver's seat at x -.35, z -.1) */
+function brCarInterior(g){const I=new THREE.Group();I.name='interior';g.add(I);const S='#2b2f36',S2='#3a3f47';
+  for(const x of[-.35,.35]){brBox(.42,.14,.44,S,x,.42,-.05,I);brBox(.42,.5,.1,S2,x,.72,-.3,I).rotation.x=-.12;brBox(.26,.14,.08,S2,x,1.02,-.34,I)}   // front seats + headrests
+  brBox(1.2,.14,.46,S,0,.4,-.95,I);brBox(1.2,.46,.1,S2,0,.66,-1.2,I).rotation.x=-.15;                                                            // hard rear bench
+  const cage=brCanvasTex(128,64,(c,w,h)=>{c.clearRect(0,0,w,h);c.strokeStyle='#9aa1a8';c.lineWidth=3;for(let x=4;x<w;x+=12){c.beginPath();c.moveTo(x,0);c.lineTo(x,h);c.stroke()}for(let y=4;y<h;y+=12){c.beginPath();c.moveTo(0,y);c.lineTo(w,y);c.stroke()}});
+  const cg=new THREE.Mesh(new THREE.PlaneGeometry(1.3,.55),new THREE.MeshBasicMaterial({map:cage,transparent:true,side:THREE.DoubleSide}));cg.position.set(0,.82,-.5);I.add(cg);brBox(1.32,.04,.04,'#7c848c',0,1.1,-.5,I);   // the cage between front and back
+  brBox(1.3,.22,.3,'#1f2328',0,.72,.62,I);const wh=new THREE.Mesh(new THREE.TorusGeometry(.12,.02,6,16),brMat('#15171a'));wh.position.set(-.35,.84,.42);wh.rotation.x=-.9;I.add(wh);   // dashboard + steering wheel
+  brBox(.22,.14,.02,'#0b1d2e',.16,.86,.52,I,new THREE.MeshBasicMaterial({color:'#3a8fd6'})).rotation.x=-.5;brBox(.12,.06,.1,'#111',0,.66,.45,I);   // laptop screen, radio
+  return I}
+function brCarMesh(){const g=poVehMesh('car');if(!g)return null;g.traverse(o=>{if(o.isMesh){const M=Array.isArray(o.material)?o.material:[o.material];const N=M.map(m=>{if(/glass/.test(m.name||'')){const c=m.clone();c.transparent=true;c.opacity=.35;c.depthWrite=false;return c}return m});o.material=Array.isArray(o.material)?N:N[0]}});
+  brCarInterior(g);g.userData.body=g.getObjectByName('body');return g}
+/* the roof cut away while you ride (local clipping on this car's own material copies) */
+function brCarCut(V,on){if(!!V.cut===!!on)return;V.cut=on;R.localClippingEnabled=true;const b=V.g.userData.body;if(!b)return;if(on&&!V.cutM){V.cutM=(Array.isArray(b.material)?b.material:[b.material]).map(m=>{const c=m.clone();c.clippingPlanes=[BRP.clip];c.clipShadows=true;c.side=THREE.DoubleSide;return c});V.orgM=b.material}
+  b.material=on?(Array.isArray(V.orgM)?V.cutM:V.cutM[0]):V.orgM;V.g.traverse(o=>{if(o.isMesh&&/text_|light_/.test(o.name))o.visible=!on})}
+/* who is wanted: whoever threw the first punch (you, or the townsperson who started it) */
+function brWanted(f){if(!f)return;if(f!==BR_ME&&(!f.br||f.br.st==='down'))return;BRP.heat.set(f,brNow())}
+function brNearestStation(x,z){let b=null,bd=1e9;for(const s of PO.D.S){const d=Math.hypot(s.door[0]-x,s.door[1]-z);if(d<bd){bd=d;b=s}}return b}
+function brFootNear(x,z,r){let b=null,bd=r;for(const a of PO.foot){if(a.out||a.inn)continue;const d=Math.hypot(a.x-x,a.z-z);if(d<bd){bd=d;b=a}}return b}
+function brPoliceTick(dt){if(!PO.D||!NAV.net)return;const now=brNow();
+  for(const e of BR.ev){if(e.k==='hit'&&e.a===BR_ME){const t=e.b;brWanted(BR_ME)}   // you hit someone who didn't start it with you
+    if(e.k==='fight'&&e.a!==BR_ME&&e.b!==BR_ME&&e.a)brWanted(e.a)}
+  /* NPCs who started a fight with you are the ones at fault */
+  for(const[f,t]of BRP.heat){if(now-t>45||BRP.jobs.some(j=>j.s===f)){BRP.heat.delete(f);continue}if(BRP.jobs.length>=2)break;if(f===BR_ME?BR.me.ko||BR.me.carried:brDown(f))continue;
+    const p=brPos(f),ft=brFootNear(p.x,p.z,30);
+    if(ft){brArrest(f,ft);BRP.heat.delete(f);continue}
+    if(!BRP.call.has(f)){BRP.call.set(f,Math.random()<(f===BR_ME?.6:.35)?now+3+Math.random()*4:-1)}
+    const c=BRP.call.get(f);if(c>0&&now>c){BRP.call.delete(f);BRP.heat.delete(f);brArrest(f,null)}}
+  for(const J of BRP.jobs.slice())brArrestTick(J,dt);
+  const mine=BRP.jobs.find(j=>j.s===BR_ME&&j.ride);if(mine){const V=mine.V;TOWN.hd+=Math.atan2(Math.sin(V.yaw-TOWN.hd),Math.cos(V.yaw-TOWN.hd))*Math.min(1,dt*2)}}
+/* start an arrest: officers from the foot patrol (if any) and a patrol car to take the suspect away */
+function brArrest(s,foot){const p=brPos(s),S=brAmbStart(p.x,p.z),stop=brCarSnap(p.x,p.z);if(!S||!stop||!PO.mod['police-car'])return;const P=navRoute(S,stop);if(!P||P.length<2)return;
+  const g=brCarMesh();if(!g)return;const V={g,x:0,z:0,yaw:0,v:0,off:.7,R:brPath(P),siren:true,hx:.78,hz:1.8};const q=brAt(V.R,0,V.off);V.x=q.x;V.z=q.z;V.yaw=q.yaw;
+  const J={s,V,st:foot?'resp':'car',t:0,c:[brCop(),brCop()],chase:0};
+  if(foot){PO.foot.splice(PO.foot.indexOf(foot),1);const rx=Math.cos(foot.yaw)*.36,rz=-Math.sin(foot.yaw)*.36;J.c[0].position.set(foot.x-rx,0,foot.z-rz);J.c[1].position.set(foot.x+rx,0,foot.z+rz);J.carGo=1}
+  else J.c.forEach(c=>c.visible=false);
+  if(s===BR_ME)brMsg(foot?'警察！':'有人報警了！',foot?'Police! They saw you fighting.':'Someone called the police.',2.4);else brSay(foot?J.c[0]:s,foot?'警察！不要動！':'有人報警！');
+  BRP.jobs.push(J)}
+function brArrestEnd(J){tScene.remove(J.V.g);J.c.forEach(c=>tScene.remove(c));BRP.jobs.splice(BRP.jobs.indexOf(J),1)}
+/* side door of the car (local): rear left */
+const BR_RDOOR=[-1.15,-.75],BR_RSEAT=[-.3,-.95];
+function brArrestTick(J,dt){const V=J.V,s=J.s,isMe=s===BR_ME,me=TOWN.me.position;J.t+=dt;
+  if(!isMe&&!SIM.list.includes(s)){brArrestEnd(J);return}
+  const sp=brPos(s),walk=(c,x,z,v)=>{const dx=x-c.position.x,dz=z-c.position.z,d=Math.hypot(dx,dz);if(d>.06){const k=Math.min(d,v*dt);const F={x:c.position.x,z:c.position.z};brStep(F,dx,dz,v,dt);if(F.x===c.position.x&&F.z===c.position.z&&d<4){F.x+=dx/d*k;F.z+=dz/d*k}c.position.x=F.x;c.position.z=F.z;c.rotation.y=Math.atan2(dx,dz)}brMedicAnim(c,d>.06,dt);return d};
+  const carDrive=()=>{if(J.parked)return true;if(brDrive(V,dt,8,false)){J.parked=1;V.v=0}return!!J.parked};
+  const exits=()=>{J.c.forEach((c,k)=>{const p=brL2W(V,k?1.15:-1.15,.1);c.position.set(p.x,0,p.z);c.visible=true})};
+  if(J.st==='car'){if(carDrive()){exits();J.st='resp';J.t=0}}
+  else if(J.st==='resp'){if(J.carGo)carDrive();const d0=walk(J.c[0],sp.x,sp.z,4.3),q=new THREE.Vector3();const fx=sp.x-J.c[0].position.x,fz=sp.z-J.c[0].position.z,fl=Math.hypot(fx,fz)||1;walk(J.c[1],sp.x+fz/fl*.8,sp.z-fx/fl*.8,4.3);
+    if(isMe?BR.me.ko||BR.me.carried:brDown(s)){J.st='leave';J.t=0;return brCarDraw(J,dt)}   /* knocked out first: the ambulance takes them, not us */
+    if(d0<1){J.st='cuff';J.t=0;SFX.block();if(isMe){BR.me.lock=1;BR.me.cuffed=1;BR.me.atk=0;brMsg('你因為打架被逮捕了','You are under arrest for fighting',3)}else{const B=s.br||(s.br={});brFree(s);const foe=B.foe;B.st='cuffed';B.t=0;B.atk=0;if(foe&&foe!==BR_ME&&foe.br&&foe.br.foe===s&&foe.br.st!=='down')brRelease(foe);brSay(s,brPick(['我什麼都沒做！','冤枉啊！','好啦好啦…']))}}
+    else if(J.t>25||(isMe&&d0>40)){J.st='leave';J.t=0;if(isMe)brMsg('你甩掉警察了','You got away… this time',2.2)}}
+  else if(J.st==='cuff'){J.c.forEach(c=>{c.rotation.y=Math.atan2(sp.x-c.position.x,sp.z-c.position.z);brMedicAnim(c,false,dt,'push')});if(J.t>1.3){J.st='escort';J.t=0;J.carGo=1}}
+  else if(J.st==='escort'||J.st==='wait'){carDrive();const parked=J.parked,door=parked?brL2W(V,BR_RDOOR[0],BR_RDOOR[1]):null;
+    /* officer 0 holds the suspect's arm and walks them to the rear door; officer 1 opens it */
+    const c0=J.c[0],tx=door?door.x:c0.position.x,tz=door?door.z:c0.position.z,d=parked?walk(c0,tx-Math.sin(V.yaw)*.0,tz,1.6):0;
+    const yaw=c0.rotation.y,hx=c0.position.x+Math.cos(yaw)*.55,hz=c0.position.z-Math.sin(yaw)*.55;
+    if(isMe){me.x=hx;me.z=hz;TOWN.me.rotation.y=yaw}else{const F=brFree(s);F.x=hx;F.z=hz;F.yaw=yaw;s.ph=(s.ph||0)+dt*(parked?8:0)}
+    if(parked){const p1=brL2W(V,-1.15,.25);walk(J.c[1],p1.x,p1.z,2.4)}
+    if(parked&&d<.15){J.st='board';J.t=0}}
+  else if(J.st==='board'){const seat=brL2W(V,BR_RSEAT[0],BR_RSEAT[1]),door=brL2W(V,BR_RDOOR[0],BR_RDOOR[1]),f=Math.min(1,J.t/1);const x=door.x+(seat.x-door.x)*f,z=door.z+(seat.z-door.z)*f;
+    if(isMe){me.x=x;me.z=z}else{const F=brFree(s);F.x=x;F.z=z}
+    if(J.t>1){if(isMe){J.ride=1;TOWN.me.userData.sit=true;TOWN.me.scale.setScalar(1.25*.72);BR.me.carried=1;brCarCut(V,true)}else s.br.hide=1;
+      J.c.forEach(c=>c.visible=false);const st=J.stn=brNearestStation(V.x,V.z);const tx=st.door[0]+st.dir[0]*3,tz=st.door[1]+st.dir[1]*3;const P=brRoute(V.x,V.z,tx,tz);
+      if(!P){if(isMe)brFree2(J);brArrestEnd(J);return}V.R=brPath(P);V.v=0;J.st='drive';J.t=0;if(isMe){brRideUI2(J,true);J.c[0].visible=true}}}
+  else if(J.st==='drive'){const done=brDrive(V,dt,isMe?9:8,isMe);if(isMe){const p=brL2W(V,BR_RSEAT[0],BR_RSEAT[1]);me.x=p.x;me.z=p.z;me.y=.08;TOWN.me.rotation.y=V.yaw;const d=brL2W(V,-.35,-.1),c=J.c[0];c.position.set(d.x,.08,d.z);c.rotation.y=V.yaw;brMedicAnim(c,false,dt,'sit');brRideUI2(J)}
+    else{const F=brFree(s),p=brL2W(V,BR_RSEAT[0],BR_RSEAT[1]);F.x=p.x;F.z=p.z;if(Math.hypot(V.x-me.x,V.z-me.z)>95){const i=SIM.list.indexOf(s);if(i>=0)SIM.list.splice(i,1);brArrestEnd(J);return}}
+    if(done){J.st='out';J.t=0;if(isMe){show('#brRide2',0);brCarCut(V,false);TOWN.me.userData.sit=false;TOWN.me.scale.setScalar(1.25);me.y=0}J.c.forEach((c,k)=>{const p=brL2W(V,k?1.15:-1.15,.1);c.position.set(p.x,0,p.z);c.visible=true});
+      const p=brL2W(V,BR_RDOOR[0],BR_RDOOR[1]);if(isMe){me.x=p.x;me.z=p.z}else{s.br.hide=0;const F=brFree(s);F.x=p.x;F.z=p.z}}}
+  else if(J.st==='out'){const st=J.stn,c0=J.c[0],d=walk(c0,st.door[0],st.door[1],1.6),yaw=c0.rotation.y,hx=c0.position.x+Math.cos(yaw)*.55,hz=c0.position.z-Math.sin(yaw)*.55;walk(J.c[1],st.door[0]+st.dir[0]*.6,st.door[1]+st.dir[1]*.6,1.8);
+    if(isMe){me.x=hx;me.z=hz;TOWN.me.rotation.y=yaw}else{const F=brFree(s);F.x=hx;F.z=hz;F.yaw=yaw;s.ph=(s.ph||0)+dt*8}
+    if(isMe&&J.t>1.5&&!J.fade){J.fade=1;brFade(1)}
+    if(d<.4||J.t>12){if(isMe)brBooked(J);else{const i=SIM.list.indexOf(s);if(i>=0)SIM.list.splice(i,1)}J.c.forEach(c=>c.visible=false);J.st='gone';J.t=0}}
+  else if(J.st==='gone'){if(J.t>2.5){brArrestEnd(J);return}}
+  else if(J.st==='leave'){J.c.forEach(c=>{if(!c.visible)return;const p=brL2W(V,-1.15,.1);if(walk(c,p.x,p.z,2.6)<.3)c.visible=false});if(J.t>8||J.c.every(c=>!c.visible)){if(!J.go2){J.go2=1;const S=brAmbStart(V.x,V.z),P=S&&brRoute(V.x,V.z,S.x,S.z);if(P){V.R=brPath(P);V.siren=false;J.parked=0}else{brArrestEnd(J);return}}if(!J.parked&&carDrive()||J.t>40){brArrestEnd(J);return}}else if(!J.parked)carDrive()}
+  brCarDraw(J,dt)}
+function brCarDraw(J,dt){brVehDraw(J.V,dt)}
+function brFree2(J){const M=BR.me;M.lock=0;M.cuffed=0;M.carried=0;TOWN.me.userData.sit=false;TOWN.me.scale.setScalar(1.25);TOWN.me.position.y=0}
+/* you are booked at the station, warned and let go at its door */
+function brBooked(J){const st=J.stn,me=TOWN.me;brFree2(J);me.position.set(st.door[0]+st.dir[0]*1.6,0,st.door[1]+st.dir[1]*1.6);me.rotation.y=Math.atan2(st.dir[0],st.dir[1]);TOWN.hd=me.rotation.y;TOWN.camInit=0;BR.me.hp=Math.max(BR.me.hp,60);
+  setTimeout(()=>{brFade(0);brMsg('在'+st.n+'做完筆錄','警告一次後釋放 · Booked at '+(st.en||st.n)+' and let go with a warning',3.6)},900)}
+function brRideUI2(J,on){let e=$('#brRide2');if(!e){e=document.createElement('div');e.id='brRide2';e.innerHTML='<b></b><small></small><button type="button">跳過 Skip ▶</button>';document.body.appendChild(e);
+    const st=document.createElement('style');st.textContent='#brRide2{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 96px);transform:translateX(-50%);z-index:9;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 18px;border-radius:16px;background:rgba(14,20,40,.82);color:#fff;font:800 15px "Noto Sans TC",system-ui,sans-serif;text-align:center}#brRide2 small{font-weight:600;opacity:.8;font-size:12px}#brRide2 button{margin-top:4px;padding:6px 14px;border-radius:10px;border:1px solid rgba(255,210,63,.7);background:transparent;color:#ffd23f;font:800 13px "Noto Sans TC",sans-serif;cursor:pointer}body:not(.intown) #brRide2{display:none}';document.head.appendChild(st);
+    e.querySelector('button').addEventListener('click',()=>{const j=BRP.jobs.find(q=>q.s===BR_ME&&q.st==='drive');if(j){const R=j.V.R;R.s=Math.max(R.s,R.L-12);const p=brAt(R,R.s,j.V.off);j.V.x=p.x;j.V.z=p.z;j.V.yaw=p.yaw;j.V.v=4}})}
+  if(on!=null)show('#brRide2',on);if(on===false)return;const st=J.stn,R=J.V.R;e.querySelector('b').textContent='🚓 押往 '+st.n;e.querySelector('small').textContent=(st.en?st.en+' · ':'')+'還有 '+Math.max(0,Math.round((R.L-R.s)*4))+' m'}
 /* ---------- Home door (任意門): press H or the 🚪 button, a door rises out of the ground in front of you; walk in and you come out of a second door at the place everyone starts from (TOWN.spawn). Outdoors only (not in the MRT or inside Taipei Main Station). Other players see both doors. ---------- */
 const DR={st:null,t:0,me:null,mine:[],old:[],peers:new Map(),seq:0,pH:false};
 const DR_W=1.4,DR_H=2.85,DR_S=1.4,DR_CLIP=new THREE.Plane(new THREE.Vector3(0,1,0),.002);   // the door is cut at the ground, so it looks like it grows out of it
@@ -4520,7 +4979,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213010112';
+const BUILD='20261213150308';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
