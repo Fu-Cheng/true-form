@@ -3939,8 +3939,8 @@ function brSimDraw(a,i,M,o,m,pm){const B=a.br,F=a.fr,h=(a.h||1)*PSC;if(B&&B.hide
   o.position.set(0,-50,0);o.rotation.set(0,0,0);o.scale.set(0,0,0);o.updateMatrix();M.umb.setMatrixAt(i,o.matrix);
   if(a.ci!==i){simColors(a,i);a.ci=i}return true}
 /* townsfolk now and then start a fight with each other (never in a safe zone, never the elderly) */
-function brNpcFights(dt){BR.nT-=dt;if(BR.nT>0)return;BR.nT=3;const me=TOWN.me.position;let busy=0;for(const a of SIM.list)if(a.br&&a.br.st==='fight'&&a.br.foe!==BR_ME)busy++;if(busy>=(BR.lots?6:3))return;
-  if(Math.random()>(BR.lots?.6:.15))return;
+function brNpcFights(dt){BR.nT-=dt;if(BR.nT>0)return;BR.nT=3;const me=TOWN.me.position;let busy=0;for(const a of SIM.list)if(a.br&&a.br.st==='fight'&&a.br.foe!==BR_ME)busy++;if(busy>=(BR.lots?6:1))return;
+  if(Math.random()>(BR.lots?.6:.025))return;   // about one new fight every 2 minutes near you (FC 2026-12-14)
   const C=SIM.list.filter(a=>!a.br&&!a.old&&a.p&&Math.hypot(a.p.x-me.x,a.p.z-me.z)<32&&Math.hypot(a.p.x-me.x,a.p.z-me.z)>3);
   for(let n=0;n<6&&C.length;n++){const a=C[Math.floor(Math.random()*C.length)];let b=null,bd=9;for(const c of C){if(c===a)continue;const d=Math.hypot(c.p.x-a.p.x,c.p.z-a.p.z);if(d<bd){bd=d;b=c}}
     if(!b||brSafe(a.p.x,a.p.z)||brSafe(b.p.x,b.p.z))continue;brHP(a);brHP(b);brFree(a);brFree(b);
@@ -5251,7 +5251,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261214100011';
+const BUILD='20261214101323';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
