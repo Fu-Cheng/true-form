@@ -3671,10 +3671,10 @@ function simTick(dt){if(!SIM.on||!TOWN.real||!TOWN.me)return;
   const W=TOWN.wxW||{},rain=W.rain>0,o=M.o,m=M.m,pm=M.p;let i=0;SIM.rr=((SIM.rr||0)+1)%8;
   for(const a of L){if(a.fr){if(typeof brSimDraw==='function'&&brSimDraw(a,i,M,o,m,pm))i++;continue}if(a.stop>0)a.stop-=dt;else{a.s+=a.d*a.sp*(rain?1.15:1)*(1-.7*(a.slow||0))*dt;const e=NAV.net.E[a.e];if(a.s<0||a.s>e.L)simNext(a);if(Math.random()<dt*.012)a.stop=1+Math.random()*3}   // now and then someone stops (phone, shop window)
     if(a.oc==null)a.oc=a.off;a.oc+=(a.off-a.oc)*Math.min(1,dt*1.5);const p0=simPos(a);if(a.lp){const ex=a.lp.x-p0.x,ez=a.lp.z-p0.z;if(Math.hypot(ex,ez)>a.sp*dt*2+.04){a.jx=(a.jx||0)+ex;a.jz=(a.jz||0)+ez}}a.lp={x:p0.x,z:p0.z};   // corners, junctions, turn-backs: the path jumps, the person does not
-    if(a.jx||a.jz){const jl=Math.hypot(a.jx,a.jz),f=Math.max(0,jl-dt*(.8+jl*.6))/jl;a.jx*=f;a.jz*=f}const p={x:p0.x+(a.jx||0),z:p0.z+(a.jz||0),yaw:p0.yaw},q=simAvoid(a,p.x,p.z,me,1.2,dt);let x=q.x,z=q.z;if(q.d<1.6){const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);if((me.x-p.x)*fx+(me.z-p.z)*fz>0)a.slow=Math.min(1,(a.slow||0)+dt*3)}else a.slow=Math.max(0,(a.slow||0)-dt*2)   // step round the player smoothly, slow down if you are in the way
+    if(a.jx||a.jz){const jl=Math.hypot(a.jx,a.jz),f=Math.max(0,jl-dt*(.8+jl*.6))/jl;a.jx*=f;a.jz*=f}const p={x:p0.x+(a.jx||0),z:p0.z+(a.jz||0),yaw:p0.yaw},q=simAvoid(a,p.x,p.z,me,1.2,dt);let x=q.x,z=q.z;{const s=typeof brPplSep==='function'?brPplSep(a,x,z,p.yaw,dt):null;if(s){x=s.x;z=s.z}}if(q.d<1.6){const fx=Math.sin(p.yaw),fz=Math.cos(p.yaw);if((me.x-p.x)*fx+(me.z-p.z)*fz>0)a.slow=Math.min(1,(a.slow||0)+dt*3)}else a.slow=Math.max(0,(a.slow||0)-dt*2)   // step round the player smoothly, slow down if you are in the way
     if(typeof brCarPush==='function'){const cp=brCarPush(a,x,z,p.yaw,dt);if(cp){x=cp.x;z=cp.z}}
     if(i%8===SIM.rr&&tBlocked(p.x,p.z,.12)){if(a.off>.05)a.off=a.off>.4?a.off*.5:0;else{SIM.bad&&SIM.bad.set(a.e,1);a.d=-a.d}}   // a wall loaded late under this path: move to the middle, or turn back
-    a.p={x,z};const mv=a.stop<=0,v=mv?a.sp*(rain?1.15:1)*(1-.7*(a.slow||0)):0;a.ph+=dt*v*8.6/a.h;a.am=(a.am||0)+((mv?1:0)-(a.am||0))*Math.min(1,dt*6);if(a.yw==null)a.yw=p.yaw;a.yw+=Math.atan2(Math.sin(p.yaw-a.yw),Math.cos(p.yaw-a.yw))*Math.min(1,dt*7);const sw=Math.sin(a.ph)*a.am,bob=Math.abs(Math.cos(a.ph))*.035*a.am,h=a.h;
+    a.p={x,z};const mv=a.stop<=0,v=mv?a.sp*(rain?1.15:1)*(1-.7*(a.slow||0)):0;a.ph+=dt*v*8.6/(a.h*PSC);a.am=(a.am||0)+((mv?1:0)-(a.am||0))*Math.min(1,dt*6);if(a.yw==null)a.yw=p.yaw;a.yw+=Math.atan2(Math.sin(p.yaw-a.yw),Math.cos(p.yaw-a.yw))*Math.min(1,dt*7);const sw=Math.sin(a.ph)*a.am,bob=Math.abs(Math.cos(a.ph))*.035*a.am,h=a.h*PSC;
     o.position.set(x,bob,z);o.rotation.set(0,a.yw,0);o.scale.setScalar(h);o.updateMatrix();pm.copy(o.matrix);
     const put=(mesh,idx,lx,ly,lz,rx,sx)=>{o.position.set(lx,ly,lz);o.rotation.set(rx||0,0,0);o.scale.set(sx||1,1,sx||1);o.updateMatrix();m.multiplyMatrices(pm,o.matrix);mesh.setMatrixAt(idx,m)};
     put(M.body,i,0,.72,0,a.old?.12:0);put(M.head,i,0,1.27-(a.old?.04:0),a.old?.08:0);put(M.hair,i,0,1.31-(a.old?.04:0),a.old?.06:-.02,-.25);
@@ -3703,7 +3703,7 @@ function poFigBuild(N){if(PO.F)return PO.F;const T=(c)=>new THREE.MeshToonMateri
     o:new THREE.Object3D(),m:new THREE.Matrix4(),p:new THREE.Matrix4(),i:0};return PO.F}
 /* draw one officer: x,y,z feet (or hips-.46 when riding), yaw, ph walk phase, pose 0 stand / 1 walk / 2 ride */
 function poFig(x,y,z,yaw,ph,pose,h){const F=PO.F,i=F.i;if(i>=F.N)return;F.i++;const o=F.o,pm=F.p,m=F.m;
-  o.position.set(x,y,z);o.rotation.set(0,yaw,0);o.scale.setScalar(h||1);o.updateMatrix();pm.copy(o.matrix);
+  o.position.set(x,y,z);o.rotation.set(0,yaw,0);o.scale.setScalar((h||1)*PSC);o.updateMatrix();pm.copy(o.matrix);
   const put=(mesh,idx,lx,ly,lz,rx)=>{o.position.set(lx,ly,lz);o.rotation.set(rx||0,0,0);o.scale.set(1,1,1);o.updateMatrix();m.multiplyMatrices(pm,o.matrix);mesh.setMatrixAt(idx,m)};
   const sw=pose===1?Math.sin(ph):pose===0?Math.sin(ph*.3)*.04:0,bob=pose===1?Math.abs(Math.cos(ph))*.04:0;
   put(F.body,i,0,.72+bob,0);put(F.vest,i,0,.8+bob,0);put(F.belt,i,0,.5+bob,0);put(F.head,i,0,1.27+bob,0);put(F.cap,i,0,1.45+bob,-.01,-.08);put(F.brim,i,0,1.39+bob,.21,.12);
@@ -3923,7 +3923,7 @@ function brAgentTick(a,dt){const B=a.br,F=brFree(a);B.t+=dt;B.hitT=Math.max(0,(B
 /* downed people without help (until the ambulance below takes over): get up after a while */
 function brDownTick(a,dt){if(a.br.t>10){a.hp=a.max*.35;a.hpT=brNow();brRelease(a)}}
 /* drawing a townsperson who is off the road (fighting, running away, lying down): same instanced figure, own pose */
-function brSimDraw(a,i,M,o,m,pm){const B=a.br,F=a.fr,h=a.h||1;if(B&&B.hide)return false;let y=0,rx=0,yaw=F.yaw;
+function brSimDraw(a,i,M,o,m,pm){const B=a.br,F=a.fr,h=(a.h||1)*PSC;if(B&&B.hide)return false;let y=0,rx=0,yaw=F.yaw;
   const st=B?B.st:'';if(st==='down'||st==='carry'){y=(F.y||0)+.2*h;rx=-Math.PI/2}
   else if(B&&B.hitT>0)rx=-.28*(B.hitT/.3);
   o.rotation.order='YXZ';o.position.set(F.x,y+(st==='flee'||st==='fight'?Math.abs(Math.sin(a.ph))*.03:0),F.z);o.rotation.set(rx,yaw,0);o.scale.setScalar(h);o.updateMatrix();pm.copy(o.matrix);
@@ -4074,6 +4074,10 @@ function brAt(R,s,off){const P=R.P,C=R.C;s=Math.max(0,Math.min(R.L,s));let k=R.k
 function brTurnAhead(R,s,look){const a=brAt(R,s,0),b=brAt(R,Math.min(R.L,s+look),0);let d=b.yaw-a.yaw;return Math.abs(Math.atan2(Math.sin(d),Math.cos(d)))}
 function brDrive(V,dt,vmax,isMe){const R=V.R;let want=vmax;const left=R.L-R.s;want=left<.05?0:Math.min(want,Math.max(.6,left*.9));if(brTurnAhead(R,R.s,7)>.6)want=Math.min(want,3);
   if(!isMe&&left>9){const me=TOWN.me.position,fx=Math.sin(V.yaw),fz=Math.cos(V.yaw),dx=me.x-V.x,dz=me.z-V.z,ah=dx*fx+dz*fz,sd=Math.abs(dx*fz-dz*fx);if(ah>0&&ah<5&&sd<1.4&&!BR.me.carried)want=0}
+  /* someone on foot just in front of the bumper (townsperson, a handcuffed person, an officer): brake; after a moment creep on slowly and they step aside */
+  if(left>2&&typeof brPplGrid==='function'){const fx=Math.sin(V.yaw),fz=Math.cos(V.yaw),hz=brVehHz(V),hx=brVehHx(V),M=brPplGrid();let hit=false;const cx=Math.floor(V.x/2),cz=Math.floor(V.z/2);
+    for(let i=-2;i<=2&&!hit;i++)for(let j=-2;j<=2&&!hit;j++){const L=M.get((cx+i)+','+(cz+j));if(!L)continue;for(const q of L){if(q.o===TOWN.me&&(BR.me.carried||isMe))continue;const dx=q.x-V.x,dz=q.z-V.z,ah=dx*fx+dz*fz,sd=Math.abs(dx*fz-dz*fx);if(ah>hz-.2&&ah<hz+Math.max(1.5,(V.v||0)*.55)&&sd<hx+.4){hit=true;break}}}
+    V.pb=hit?(V.pb||0)+dt:Math.max(0,(V.pb||0)-dt*2);if(hit)want=V.pb>1.2?Math.min(want,2.5):0}
   /* another vehicle just ahead (patrol car, ambulance, scooter): stop behind it; after a few seconds near the end, park right there */
   {let blk=false;const fx=Math.sin(V.yaw),fz=Math.cos(V.yaw);for(const o of brVehOthers(V)){const dx=o.x-V.x,dz=o.z-V.z,ah=dx*fx+dz*fz,sd=Math.abs(dx*fz-dz*fx);const still=Math.abs(o.v||0)<.5;if(ah>0&&ah<(still?6:5.4)&&sd<(still?2.3:1.7)){blk=Math.cos(V.yaw-o.yaw)<-.3&&!still?2:1;break}}
     if(!blk&&left>.05){const q=brAt(R,Math.min(R.L,R.s+1.2),left<6?Math.min(1.1,V.off+.5):V.off),F={x:q.x,z:q.z,yaw:q.yaw,hb:V.g&&V.g.userData.hb,g:V.g};for(const o of brVehOthers(V))if(brVehHit(F,o,.2)&&!brVehHit(V,o,.05)){blk=1;break}}   // the next metre would touch someone
@@ -4081,7 +4085,7 @@ function brDrive(V,dt,vmax,isMe){const R=V.R;let want=vmax;const left=R.L-R.s;wa
   /* stuck behind someone for 4 s on the way: skip ahead along the road to the first clear spot (never sit there forever) */
   if((V.bk||0)>4&&left>8){for(const d of[6,9,12,16,20,26]){if(R.s+d>=R.L-2)break;const q=brAt(R,R.s+d,V.off),F={x:q.x,z:q.z,yaw:q.yaw,hb:V.g&&V.g.userData.hb,g:V.g};let ok=true;for(const o of brVehOthers(V))if(brVehHit(F,o,.5)){ok=false;break}
       if(ok){R.s+=d;V.x=q.x;V.z=q.z;V.yaw=q.yaw;V.v=Math.min(4,vmax);V.bk=0;if(isMe){brFade(1);setTimeout(()=>brFade(0),260)}return false}}}   // same direction: always queue; nose to nose for 8 s: squeeze past
-  V.v=(V.v||0)+Math.max(-8*dt,Math.min(3.5*dt,want-(V.v||0)));R.s=Math.min(R.L,R.s+V.v*dt);const off=left<6?Math.min(1.1,V.off+.5*(1-left/6)):V.off,p=brAt(R,R.s,off);
+  V.v=(V.v||0)+Math.max(-8*dt,Math.min(3.5*dt,want-(V.v||0)));R.s=Math.min(R.L,R.s+V.v*dt);let off=left<6?Math.min(1.1,V.off+.5*(1-left/6)):V.off;if(off!==V.off){const t=brAt(R,R.s,off);if(tBlocked(t.x,t.z,.95))off=V.off}const p=brAt(R,R.s,off);   // pull over to the kerb only where there is room
   const dy=Math.atan2(Math.sin(p.yaw-V.yaw),Math.cos(p.yaw-V.yaw));V.yaw+=dy*Math.min(1,dt*5);V.x+=(p.x-V.x)*Math.min(1,dt*8);V.z+=(p.z-V.z)*Math.min(1,dt*8);return left<.25&&V.v<.3}
 function brCarSnap(x,z){const sn=poSnap(x,z,true);if(!sn)return null;const e=NAV.net.E[sn.e],p=e.P[sn.k],q=e.P[sn.k+1],L=e.C[sn.k+1]-e.C[sn.k]||1e-6,t=(sn.s-e.C[sn.k])/L;return{e:sn.e,k:sn.k,s:sn.s,t,x:p[0]+(q[0]-p[0])*t,z:p[1]+(q[1]-p[1])*t,d:sn.d}}
 function brRoute(ax,az,bx,bz){const A=brCarSnap(ax,az),B=brCarSnap(bx,bz)||navSnap(bx,bz);if(!A||!B)return null;const P=navRoute(A,B);return P&&P.length>1?P:null}
@@ -4235,7 +4239,7 @@ function brArrestTick(J,dt){const V=J.V,s=J.s,isMe=s===BR_ME,me=TOWN.me.position
   const sp=brPos(s),walk=(c,x,z,v)=>{const dx=x-c.position.x,dz=z-c.position.z,d=Math.hypot(dx,dz);if(d>.06){const k=Math.min(d,v*dt);const F={x:c.position.x,z:c.position.z};brStep(F,dx,dz,v,dt);if(F.x===c.position.x&&F.z===c.position.z&&d<4){F.x+=dx/d*k;F.z+=dz/d*k}c.position.x=F.x;c.position.z=F.z;c.rotation.y=Math.atan2(dx,dz)}brMedicAnim(c,d>.06,dt);return d};
   const carDrive=()=>{if(J.parked)return true;if(brDrive(V,dt,J.chase?14:11,false)){J.parked=1;V.v=0}return!!J.parked};
   const exits=()=>{J.c.forEach((c,k)=>{const p=brL2W(V,k?1.15:-1.15,.1);c.position.set(p.x,0,p.z);c.visible=true})};
-  if(J.st==='car'){const d=Math.hypot(sp.x-V.x,sp.z-V.z);J.stl=(V.v||0)<.3?(J.stl||0)+dt:0;if(!J.parked&&((d<9&&J.t>1)||(J.stl>3&&d<35)||J.t>45)){J.parked=1;V.v=0}   // close enough, or held up: park here and run the rest
+  if(J.st==='car'){const d=Math.hypot(sp.x-V.x,sp.z-V.z);J.stl=(V.v||0)<.3?(J.stl||0)+dt:0;if(!J.parked&&((d<9&&J.t>1)||(J.stl>3&&d<18)||J.t>45)){J.parked=1;V.v=0}   // close enough, or held up: park here and run the rest
     if(carDrive()){exits();J.st='resp';J.t=0}}
   else if(J.st==='chase'){if(brChaseTick(J,dt,sp,isMe))return brCarDraw(J,dt)}
   else if(J.st==='resp'){if(J.carGo)carDrive();const d0=walk(J.c[0],sp.x,sp.z,6.6),q=new THREE.Vector3();const fx=sp.x-J.c[0].position.x,fz=sp.z-J.c[0].position.z,fl=Math.hypot(fx,fz)||1;walk(J.c[1],sp.x+fz/fl*.8,sp.z-fx/fl*.8,6.6);
@@ -4314,7 +4318,7 @@ function brVehList(){const f=TOWN.frameN||performance.now()|0;if(BRV.f===f)retur
   const add=(x,z,yaw,hx,hz)=>L.push({x,z,c:Math.cos(yaw),s:Math.sin(yaw),hx,hz});
   for(const a of PO.veh)if(a.g)add(a.x,a.z,a.yaw,a.car==='moto'?.4:.78,a.car==='moto'?.85:1.8);
   for(const J of(typeof BRA!=='undefined'?BRA.jobs:[]))if(J.V&&J.V.g){const b=brVehBox(J.V.g);add(J.V.x,J.V.z,J.V.yaw,b.x,b.z)}
-  for(const J of(typeof BRP!=='undefined'?BRP.jobs:[]))if(J.V&&J.V.g){add(J.V.x,J.V.z,J.V.yaw,.78,1.8)}
+  for(const J of(typeof BRP!=='undefined'?BRP.jobs:[]))if(J.V&&J.V.g){add(J.V.x,J.V.z,J.V.yaw,brVehHx(J.V),brVehHz(J.V))}
   return L}
 function brCarPush(a,x,z,yaw,dt){const L=brVehList();if(!L.length)return null;let hit=0,near=0;const fx=Math.sin(yaw),fz=Math.cos(yaw);
   for(const v of L){const M=.32;let dx=x-v.x,dz=z-v.z;if(Math.abs(dx)>4.5||Math.abs(dz)>4.5)continue;const lx=dx*v.c-dz*v.s,lz=dx*v.s+dz*v.c,hx=v.hx+M,hz=v.hz+M;
@@ -4342,36 +4346,87 @@ function brVehSep(dt){const J=[...BRA.jobs.map(j=>j.V),...BRP.jobs.map(j=>j.V)].
 {const bt=brTick;brTick=function(dt){bt(dt);if(BR.on&&TOWN.me&&typeof PO!=='undefined'&&NAV.net)brVehSep(dt)}}
 /* a new ambulance / patrol car never appears on top of another vehicle */
 {const st=brAmbStart;brAmbStart=function(x,z){let s=null;for(let n=0;n<6;n++){s=st(x,z);if(!s)return null;const o=brVehOthers(null).some(v=>Math.hypot(v.x-s.x,v.z-s.z)<7);if(!o)return s}return s}}
+/* ---------- nobody walks through anybody ----------
+   brPplGrid: everyone on foot this frame (townsfolk, officers on patrol, officers and medics of a job, you), in 2 m cells.
+   brPplSep: a townsperson keeps an extra side offset (a.nx/a.nz) that grows smoothly away from anyone closer than .62 and fades out after; never into a wall. */
+const BRG={dirty:true,M:new Map()};
+{const st0=simTick;simTick=function(dt){BRG.dirty=true;return st0(dt)}}   // fresh grid once per townsfolk update
+function brPplGrid(){if(!BRG.dirty)return BRG.M;BRG.dirty=false;const M=BRG.M;M.clear();const put=(x,z,o)=>{const k=Math.floor(x/2)+','+Math.floor(z/2);let L=M.get(k);if(!L)M.set(k,L=[]);L.push({x,z,o})};
+  for(const a of SIM.list){const P=a.br&&a.br.st&&a.br.st!=='walk'&&a.fr?a.fr:a.p;if(P&&!(a.br&&(a.br.st==='down'||a.br.carried||a.br.inCar||a.br.hide)))put(P.x,P.z,a)}
+  for(const a of PO.foot||[])if(!a.out&&!a.inn&&!a.car)put(a.x,a.z,a);
+  for(const J of[...(typeof BRP!=='undefined'?BRP.jobs:[]),...(typeof BRA!=='undefined'?BRA.jobs:[])])for(const c of[...(J.c||[]),...(J.m||[])])if(c.visible&&c.parent)put(c.position.x,c.position.z,c);
+  if(TOWN.me&&!BR.me.carried)put(TOWN.me.position.x,TOWN.me.position.z,TOWN.me);return M}
+function brPplSep(a,x,z,yaw,dt){if(a.br&&a.br.st&&a.br.st!=='walk')return null;const M=brPplGrid(),cx=Math.floor(x/2),cz=Math.floor(z/2);let wx=0,wz=0;const R=.7;
+  for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=M.get((cx+i)+','+(cz+j));if(!L)continue;for(const q of L){if(q.o===a)continue;if(a.br&&q.o.br&&(a.br.foe===q.o||q.o.br.foe===a))continue;const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d>=R)continue;
+      const f=(R-d)/R;if(d<.02){wx+=Math.cos(yaw)*f;wz-=Math.sin(yaw)*f}else{const rx=Math.cos(yaw),rz=-Math.sin(yaw),side=(dx*rx+dz*rz)>=0?1:-1;wx+=(dx/d*.5+rx*side*.5)*f*R;wz+=(dz/d*.5+rz*side*.5)*f*R}}}   // half straight away, half to the side you are already on: you pass each other
+  let ex=wx*2-(a.nx||0),ez=wz*2-(a.nz||0);const el=Math.hypot(ex,ez),mx=2.8*dt;if(el>mx){ex*=mx/el;ez*=mx/el}a.nx=(a.nx||0)+ex;a.nz=(a.nz||0)+ez;
+  if(Math.abs(a.nx)+Math.abs(a.nz)<.005)return null;const nx=x+a.nx,nz=z+a.nz;if(tBlocked(nx,nz,.15)){a.nx*=.5;a.nz*=.5;return null}return{x:nx,z:nz}}
+/* officers and medics on foot never stand inside a car or an ambulance: pushed to the nearest side, so they walk round it */
+{const bt2=brTick;brTick=function(dt){bt2(dt);for(const J of[...BRP.jobs,...BRA.jobs])for(const c of[...(J.c||[]),...(J.m&&!/load|lift|carry|board/.test(J.st)?J.m:[])]){if(!c.visible||!c.parent)continue;const r=brCarPush({},c.position.x,c.position.z,c.rotation.y,dt);if(r&&!tBlocked(r.x,r.z,.15)){c.position.x=r.x;c.position.z=r.z}
+    const M=brPplGrid(),cx=Math.floor(c.position.x/2),cz=Math.floor(c.position.z/2);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const L=M.get((cx+i)+','+(cz+j));if(!L)continue;for(const q of L){if(q.o===c||q.o===J.s||(q.o===TOWN.me&&J.s===BR_ME)||(J.c||[]).includes(q.o)||(J.m||[]).includes(q.o))continue;const dx=c.position.x-q.x,dz=c.position.z-q.z,d=Math.hypot(dx,dz);if(d>.02&&d<.42){const k=(.42-d)/d,nx=c.position.x+dx*k,nz=c.position.z+dz*k;if(!tBlocked(nx,nz,.15)){c.position.x=nx;c.position.z=nz}}}}}}}   // and step round people instead of through them
+
+/* a car never drives into a building: a route that runs into one (a road-net edge through a courtyard or under a block) ends a few metres before it */
+{const bp=brPath;brPath=function(P){const R=bp(P);if(R.L>6)for(let s=4;s<R.L;s+=1){const q=brAt(R,s,0);if(tBlocked(q.x,q.z,.75)){R.L=Math.max(3,s-3);R.cut=1;break}}
+  /* and the car's corners stay out of the building at the end (the station or hospital door): stop short until the whole car fits */
+  const fits=q=>{const c=Math.cos(q.yaw),n=Math.sin(q.yaw);for(const[u,w]of[[.85,1.9],[-.85,1.9],[.85,-1.9],[-.85,-1.9],[0,1.9]]){if(tBlocked(q.x+u*c+w*n,q.z-u*n+w*c,.05))return false}return true};
+  for(let n=0;n<16&&R.L>3;n++){R.k=0;if(fits(brAt(R,R.L,0)))break;R.L-=.5}R.k=0;return R}}
+{const tf=townFrame;townFrame=function(dt){TOWN.frameN=(TOWN.frameN||0)+1;return tf(dt)}}   // one number per frame, for the per-frame lists
 /* ---------- the player's size: about as tall as the townsfolk around them (FC: everyone within ±20%) ----------
    AV.* are standing heights in each place's own units: town (townsfolk ~1.5), metro (passengers ~1.2), station and temple (staff ~1.6), inside a vehicle 1.3.
    Before, the avatar was 2.1 tall in town (scale 1.25) and 1.04 indoors; every camera that framed the player moves by the same ratio, so you keep the same share of the screen. */
-const AV={T:1.5,MT:1.2,SN:1.55,TP:1.6,IN:1.3,old:1.04,oldT:2.1};
+/* PSC: everyone (you, townsfolk, officers, medics, passengers, staff) 25% smaller than before; every camera comes closer by the same ratio, so you look as big on screen and buildings and cars look bigger (FC 2026-12-13) */
+const PSC=.75;
+const AV={T:1.5*PSC,MT:1.2*PSC,SN:1.55*PSC,TP:1.6*PSC,IN:1.3*PSC,old:1.04,oldT:2.1};
 function avH1(g){const u=g.userData;if(u.h1)return u.h1;if(u.hum)return u.h1=1.75;   // photo avatars are built 1.75 tall (makeHum)
   const s=g.scale.x,p=g.position.clone(),r=g.rotation.clone();g.scale.setScalar(1);g.position.set(0,0,0);g.rotation.set(0,0,0);g.updateMatrixWorld(true);
   const b=new THREE.Box3();g.traverse(o=>{if(o.isMesh&&!o.isSprite&&o.geometry){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();b.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld))}});
   g.scale.setScalar(s);g.position.copy(p);g.rotation.copy(r);g.updateMatrixWorld(true);const h=b.isEmpty()?1.68:Math.max(.5,b.max.y-Math.max(0,b.min.y));if(!b.isEmpty())u.h1=h;return h}
 function avFit(g,H){g.scale.setScalar(H/avH1(g))}
-/* ---------- first-person view (第一人稱): the 👁 button or V. Town only (on foot or on the bike); indoors, in the metro and while being driven somewhere it goes back to the normal view ---------- */
+/* ---------- first-person view (第一人稱): the 👁 tile in the ☰ menu, or C. Town only (on foot or on the bike); indoors, in the metro and while being driven somewhere it goes back to the normal view ---------- */
 const FP={on:localStorage.getItem('pfFP')==='1',pitch:0,act:false,hid:null};
 function fpCan(){return G.mode==='town'&&TOWN.real&&TOWN.me&&!TOWN.metro&&!TOWN.stn&&!TOWN.tp&&!(typeof BR!=='undefined'&&(BR.me.carried||BR.me.ko))}
 function fpSet(on){FP.on=on;localStorage.setItem('pfFP',on?'1':'0');FP.pitch=0;const b=$('#twFP');if(b)b.classList.toggle('on',on);if(on&&!camFollow())camToggle();TOWN.camInit=0}
 function fpHide(h){const me=TOWN.me;if(!me)return;if(h){if(FP.hid===me)return;fpHide(false);FP.hid=me;me.traverse(o=>{if((o.isMesh||o.isSprite)&&o.visible){o.userData.fpV=1;o.visible=false}})}else if(FP.hid){FP.hid.traverse(o=>{if(o.userData.fpV){o.visible=true;delete o.userData.fpV}});FP.hid=null}}
-function fpCam(dt){fpUI();const act=FP.on&&fpCan();if(!act){if(FP.act){FP.act=false;fpHide(false);tCam.near=.1;tCam.updateProjectionMatrix();TOWN.camInit=0}return}
+function fpCam(dt){fpUI();const act=FP.on&&fpCan();if(!act){fpVM(dt,true);if(FP.act){FP.act=false;fpHide(false);tCam.near=.1;tCam.updateProjectionMatrix();TOWN.camInit=0}return}
   if(!camFollow())camToggle();FP.act=true;fpHide(true);const me=TOWN.me,p=me.position,h=TOWN.hd,fx=Math.sin(h),fz=Math.cos(h),eye=AV.T*.9+(me.userData.ride?.45:0)+(p.y||0);
   tCam.near=.05;tCam.fov=VW()<=860?70:62;tCam.updateProjectionMatrix();tCam.position.set(p.x+fx*.12,eye,p.z+fz*.12);
-  const cp=Math.cos(FP.pitch),sp=Math.sin(FP.pitch);tCam.lookAt(p.x+fx*10*cp,eye+10*sp,p.z+fz*10*cp)}
-function fpUI(){let b=$('#twFP');if(!b){const ui=$('#townUI');if(!ui)return;b=document.createElement('button');b.id='twFP';b.type='button';b.innerHTML='<span>👁</span><small>V</small>';b.title='First-person view (V)';
-    b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();fpSet(!FP.on)});ui.appendChild(b);
-    const st=document.createElement('style');st.textContent='#twFP{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 276px);width:50px;height:50px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(18,16,24,.6);color:#fff;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 18px/1 system-ui,sans-serif;cursor:pointer}#twFP small{font-size:10px;opacity:.75;margin-top:2px}#twFP.on{background:rgba(255,210,63,.85);color:#1a1408;border-color:#fff}body:not(.intown) #twFP,body.metro #twFP,body.stn #twFP,body.tpl #twFP{display:none!important}';document.head.appendChild(st);b.classList.toggle('on',FP.on)}
-  const vis=fpCan();if(b.dataset.v!==String(vis)){b.dataset.v=String(vis);b.style.visibility=vis?'':'hidden'}}
-/* V toggles; dragging up and down on the screen looks up and down (left and right already turns) */
-addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&G.mode==='town'&&!TOWN.ui&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))&&fpCan())fpSet(!FP.on)});
+  const cp=Math.cos(FP.pitch),sp=Math.sin(FP.pitch);tCam.lookAt(p.x+fx*10*cp,eye+10*sp,p.z+fz*10*cp);fpVM(dt)}
+function fpUI(){let b=$('#twFP');if(!b){const ui=$('#townUI');if(!ui)return;b=document.createElement('button');b.id='twFP';b.type='button';b.textContent='👁';b.title='First-person view (C)';
+    b.addEventListener('click',e=>{e.stopPropagation();if(fpCan()||FP.on)fpSet(!FP.on)});ui.appendChild(b);
+    if(typeof MN_TILES!=='undefined'&&!MN_TILES.some(t=>t[0]==='twFP'))MN_TILES.push(['twFP','First person',matchMedia('(pointer:coarse)').matches?'':'  C']);   // lives in the ☰ menu with Time / Weather
+    const st=document.createElement('style');st.textContent='#townUI>#twFP{display:none}#twDrawer .mg>#twFP.on{background:rgba(255,210,63,.85)!important;color:#1a1408!important;border-color:#fff!important}#twDrawer .mg>#twFP.off{opacity:.4}';document.head.appendChild(st);b.classList.toggle('on',FP.on)}
+  const vis=fpCan();if(b.dataset.v!==String(vis)){b.dataset.v=String(vis);b.classList.toggle('off',!vis)}}
+/* C toggles (V is Look); dragging up and down on the screen looks up and down (left and right already turns) */
+addEventListener('keydown',e=>{if(e.code==='KeyC'&&!e.repeat&&G.mode==='town'&&!TOWN.ui&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName))&&fpCan())fpSet(!FP.on)});
 {let lx=null,ly=null,pid=null;addEventListener('pointerdown',e=>{if(e.target&&e.target.tagName==='CANVAS'){lx=e.clientX;ly=e.clientY;pid=e.pointerId}},true);addEventListener('pointerup',e=>{if(e.pointerId===pid)lx=null},true);
   addEventListener('pointermove',e=>{if(lx==null||e.pointerId!==pid)return;const ddx=e.clientX-lx,ddy=e.clientY-ly;lx=e.clientX;ly=e.clientY;if(!FP.act)return;const up=document.documentElement.classList.contains('rot')?ddx:-ddy;FP.pitch=Math.max(-1.1,Math.min(1.1,FP.pitch+up*.005))},true)}
+
+/* first person: your own fists and foot come into view when you punch (P) or kick (K) */
+function fpVMBuild(){if(FP.vm)return FP.vm;const T=c=>new THREE.MeshToonMaterial({color:c,gradientMap:twGrad}),g=new THREE.Group();g.visible=false;tScene.add(g);
+  const arm=(side)=>{const a=new THREE.Group(),sl=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.42),T('#3d4a63'));sl.position.z=.2;a.add(sl);const f=new THREE.Mesh(new THREE.BoxGeometry(.09,.09,.1),T('#e2b48f'));f.position.z=-.04;a.add(f);a.traverse(o=>{o.frustumCulled=false;o.renderOrder=9;if(o.material){o.material.depthTest=false;o.material.depthWrite=false}});g.add(a);a.userData.side=side;return a};
+  const leg=new THREE.Group(),pn=new THREE.Mesh(new THREE.BoxGeometry(.15,.15,.6),T('#2b2d42'));pn.position.z=.3;leg.add(pn);const sh=new THREE.Mesh(new THREE.BoxGeometry(.16,.12,.24),T('#1c1c22'));sh.position.set(0,-.01,-.06);leg.add(sh);leg.traverse(o=>{o.frustumCulled=false;o.renderOrder=9;if(o.material){o.material.depthTest=false;o.material.depthWrite=false}});g.add(leg);
+  return FP.vm={g,R:arm(1),L:arm(-1),leg,show:0,last:0}}
+function fpVM(dt,off){const M=typeof BR!=='undefined'?BR.me:null;if(off||!M){if(FP.vm)FP.vm.g.visible=false;return}const V=fpVMBuild();
+  if(M.atk>0)V.last=performance.now();const fight=performance.now()-V.last<2500||(M.foe&&M.foe.br&&M.foe.br.st!=='down');V.show+=((fight?1:0)-V.show)*Math.min(1,dt*8);
+  if(V.show<.02){V.g.visible=false;return}V.g.visible=true;tCam.updateMatrixWorld();
+  const K=M.atk>0&&typeof BRK!=='undefined'?BRK[M.kind]:null,el=K?K.t-M.atk:0,w=K?(el<K.hit?Math.sin(el/K.hit*Math.PI/2):Math.max(0,1-(el-K.hit)/(K.t-K.hit))):0,lo=(1-V.show)*.4,L=THREE.MathUtils.lerp;
+  const put=(o,x,y,z,rx,ry)=>{const v=new THREE.Vector3(x,y-lo,z).applyMatrix4(tCam.matrixWorld);o.position.copy(v);o.quaternion.copy(tCam.quaternion);o.rotateX(rx||0);o.rotateY(ry||0)};
+  const bob=Math.sin(performance.now()/260)*.012;
+  // guard: both fists up at the bottom of the screen; a jab shoots the right one to the centre, a cross the left
+  const r=K&&M.kind==='jab'?w:0,l=K&&M.kind==='cross'?w:0,k=K&&M.kind==='kick'?w:0;
+  put(V.R,L(.2,.05,r),L(-.26+bob,-.1,r),L(-.42,-.82,r),L(.35,0,r),L(-.25,0,r));
+  put(V.L,L(-.2,-.05,l),L(-.26-bob,-.1,l),L(-.42,-.82,l),L(.35,0,l),L(.25,0,l));
+  V.leg.visible=k>.02;if(V.leg.visible)put(V.leg,L(.12,.04,k),L(-1.0,-.2,k),L(-.3,-.95,k),L(1.35,0,k),0)}
+
+/* the same 25% for officers, medics, station staff and temple people */
+{const c0=brCop;brCop=function(){const g=c0();g.scale.multiplyScalar(PSC);return g}}
+{const m0=brMedic;brMedic=function(){const g=m0();g.scale.multiplyScalar(PSC);return g}}
+{const k0=snClerk;snClerk=function(par,x,z,ry,col){const g=k0(par,x,z,ry,col);g.scale.setScalar(PSC);return g}}
+{const t0=tpPerson;tpPerson=function(o){const g=t0(o);g.scale.setScalar(PSC);return g}}
 /* ---------- inside the police station (派出所): you are walked in, locked in a holding cell, and later an officer unlocks it and follows you out the front door ----------
    Model + meta: models/interiors/police-station-interior.glb / -meta.json (floor y 0, +z = street side, people ~1.5 tall). Arrested townsfolk you saw taken in sit in the other cells. */
 const PS={on:false,ready:false,loadP:null,ph:'',t:0,cell:0,hold:30,door:{},open:{},cops:[],ppl:[],jail:[],J:null};
-const PSH=1.5;
+const PSH=1.5*PSC;
 function psLoad(){if(PS.loadP)return PS.loadP;
   PS.loadP=Promise.all([gl1('models/interiors/police-station-interior.glb?v='+BUILD),fetch('models/interiors/police-station-interior-meta.json?v='+BUILD).then(r=>r.json())]).then(([g,M])=>{if(!g||!M)throw new Error('police interior');psBuild(g.scene,M)});
   PS.loadP.catch(()=>{PS.loadP=null});return PS.loadP}
@@ -4454,8 +4509,8 @@ function psFrame(dt){if(!PS.ready||!PS.me){R.render(tScene,tCam);return}const me
   // doors swing towards where they want to be
   for(const k in PS.door){const w=PS.want[k]?1:0;PS.open[k]+=(w-PS.open[k])*Math.min(1,dt*3.2);if(Math.abs(w-PS.open[k])<.01)PS.open[k]=w;PS.door[k].rotation.y=PS.open[k]*M.doors[k].open}
   // camera behind you, above; walls in between fade
-  const narrow=VW()<=860,Dd=narrow?5.6:5.2,Hh=narrow?6.4:6;PS.cam.aspect=VW()/VH();PS.cam.fov=narrow?58:52;PS.cam.updateProjectionMatrix();
-  const cw=new THREE.Vector3(p.x-fx*Dd,Hh,p.z-fz*Dd);if(PS.camI)PS.cam.position.lerp(cw,Math.min(1,dt*6));else PS.cam.position.copy(cw);PS.camI=1;PS.cam.lookAt(p.x+fx*1.6,.7,p.z+fz*1.6);
+  const narrow=VW()<=860,Dd=(narrow?5.6:5.2)*PSC,Hh=(narrow?6.4:6)*PSC;PS.cam.aspect=VW()/VH();PS.cam.fov=narrow?58:52;PS.cam.updateProjectionMatrix();
+  const cw=new THREE.Vector3(p.x-fx*Dd,Hh,p.z-fz*Dd);if(PS.camI)PS.cam.position.lerp(cw,Math.min(1,dt*6));else PS.cam.position.copy(cw);PS.camI=1;PS.cam.lookAt(p.x+fx*1.6*PSC,.7*PSC,p.z+fz*1.6*PSC);
   {const o=PS.cam.position,dir=new THREE.Vector3(p.x,.9,p.z).sub(o),L=dir.length();dir.normalize();const ray=new THREE.Ray(o,dir),hit=new THREE.Vector3();
     for(const w of PS.walls){const h=ray.intersectBox(w.b,hit)&&hit.distanceTo(o)<L-.3,t=h?.18:1,m=w.o.material;m.opacity+=(t-m.opacity)*Math.min(1,dt*10);m.depthWrite=m.opacity>.9}}
   R.render(PS.scene,PS.cam)}
@@ -4634,7 +4689,7 @@ function tpPose(g,k,t){const u=g.userData,[aL,aR]=u.arms;
   else if(k==='tidy'){aL.rotation.set(-.9+Math.sin(t*3)*.15,0,0);aR.rotation.set(-.9-Math.sin(t*3)*.15,0,0)}
   else{aL.rotation.set(0,0,.06);aR.rotation.set(0,0,-.06);u.body.position.y=0}}
 // kneel + bow. Folk (tpPerson): legs swing back, the upper body pivots at the hip. Player: chibi (legs lL/lR, body) or realistic (poseHum params)
-function tpKneelFolk(g,k,b){const u=g.userData,H=.62,drop=.29*k,a=b*.8;g.position.y=-drop;if(u.legs)for(const l of u.legs){l.rotation.x=0;l.userData.kn.rotation.x=k*1.57}
+function tpKneelFolk(g,k,b){const u=g.userData,H=.62,drop=.29*k*g.scale.y,a=b*.8;g.position.y=-drop;if(u.legs)for(const l of u.legs){l.rotation.x=0;l.userData.kn.rotation.x=k*1.57}
   u.body.rotation.x=a;u.body.position.set(0,H-H*Math.cos(a),-H*Math.sin(a));const[aL,aR]=u.arms;if(k>0||b>0){aL.rotation.set(-1.15+b*.2,0,.62);aR.rotation.set(-1.15+b*.2,0,-.62)}}
 function tpKneelMe(me,k,b){const u=me.userData,sc=me.scale.x;
   if(u.hum){const H=u.hum,B=H.B,d=B.dim,p=Object.assign(H.p,BASE,HUMB);p.walk=0;p.ph=0;p.tw=0;p.hd=(d.hipY-(d.Lt+.08))*k;p.kw=p.jw=k;p.kx=p.jx=0;p.kk=p.jk=1.55*k;p.sp=b*2.2;p.nd=b*.7;
@@ -4892,7 +4947,7 @@ function simMetroTick(dt){if(!SIM.on||!MT.scene||!MT.W)return;if(!SMT.cap){const
   // draw
   const o=M.o,m=M.m,pm=M.p;let i=0;MT.W.updateMatrixWorld();if(MT.H)MT.H.updateMatrixWorld();if(MT.A&&MT.A.H)MT.A.H.updateMatrixWorld();
   for(const a of SMT.L){if(i>=SMT.cap)break;const g=a.g;if(!g.visible||(g!==MT.W&&!g.parent))continue;const sit=a.st==='sit';if(MT.inT&&MT.cam&&smtInView(a,g,sit))continue   // nobody right in front of the camera or between it and you
-    a.am+=((a.mv?1:0)-a.am)*Math.min(1,dt*6);if(a.mv)a.ph+=dt*a.sp*8.6/a.h;const sw=Math.sin(a.ph)*a.am,idle=Math.sin(performance.now()/900+a.r%7)*.02,h=a.h;
+    a.am+=((a.mv?1:0)-a.am)*Math.min(1,dt*6);if(a.mv)a.ph+=dt*a.sp*8.6/(a.h*PSC);const sw=Math.sin(a.ph)*a.am,idle=Math.sin(performance.now()/900+a.r%7)*.02,h=a.h*PSC;
     o.position.set(a.x,(sit?a.y-.46*h+.02:a.y)+Math.abs(Math.cos(a.ph))*.03*a.am,a.z);o.rotation.set(0,a.yaw,idle);o.scale.setScalar(h);o.updateMatrix();pm.multiplyMatrices(g.matrixWorld,o.matrix);
     const put=(mesh,idx,lx,ly,lz,rx)=>{o.position.set(lx,ly,lz);o.rotation.set(rx||0,0,0);o.scale.set(1,1,1);o.updateMatrix();m.multiplyMatrices(pm,o.matrix);mesh.setMatrixAt(idx,m)};
     put(M.body,i,0,.72,0,a.old?.12:0);put(M.head,i,0,1.27-(a.old?.04:0),a.old?.08:0);put(M.hair,i,0,1.31-(a.old?.04:0),a.old?.06:-.02,-.25);
@@ -5196,7 +5251,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261213223607';
+const BUILD='20261214100011';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
