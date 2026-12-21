@@ -5251,7 +5251,7 @@ async function start(d){
 }
 const GATE='42df0ac682da9d96d5d0471ba9901c4a244bf0542029c59e13f4faf0d5c1e7a8';
 /* public site: always pick up the newest version, also when opened from the iPhone Home Screen */
-const BUILD='20261214101323';
+const BUILD='20261221120000';
 if(BUILD!=='dev'&&!ART){
   
   const check=()=>fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
@@ -5263,7 +5263,9 @@ function runGate(go){if(!GATE||localStorage.getItem('pfGate')===GATE){go();retur
   show('#gate',1);show('#select',0);$('#gateP').focus();
   $('#gateF').addEventListener('submit',async e=>{e.preventDefault();if(await gateOk($('#gateP').value)){localStorage.setItem('pfGate',GATE);show('#gate',0);show('#select',1);go()}else{$('#gateM').textContent='Wrong password. Try again.';$('#gateP').select()}})}
 STARTED=new Promise(ok=>{const s=d=>start(d).then(ok);if(hot&&hot.ready)hot.ready(s);else s(hot&&hot.data||{})});showLogin();
+window.TF={TOWN,tScene,keys,G,BUILD};   // read by prices.js (house prices in the town)
 }
 </script>
+<script src="prices.js"></script>
 </body>
 </html>

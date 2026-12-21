@@ -11,6 +11,9 @@ Play it at **https://fu-cheng.github.io/true-form/** (password required).
 
 Both browsers run the fight at 60 fps and exchange only key presses (rollback netcode), so your own moves respond instantly. Players connect directly with WebRTC; the free PeerJS server is used only to find each other. A few networks (some offices, schools or phone hotspots) block direct connections.
 
+## House prices in the town
+In the town, press **G** or the **房價** button to see recent home sales around you: the median price per ping (萬/坪) within 200 m, the nearest sales, and price tags over nearby buildings. The data is Taiwan's real-price registry (實價登錄, Oct 2024 to Sep 2026) for Banqiao and the other districts the town covers, placed by street address; sales between related parties are left out.
+
 ## Controls
 | | Player 1 | Player 2 |
 |---|---|---|
@@ -25,4 +28,5 @@ This repository holds only the built game page:
 - `three.min.js`: three.js r128 (MIT)
 - `vendor/GLTFLoader.js`: three.js glTF loader (MIT)
 - `vendor/peerjs.min.js`: PeerJS 1.5.5 (MIT)
+- `prices.js` and `map/prices/`: house prices in the town (registry data © Ministry of the Interior, Open Government Data License; addresses from Taipei City and New Taipei City via OpenAddresses, CC-BY 4.0)
 - `sw.js`, `version.json`, `manifest.webmanifest`, `icon-*.png`: Home Screen app support; the page reloads itself when `version.json` changes
